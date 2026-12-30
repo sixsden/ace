@@ -1,0 +1,43 @@
+21497 combinations of a drawing (shape and pictures) and a pattern, 1639 drawings, 12220 patterns
+
+1. Hide one combination, then ask the rule (5,000 hidden, the same ones in both rows)
+   all alike drawings known         found again 44.8%. Of those the kind has on another drawing at all: 86.3%. A random pattern of the kind is offered 15.8% of the time. Offered: 70 in the middle case
+                                    against a pattern as common in the kind (2597 cases): found again 86.3%, the other one offered 36.4%
+                                    same main color word as on the alike drawings: 2130 of 2178 (97.8%)
+   also without close twins         found again 33.0%. Of those the kind has on another drawing at all: 79.3%. A random pattern of the kind is offered 10.8% of the time. Offered: 45 in the middle case
+                                    against a pattern as common in the kind (2597 cases): found again 63.5%, the other one offered 32.2%
+                                    same main color word as on the alike drawings: 1563 of 1605 (97.4%)
+   a fifth of the patterns of every drawing hidden at once: 43.7% of 3726 found again. Of the 96389 offers 1.7% are combinations the game is known to have
+
+2. What the rule says about our own tries, without knowing them
+   fffc9516 with 826b2ca0: the game has it in the game: yes
+   858eaa22 with 2c5d1ddb: the game has it in the game: yes
+   858eaa22 with f5dc2c7d: untested        in the game: yes
+   858eaa22 with 0e666096: untested        in the game: yes
+   3d087751 with 0e666096: untested        in the game: NO
+   4146e0e7 with 0e666096: untested        in the game: yes
+   052e6d72 with a27d45e6: the game has it in the game: yes
+   052e6d72 with 0e666096: untested        in the game: NO
+   052e6d72 with 826b2ca0: untested        in the game: yes
+   84310db5 with ff4d310d: the game has it in the game: yes
+   3d087751 with f5dc2c7d: untested        in the game: yes
+   052e6d72 with f5dc2c7d: untested        in the game: yes
+   untested: 6 worked, 2 did not, the game has it: 4 worked, 0 did not
+
+3. Why 0e666096 failed: what was looked at in the data
+   It is on 1 piece, a cap. That cap shape has 105 patterns, 0 of them also on something that is no hat
+   858eaa22 (worked): patterns 4, shared with the cap 0, palette a7c8d8e0, extra pictures 1a271de4
+   4146e0e7 (worked): patterns 24, shared with the cap 0, palette fcef23e3, extra pictures none
+   3d087751 (FAILED): patterns 14, shared with the cap 0, palette a7c8d8e0, extra pictures 1d543995
+   052e6d72 (FAILED): patterns 30, shared with the cap 0, palette 00000000, extra pictures 1a271de4 1d543995
+   extra picture 1d543995: 30.5% of the shared patterns sit on drawings with AND without it, by chance it would be 29.6%
+   extra picture 1a271de4: 25.4% of the shared patterns sit on drawings with AND without it, by chance it would be 28.5%
+   extra picture 46e1a048: 16.9% of the shared patterns sit on drawings with AND without it, by chance it would be 19.6%
+
+4. Plain colors by number: hide all pieces of a shape, then guess the color word from the number
+   2071bb12 leather and metal  right 1436, wrong 26, no answer 10
+   05317603 strong             right 1241, wrong 33, no answer 19
+   3b8b3457 pale               right 650, wrong 9, no answer 28
+   1a5e6fbf bright             right 7, wrong 2, no answer 9
+   clothing without pattern, the same but for palette and numbers: 465 groups, 390 of them with more than one color word
+   clothing with a pattern, the same but for palette and numbers: 1 groups, 1 of them with more than one color word

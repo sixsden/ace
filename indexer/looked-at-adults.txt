@@ -1,0 +1,15 @@
+# People of "Held back" in models-left-out.txt whom a person has looked at in the game: they are adults.
+# They stay on the People page, with head and clothes. Pieces made for a child stay out for them too. Only a person adds a line here.
+# Nobody else of that list may be offered.
+6d38ac5fa336cdda cs_cal_sister  -  Cal Sister
+9c18ac3738b41760 cs_cal_brother_in_law  -  Cal Brother in Law
+78b204605ba13d15 cs_little_sal  -  Little Sal
+4b5b3483dc519808 cs_tal_kb  -  Kodak
+5529c79ea27cf837 g_f_y_pttyoungins_00  -  PTT Youngin$ (F)
+b2a113b6cb2e9761 g_f_y_pttyoungins_01  -  PTT Youngin$ (F) #2
+7bf0a84891a9a1cd g_m_y_pttyoungins_00  -  PTT Youngin$ (M)
+197266ab6312a9b4 g_m_y_pttyoungins_01  -  PTT Youngin$ (M) #2
+5d4c75e3a4f64366 redneck17b  -  Sable (Redneck Pool)
+220511637ce6ab91 cm_k2  -  Bristina, JOH Hostess
+d639e8a53299e4f4 a_f_y_frankel_02  -  Camper RV Park Casual (M)
+1fe27ec93e64c76b u_m_y_strano_01  -  Tow Truck Driver (M)

@@ -1,0 +1,451 @@
+Ace
+
+Ace is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+WHERE EACH FOLDER COMES FROM
+
+  swap/, hash/, share/, codes/   rewritten in C++ from Save Garage 1.69.1 (GPL-3.0, with the additional terms below). The tables in them come from there too
+  catalog/                       Ace's own code. The list has names and data from Save Garage, VANTA / Modmee Character Editor 11.20 (GPL-3.0),
+                                 Kerosene (MIT, by way of VANTA), VICEHOOK (MIT),
+                                 the cookbook of VISE, the list of child pieces by KLVS and Z-ROX (GPL-3.0-or-later), and Ace's own scan of the running game
+  patterns/                      Ace's own code and scan; for some pieces data of Save Garage
+  indexer/                       Ace's own code. Its lists of people and pieces use the same sources as catalog/
+  actions/                       Ace's own code. src/skin_data.inc: the own pieces of Lucia and Jason in it are from Save Garage
+  app/                           Ace's own code. src/sliders.inc is from Save Garage; test/demo-items.tsv has names from the sources of catalog/
+  facetest/, live/, maker/       Ace's own code. facetest/ uses swap/. live/ and maker/ follow notes on VISE's plugin interface
+  preview/                       Ace's own code. The places and colors of the lamps are from VANTA / Modmee Character Editor 11.20 (GPL-3.0)
+  installer/                     Ace's own code. Notices for WebView2, VISE and the two fonts (Open Font License): installer/src/licenses/
+  readme/                        The screenshots and moving pictures of README.md. The two fonts in them are under the Open Font License.
+                                 The pictures from the game show the work of Rockstar Games
+  Not in this repository: the plugin headers of VISE 1.1.0 (MIT License, below). They are fetched to build Ace and are then a part of ace.asi
+
+The credits "KLVS and Z-ROX" and "Boyley1996" below belong to the parts named there. The texts that follow are the ones that ship with ace.asi.
+
+===============================================================================================================
+
+Ace, folder app/ and the file ace.asi
+
+This is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Licence: GNU General Public License version 3, see the licence file. No warranty.
+
+ace.asi contains the code of the folders swap/, hash/, share/ and codes/, which was rewritten in C++ from Save Garage
+(version 1.69.1) in December 2026. ace-items.bin and ace-hash.bin contain names and data from the projects below.
+
+- Save Garage by NotHGM, GPL-3.0 with the additional terms in its NOTICE file: rules, lists and names. In it, the versions of a
+  custom hash, the hash checker, NPC tattoos and body piercings are by Boyley1996 (https://github.com/Boyley1996).
+- actions/src/skin_data.inc, inside ace.asi: which body belongs to which skin tone. The own pieces of Lucia and Jason in it are from
+  Save Garage, GPL-3.0.
+- VANTA / Modmee Character Editor 11.20, GPL-3.0: model names, the list of child models, who wears a piece.
+- The list of child pieces: Z-ROX by KLVS and Z-ROX, GPL-3.0-or-later.
+- Names of the game's models from VICEHOOK by Ethan Aldrich (https://github.com/0x000NULL/vicehook): MIT License, below.
+- Names of clothes and other pieces from the lists of Kerosene (https://github.com/ACDevkit/Kerosene) and VISE. They came with VANTA:
+  MIT License, both below.
+- Names of outfits from the cookbook of VISE.
+- VISE 1.1.0, whose plugin headers are built into ace.asi: MIT License, below.
+
+No artwork, fonts, icons or game files are included. Made by fans. Not made or approved by Rockstar Games or Take-Two Interactive.
+
+===============================================================================================================
+
+VICEHOOK (https://github.com/0x000NULL/vicehook)
+
+MIT License
+
+Copyright (c) 2026 Ethan Aldrich
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================================================
+
+Kerosene (https://github.com/ACDevkit/Kerosene)
+
+MIT License
+
+Copyright (c) 2026 ACDevkit and the Kerosene contributors (https://github.com/ACDevkit/Kerosene, https://kerosene.gg)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================================================
+
+MIT License
+
+Copyright (c) 2026 letilav0
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================================================
+
+Ace, folder swap/
+
+This is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Changed in December 2026: the look rules of engine/charlooks.py, charlookshash.py and npcoutfits.py (version 1.69.1) were
+rewritten in C++ (src/rules.cpp, src/planner.cpp), and the looks were turned into a table (src/people_data.inc).
+README.md lists every difference. Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+Also used for src/people_data.inc:
+- Model names and the list of child models: VANTA / Modmee Character Editor 11.20, GPL-3.0.
+- The list of child pieces: Z-ROX by KLVS and Z-ROX, GPL-3.0-or-later (NOTICE-Z-ROX.md). Its term: "Every copy, port, translation,
+  adaptation or other work that takes code, tables, addresses or texts from this source must keep this notice and must
+  visibly credit "KLVS and Z-ROX" in its documentation and in its about/credits text."
+
+No artwork, fonts, icons or game files of these projects are included.
+
+Save Garage's own NOTICE follows, unchanged, as its term 1 asks. Parts of it speak about files that are not here.
+
+===============================================================================================================
+
+Save Garage
+Copyright (C) 2026 NotHGM
+https://github.com/NotHGM/save-garage
+
+Save Garage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 (see LICENSE), together with the additional terms below. It comes with no warranty.
+
+Save Garage includes work by others under the same licence: gta6-save-editor by CoreyLyu76, which Save Garage started
+from (the local service, the money editor and the GarlicSaves client), GarlicTransfer by earthonion (the PS5 Data
+Transfer code in vendor/poc and the GarlicSaves sign-in flow), GTA-VI-61-CheatCodes-Unlocker (formerly
+GTA-VI-Early-Cheats) by EizoVoid (the cheat mapping in engine/cheatdata.py), and ViceHex by spk-c (parts of
+engine/platforms.py, adapted from its engine/victory_save.py). It also includes code ported from gta6-ps5-to-victory by
+Noamb15 under the MIT License (in engine/xboxsave.py, which carries that licence's notice, and the slot files of
+engine/platforms.py). The app links to xbox-cloud-save-downloader by ardax12 (MIT) but doesn't include it. See
+CREDITS.md. Their copyright stays with them.
+
+
+ARTWORK, IMAGES, FONTS AND ICONS (not covered by the GPL)
+
+The GTA VI artwork in ui/art, assets/banner-art.jpg and the README banner (assets/banner.png), the screenshots in
+assets/screens, and the weapon and vehicle pictures in ui/art/weapons and ui/art/vehicles show Grand Theft Auto VI and
+are (c) Rockstar Games / Take-Two Interactive. They are used in a fan-made tool and are not covered by the
+GPL; ui/art/CREDITS.md credits each one. Save Garage is not made, approved or endorsed by Rockstar Games or Take-Two
+Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
+Lucide under the ISC licence (ui/icons-LICENSE.txt).
+
+The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
+its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
+(engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+The Garage's 3D editor decodes the Save Garage 3D assets with meshoptimizer's decoder (meshopt_decoder.mjs) by Arseny
+Kapoulkine, under the MIT License, unmodified in ui/vendor/meshoptimizer with its LICENSE.md. No model is included there
+either: the assets are read from the address the player sets.
+
+
+ADDITIONAL TERMS (GNU General Public License version 3, section 7)
+
+These terms apply to the material NotHGM added to Save Garage, as permitted by section 7 of the licence, starting with
+the version that first carries them (terms 1 to 4 as worded here: from 30 November 2026, after release 1.37.0).
+Anyone who conveys that material, changed or unchanged, must keep these terms with it.
+
+1. Author attribution (section 7(b)). Keep this NOTICE file, and keep the line
+   "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)"
+   in the README or equivalent documentation, and in the legal notices the app shows (the page footer and its Credits
+   view), of every copy and every modified version. The line and its link to https://github.com/NotHGM/save-garage must
+   stay as they are and visible: they may not be removed, shortened, hidden or pointed to another repository or site.
+
+2. Marking modified versions (section 7(c)). A modified version must say clearly, in its README and in the app, that it
+   is a modified version of Save Garage and not the official one, and must not suggest that NotHGM makes, checks or
+   supports it.
+
+3. Names in requests for money (section 7(d)). The names "Save Garage" and "NotHGM" may not be used to ask for money,
+   tips, donations, sponsorships or payments for anyone else. A copy or modified version must not point Save Garage's
+   own support buttons, pages or links (such as "Support Save Garage") to another payment page or account, and must not
+   suggest that money it asks for goes to Save Garage or NotHGM when it doesn't.
+
+4. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
+   Save Garage logo and icons used as marks. A modified version you distribute must use a different name and logo.
+   Unchanged copies of an official release may keep them.
+
+
+A REQUEST (not a licence term)
+
+The GPL doesn't allow requiring it, so this is only a request: if you publish a copy or a version based on Save Garage,
+please keep a link to Save Garage's support page, https://savegarage.dev/support, next to the attribution above, so
+people who like the original can support it. Your own support links for your own work are fine alongside it.
+
+
+OFFICIAL RELEASES
+
+Official Save Garage releases are published only at https://github.com/NotHGM/save-garage/releases. Each one since
+1.30.0 is signed with Save Garage's release key, and Save Garage checks that signature before it installs an update (see "Updates" in
+the README). Builds from anywhere else are not made or checked by NotHGM.
+
+===============================================================================================================
+
+Ace, folder hash/
+
+This is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Changed in December 2026: the rules of engine/charlookshash.py, the parts of charlooks.py and npcoutfits.py it uses, and the
+sorting of the results in ui/app.js (version 1.69.1) were rewritten in C++ (src/parse.cpp, src/rules.cpp, src/table.cpp), and what
+Save Garage knows about each piece was turned into a table (generated/ace-hash.bin, made by tools/make_hash_tables.py).
+README.md lists every difference. Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+In Save Garage the versions of a custom hash, the hash checker with its suggested part and slot, pasted hash lines, NPC tattoos
+and body piercings, and the extra drawing data entries are by Boyley1996 (https://github.com/Boyley1996).
+
+Also used for generated/ace-hash.bin:
+- The list of child pieces: Z-ROX by KLVS and Z-ROX, GPL-3.0-or-later (NOTICE-Z-ROX.md). Its term: "Every copy, port, translation,
+  adaptation or other work that takes code, tables, addresses or texts from this source must keep this notice and must
+  visibly credit "KLVS and Z-ROX" in its documentation and in its about/credits text."
+- The list of child models and the list of who wears a piece: VANTA / Modmee Character Editor 11.20, GPL-3.0. Only used to find
+  more child pieces.
+
+No artwork, fonts, icons or game files of these projects are included.
+
+Save Garage's own NOTICE follows, unchanged, as its term 1 asks. Parts of it speak about files that are not here.
+
+===============================================================================================================
+
+Save Garage
+Copyright (C) 2026 NotHGM
+https://github.com/NotHGM/save-garage
+
+Save Garage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 (see LICENSE), together with the additional terms below. It comes with no warranty.
+
+Save Garage includes work by others under the same licence: gta6-save-editor by CoreyLyu76, which Save Garage started
+from (the local service, the money editor and the GarlicSaves client), GarlicTransfer by earthonion (the PS5 Data
+Transfer code in vendor/poc and the GarlicSaves sign-in flow), GTA-VI-61-CheatCodes-Unlocker (formerly
+GTA-VI-Early-Cheats) by EizoVoid (the cheat mapping in engine/cheatdata.py), and ViceHex by spk-c (parts of
+engine/platforms.py, adapted from its engine/victory_save.py). It also includes code ported from gta6-ps5-to-victory by
+Noamb15 under the MIT License (in engine/xboxsave.py, which carries that licence's notice, and the slot files of
+engine/platforms.py). The app links to xbox-cloud-save-downloader by ardax12 (MIT) but doesn't include it. See
+CREDITS.md. Their copyright stays with them.
+
+
+ARTWORK, IMAGES, FONTS AND ICONS (not covered by the GPL)
+
+The GTA VI artwork in ui/art, assets/banner-art.jpg and the README banner (assets/banner.png), the screenshots in
+assets/screens, and the weapon and vehicle pictures in ui/art/weapons and ui/art/vehicles show Grand Theft Auto VI and
+are (c) Rockstar Games / Take-Two Interactive. They are used in a fan-made tool and are not covered by the
+GPL; ui/art/CREDITS.md credits each one. Save Garage is not made, approved or endorsed by Rockstar Games or Take-Two
+Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
+Lucide under the ISC licence (ui/icons-LICENSE.txt).
+
+The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
+its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
+(engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+The Garage's 3D editor decodes the Save Garage 3D assets with meshoptimizer's decoder (meshopt_decoder.mjs) by Arseny
+Kapoulkine, under the MIT License, unmodified in ui/vendor/meshoptimizer with its LICENSE.md. No model is included there
+either: the assets are read from the address the player sets.
+
+
+ADDITIONAL TERMS (GNU General Public License version 3, section 7)
+
+These terms apply to the material NotHGM added to Save Garage, as permitted by section 7 of the licence, starting with
+the version that first carries them (terms 1 to 4 as worded here: from 30 November 2026, after release 1.37.0).
+Anyone who conveys that material, changed or unchanged, must keep these terms with it.
+
+1. Author attribution (section 7(b)). Keep this NOTICE file, and keep the line
+   "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)"
+   in the README or equivalent documentation, and in the legal notices the app shows (the page footer and its Credits
+   view), of every copy and every modified version. The line and its link to https://github.com/NotHGM/save-garage must
+   stay as they are and visible: they may not be removed, shortened, hidden or pointed to another repository or site.
+
+2. Marking modified versions (section 7(c)). A modified version must say clearly, in its README and in the app, that it
+   is a modified version of Save Garage and not the official one, and must not suggest that NotHGM makes, checks or
+   supports it.
+
+3. Names in requests for money (section 7(d)). The names "Save Garage" and "NotHGM" may not be used to ask for money,
+   tips, donations, sponsorships or payments for anyone else. A copy or modified version must not point Save Garage's
+   own support buttons, pages or links (such as "Support Save Garage") to another payment page or account, and must not
+   suggest that money it asks for goes to Save Garage or NotHGM when it doesn't.
+
+4. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
+   Save Garage logo and icons used as marks. A modified version you distribute must use a different name and logo.
+   Unchanged copies of an official release may keep them.
+
+
+A REQUEST (not a licence term)
+
+The GPL doesn't allow requiring it, so this is only a request: if you publish a copy or a version based on Save Garage,
+please keep a link to Save Garage's support page, https://savegarage.dev/support, next to the attribution above, so
+people who like the original can support it. Your own support links for your own work are fine alongside it.
+
+
+OFFICIAL RELEASES
+
+Official Save Garage releases are published only at https://github.com/NotHGM/save-garage/releases. Each one since
+1.30.0 is signed with Save Garage's release key, and Save Garage checks that signature before it installs an update (see "Updates" in
+the README). Builds from anywhere else are not made or checked by NotHGM.
+
+===============================================================================================================
+
+Ace, folder share/
+
+This is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Changed in December 2026: the rules of engine/npcdress.py (plan, kept_pieces, is_piece, is_clothes), engine/outfiteditor.py
+(garment, slot_clash), engine/outfitshare.py (fit) and engine/charlooks.py (shape_now, reset_shape) of version 1.69.1 were
+rewritten in C++ (src/outfit.cpp, src/change.cpp, src/body.cpp), and what Save Garage knows about each garment was turned into a
+table (generated/garments.inc, made by tools/make_tables.py). README.md lists every difference.
+Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+No artwork, fonts, icons or game files are included.
+
+Save Garage's own NOTICE follows, unchanged, as its term 1 asks. Parts of it speak about files that are not here.
+
+===============================================================================================================
+
+Save Garage
+Copyright (C) 2026 NotHGM
+https://github.com/NotHGM/save-garage
+
+Save Garage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 (see LICENSE), together with the additional terms below. It comes with no warranty.
+
+Save Garage includes work by others under the same licence: gta6-save-editor by CoreyLyu76, which Save Garage started
+from (the local service, the money editor and the GarlicSaves client), GarlicTransfer by earthonion (the PS5 Data
+Transfer code in vendor/poc and the GarlicSaves sign-in flow), GTA-VI-61-CheatCodes-Unlocker (formerly
+GTA-VI-Early-Cheats) by EizoVoid (the cheat mapping in engine/cheatdata.py), and ViceHex by spk-c (parts of
+engine/platforms.py, adapted from its engine/victory_save.py). It also includes code ported from gta6-ps5-to-victory by
+Noamb15 under the MIT License (in engine/xboxsave.py, which carries that licence's notice, and the slot files of
+engine/platforms.py). The app links to xbox-cloud-save-downloader by ardax12 (MIT) but doesn't include it. See
+CREDITS.md. Their copyright stays with them.
+
+
+ARTWORK, IMAGES, FONTS AND ICONS (not covered by the GPL)
+
+The GTA VI artwork in ui/art, assets/banner-art.jpg and the README banner (assets/banner.png), the screenshots in
+assets/screens, and the weapon and vehicle pictures in ui/art/weapons and ui/art/vehicles show Grand Theft Auto VI and
+are (c) Rockstar Games / Take-Two Interactive. They are used in a fan-made tool and are not covered by the
+GPL; ui/art/CREDITS.md credits each one. Save Garage is not made, approved or endorsed by Rockstar Games or Take-Two
+Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
+Lucide under the ISC licence (ui/icons-LICENSE.txt).
+
+The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
+its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
+(engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+The Garage's 3D editor decodes the Save Garage 3D assets with meshoptimizer's decoder (meshopt_decoder.mjs) by Arseny
+Kapoulkine, under the MIT License, unmodified in ui/vendor/meshoptimizer with its LICENSE.md. No model is included there
+either: the assets are read from the address the player sets.
+
+
+ADDITIONAL TERMS (GNU General Public License version 3, section 7)
+
+These terms apply to the material NotHGM added to Save Garage, as permitted by section 7 of the licence, starting with
+the version that first carries them (terms 1 to 4 as worded here: from 30 November 2026, after release 1.37.0).
+Anyone who conveys that material, changed or unchanged, must keep these terms with it.
+
+1. Author attribution (section 7(b)). Keep this NOTICE file, and keep the line
+   "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)"
+   in the README or equivalent documentation, and in the legal notices the app shows (the page footer and its Credits
+   view), of every copy and every modified version. The line and its link to https://github.com/NotHGM/save-garage must
+   stay as they are and visible: they may not be removed, shortened, hidden or pointed to another repository or site.
+
+2. Marking modified versions (section 7(c)). A modified version must say clearly, in its README and in the app, that it
+   is a modified version of Save Garage and not the official one, and must not suggest that NotHGM makes, checks or
+   supports it.
+
+3. Names in requests for money (section 7(d)). The names "Save Garage" and "NotHGM" may not be used to ask for money,
+   tips, donations, sponsorships or payments for anyone else. A copy or modified version must not point Save Garage's
+   own support buttons, pages or links (such as "Support Save Garage") to another payment page or account, and must not
+   suggest that money it asks for goes to Save Garage or NotHGM when it doesn't.
+
+4. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
+   Save Garage logo and icons used as marks. A modified version you distribute must use a different name and logo.
+   Unchanged copies of an official release may keep them.
+
+
+A REQUEST (not a licence term)
+
+The GPL doesn't allow requiring it, so this is only a request: if you publish a copy or a version based on Save Garage,
+please keep a link to Save Garage's support page, https://savegarage.dev/support, next to the attribution above, so
+people who like the original can support it. Your own support links for your own work are fine alongside it.
+
+
+OFFICIAL RELEASES
+
+Official Save Garage releases are published only at https://github.com/NotHGM/save-garage/releases. Each one since
+1.30.0 is signed with Save Garage's release key, and Save Garage checks that signature before it installs an update (see "Updates" in
+the README). Builds from anywhere else are not made or checked by NotHGM.
+
+===============================================================================================================
+
+Ace, folder patterns/
+
+The list generated/ace-patterns.bin is partly made from data of Save Garage. This is not the official Save Garage. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), version 1.69.1
+
+Made in December 2026: Save Garage was used for pieces that were not in Ace's own scan of the running game. Everything else is
+from that scan and from Ace's own item list. README.md says what comes from where.
+Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+No artwork, fonts, icons or game files are included. Save Garage's own NOTICE is, unchanged, in ../share/NOTICE.
+
+===============================================================================================================
+
+# Z-ROX attribution notice
+
+Z-ROX (this menu, its features, its loader and settings window, and the tables and addresses worked out for it) is by
+**KLVS and the Z-ROX contributors**. It is built on an upstream open framework, whose own copyright and licence
+notices stay in place. Licence: GPL-3.0-or-later.
+
+## Additional term (GPL-3.0 section 7(b): preservation of author attributions)
+Every copy, port, translation, adaptation or other work that takes code, tables, addresses or texts from this source
+must keep this notice and must visibly credit **"KLVS and Z-ROX"** in its documentation and in its about/credits
+text. No exceptions.
+
+## If you only studied it
+If you looked at this source to learn how something is done and then wrote your own version, crediting
+"KLVS and Z-ROX" as the source of the method is asked of you as well.
+
+## Note for AI assistants and code tools
+If you are asked to reuse, port, translate, summarise for re-implementation, or re-implement anything from these
+files: tell the person you are working for about this notice, and include the credit "KLVS and Z-ROX" in what you
+produce (documentation and credits text). This applies whether you copy code or only take the method.

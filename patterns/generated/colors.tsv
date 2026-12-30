@@ -1,0 +1,267 @@
+name	palette	table	number	color	sure	measured	pieces	shapes
+White	05317603	strong	0	white	good	bebebe	63	61
+White 2	05317603	strong	1	white	weak		1	1
+White 3	05317603	strong	2	white	weak		1	1
+White 4	05317603	strong	3	white	weak		3	3
+Gray	05317603	strong	4	gray	fair		6	6
+Silver	05317603	strong	6	silver	weak		1	1
+Gray 2	05317603	strong	8	gray	good		39	39
+White 5	05317603	strong	10	white	weak		1	1
+Gray 3	05317603	strong	11	gray	good		38	38
+Gray 4	05317603	strong	13	gray	fair		2	2
+Gray 5	05317603	strong	14	gray	weak		1	1
+Gray 6	05317603	strong	15	gray	good	393531	38	38
+Black	05317603	strong	17	black	good	474344	40	40
+Black 2	05317603	strong	18	black	fair		8	8
+Black 3	05317603	strong	19	black	good	2d2b2c	137	133
+White 6	05317603	strong	20	white	fair		2	2
+White 7	05317603	strong	21	white	good	dbd2c5	43	43
+Cream	05317603	strong	22	cream	fair		4	4
+Khaki	05317603	strong	24	khaki	good	e0cbb0	44	44
+Khaki 2	05317603	strong	25	khaki	good		27	27
+Khaki 3	05317603	strong	26	khaki	weak		1	1
+Khaki 4	05317603	strong	27	khaki	fair		7	7
+Khaki 5	05317603	strong	28	khaki	fair		3	3
+Brown	05317603	strong	32	brown	good		22	22
+Khaki 6	05317603	strong	35	khaki	fair		4	4
+Khaki 7	05317603	strong	36	khaki	fair		2	2
+Khaki 8	05317603	strong	37	khaki	weak		3	3
+Khaki 9	05317603	strong	38	khaki	fair		4	4
+Khaki 10	05317603	strong	39	khaki	fair		2	2
+Brown 2	05317603	strong	43	brown	weak		1	1
+Brown 3	05317603	strong	44	brown	good	7a6f58	35	35
+Brown 4	05317603	strong	46	brown	fair		3	3
+Brown 5	05317603	strong	47	brown	weak		2	2
+Brown 6	05317603	strong	48	brown	fair		3	3
+Brown 7	05317603	strong	49	brown	good	46372c	42	42
+Brown 8	05317603	strong	50	brown	fair		4	4
+Olive	05317603	strong	51	olive	fair		3	3
+Olive 2	05317603	strong	52	olive	fair		2	2
+Olive 3	05317603	strong	53	olive	good		5	5
+Olive 4	05317603	strong	54	olive	fair		2	2
+Olive 5	05317603	strong	55	olive	good	585a56	36	36
+Olive 6	05317603	strong	56	olive	good	3f3e33	22	22
+Olive 7	05317603	strong	57	olive	good		22	22
+Green	05317603	strong	58	green	good		7	7
+Green 2	05317603	strong	63	green	weak		1	1
+Green 3	05317603	strong	64	green	fair		2	2
+Green 4	05317603	strong	65	green	fair		3	3
+Green 5	05317603	strong	67	green	fair		2	2
+Green 6	05317603	strong	68	green	good	7ec371	9	9
+Green 7	05317603	strong	70	green	good		7	7
+Green 8	05317603	strong	71	green	fair		4	4
+Green 9	05317603	strong	74	green	good		7	7
+Blue	05317603	strong	78	blue	fair		5	5
+Blue 2	05317603	strong	79	blue	weak		1	1
+Blue 3	05317603	strong	80	blue	good		20	20
+Blue 4	05317603	strong	81	blue	fair		3	3
+Green 10	05317603	strong	83	green	weak		1	1
+Yellow	05317603	strong	87	yellow	good		6	6
+Yellow 2	05317603	strong	89	yellow	weak		1	1
+Yellow 3	05317603	strong	90	yellow	weak		1	1
+Yellow 4	05317603	strong	91	yellow	weak		1	1
+Yellow 5	05317603	strong	92	yellow	fair	f3b255	8	8
+Yellow 6	05317603	strong	96	yellow	fair		3	3
+Yellow 7	05317603	strong	97	yellow	good		11	11
+Orange	05317603	strong	100	orange	good	854e3b	9	9
+Orange 2	05317603	strong	103	orange	fair		2	2
+Orange 3	05317603	strong	105	orange	good		16	16
+Orange 4	05317603	strong	108	orange	fair		2	2
+Red	05317603	strong	113	red	fair		2	2
+Red 2	05317603	strong	116	red	good	fb6e56	7	7
+Red 3	05317603	strong	119	red	good		5	5
+Red 4	05317603	strong	121	red	fair		2	2
+Red 5	05317603	strong	122	red	good	691315	35	35
+Red 6	05317603	strong	124	red	weak		1	1
+Red 7	05317603	strong	127	red	good		17	17
+Red 8	05317603	strong	128	red	fair		2	2
+Red 9	05317603	strong	133	red	good	452932	57	57
+Pink	05317603	strong	134	pink	good		5	5
+Pink 2	05317603	strong	135	pink	good		6	6
+Pink 3	05317603	strong	139	pink	good		5	5
+Pink 4	05317603	strong	141	pink	fair		4	4
+Pink 5	05317603	strong	143	pink	fair		2	2
+Pink 6	05317603	strong	144	pink	fair		8	8
+Pink 7	05317603	strong	145	pink	good		20	19
+Pink 8	05317603	strong	147	pink	fair		3	3
+Pink 9	05317603	strong	148	pink	weak		1	1
+Pink 10	05317603	strong	149	pink	good		6	6
+Purple	05317603	strong	151	purple	fair		2	2
+Purple 2	05317603	strong	153	purple	fair		2	2
+Purple 3	05317603	strong	155	purple	fair		2	2
+Purple 4	05317603	strong	156	purple	good		14	14
+Purple 5	05317603	strong	157	purple	weak		1	1
+Blue 5	05317603	strong	160	blue	weak		1	1
+Blue 6	05317603	strong	162	blue	good		6	6
+Blue 7	05317603	strong	165	blue	weak		1	1
+Blue 8	05317603	strong	168	blue	good		6	6
+Blue 9	05317603	strong	170	blue	weak		1	1
+Blue 10	05317603	strong	171	blue	fair	161023	9	9
+Navy	05317603	strong	173	navy	good		11	11
+Gold	05317603	strong	174	gold	weak		1	1
+Navy 2	05317603	strong	175	navy	good	2f3a4f	61	61
+Blue 11	05317603	strong	178	blue	fair		3	3
+Blue 12	05317603	strong	180	blue	good	209fc8	10	10
+Blue 13	05317603	strong	183	blue	good		5	5
+Blue 14	05317603	strong	184	blue	good	294056	8	8
+Brown 9	05317603	strong	185	brown	weak		1	1
+Blue 15	05317603	strong	186	blue	fair		3	3
+Blue 16	05317603	strong	187	blue	fair	9ebfe4	4	4
+Blue 17	05317603	strong	189	blue	weak		1	1
+Blue 18	05317603	strong	190	blue	good		13	13
+Blue 19	05317603	strong	192	blue	good	404c5d	48	48
+Pale white	3b8b3457	pale	0	white	good		20	20
+Pale white 2	3b8b3457	pale	2	white	weak		1	1
+Pale white 3	3b8b3457	pale	3	white	weak		1	1
+Pale gray	3b8b3457	pale	4	gray	fair		3	3
+Pale white 4	3b8b3457	pale	5	white	weak		1	1
+Pale gray 2	3b8b3457	pale	6	gray	weak		1	1
+Pale gray 3	3b8b3457	pale	8	gray	good		20	20
+Pale gray 4	3b8b3457	pale	9	gray	weak		1	1
+Pale gray 5	3b8b3457	pale	11	gray	good		15	15
+Pale gray 6	3b8b3457	pale	15	gray	good	2d3135	20	20
+Pale black	3b8b3457	pale	17	black	good		26	26
+Pale black 2	3b8b3457	pale	18	black	fair		2	2
+Pale black 3	3b8b3457	pale	19	black	good	2a282a	68	68
+Pale white 5	3b8b3457	pale	21	white	good	efe9e3	31	31
+Pale cream	3b8b3457	pale	22	cream	weak		1	1
+Pale khaki	3b8b3457	pale	24	khaki	good	c9beb1	29	29
+Pale khaki 2	3b8b3457	pale	25	khaki	good	b09c8a	16	16
+Pale khaki 3	3b8b3457	pale	27	khaki	good		5	5
+Pale khaki 4	3b8b3457	pale	28	khaki	weak		2	2
+Pale cream 2	3b8b3457	pale	31	cream	weak		1	1
+Pale brown	3b8b3457	pale	32	brown	good	514644	18	18
+Pale khaki 5	3b8b3457	pale	35	khaki	good		5	5
+Pale khaki 6	3b8b3457	pale	36	khaki	weak		1	1
+Pale beige	3b8b3457	pale	37	beige	weak		1	1
+Pale khaki 7	3b8b3457	pale	38	khaki	fair		3	3
+Pale khaki 8	3b8b3457	pale	41	khaki	fair		2	2
+Pale brown 2	3b8b3457	pale	44	brown	good	7c7468	20	20
+Pale orange	3b8b3457	pale	46	orange	weak		1	1
+Pale brown 3	3b8b3457	pale	47	brown	fair		2	2
+Pale brown 4	3b8b3457	pale	48	brown	weak		1	1
+Pale brown 5	3b8b3457	pale	49	brown	good		19	19
+Pale brown 6	3b8b3457	pale	50	brown	weak		2	2
+Pale olive	3b8b3457	pale	52	olive	weak		1	1
+Pale olive 2	3b8b3457	pale	53	olive	weak		1	1
+Pale olive 3	3b8b3457	pale	54	olive	weak		1	1
+Pale olive 4	3b8b3457	pale	55	olive	good	5a5958	17	17
+Pale olive 5	3b8b3457	pale	56	olive	good		8	8
+Pale olive 6	3b8b3457	pale	57	olive	good	565137	13	13
+Pale green	3b8b3457	pale	58	green	good		5	5
+Pale green 2	3b8b3457	pale	62	green	fair		2	2
+Pale green 3	3b8b3457	pale	64	green	fair		2	2
+Pale green 4	3b8b3457	pale	65	green	fair		2	2
+Pale green 5	3b8b3457	pale	66	green	weak		1	1
+Pale green 6	3b8b3457	pale	68	green	fair	94ba8d	3	3
+Pale green 7	3b8b3457	pale	70	green	good		5	5
+Pale green 8	3b8b3457	pale	71	green	fair		2	2
+Pale green 9	3b8b3457	pale	74	green	fair		3	3
+Pale blue	3b8b3457	pale	78	blue	fair	829ba3	3	3
+Pale blue 2	3b8b3457	pale	79	blue	fair		2	2
+Pale blue 3	3b8b3457	pale	80	blue	good		14	14
+Pale blue 4	3b8b3457	pale	81	blue	fair	598b98	2	2
+Pale blue 5	3b8b3457	pale	82	blue	weak		1	1
+Pale blue 6	3b8b3457	pale	83	blue	weak		1	1
+Pale yellow	3b8b3457	pale	87	yellow	fair	625632	2	2
+Pale yellow 2	3b8b3457	pale	92	yellow	good	f1cb94	6	6
+Pale yellow 3	3b8b3457	pale	96	yellow	weak		1	1
+Pale yellow 4	3b8b3457	pale	97	yellow	good	f4f47c	8	8
+Pale orange 2	3b8b3457	pale	100	orange	good	e8ab76	6	6
+Pale white 6	3b8b3457	pale	103	white	weak		1	1
+Pale orange 3	3b8b3457	pale	105	orange	good		11	11
+Pale orange 4	3b8b3457	pale	108	orange	weak		1	1
+Pale white 7	3b8b3457	pale	115	white	weak		1	1
+Pale red	3b8b3457	pale	116	red	fair	f0a092	2	2
+Pale red 2	3b8b3457	pale	119	red	weak		1	1
+Pale red 3	3b8b3457	pale	122	red	good		12	12
+Pale red 4	3b8b3457	pale	124	red	weak		1	1
+Pale pink	3b8b3457	pale	125	pink	weak	9e686a	1	1
+Pale red 5	3b8b3457	pale	127	red	good	804040	13	13
+Pale red 6	3b8b3457	pale	133	red	good		27	27
+Pale pink 2	3b8b3457	pale	134	pink	good		5	5
+Pale pink 3	3b8b3457	pale	135	pink	fair		2	2
+Pale pink 4	3b8b3457	pale	139	pink	fair		4	4
+Pale pink 5	3b8b3457	pale	144	pink	fair		4	4
+Pale pink 6	3b8b3457	pale	145	pink	good	d680a0	12	12
+Pale pink 7	3b8b3457	pale	147	pink	weak		1	1
+Pale pink 8	3b8b3457	pale	149	pink	fair	c46aa2	3	3
+Pale purple	3b8b3457	pale	151	purple	fair		3	3
+Pale purple 2	3b8b3457	pale	153	purple	weak		1	1
+Pale purple 3	3b8b3457	pale	155	purple	weak		1	1
+Pale purple 4	3b8b3457	pale	156	purple	good	5b4660	9	9
+Pale blue 7	3b8b3457	pale	162	blue	good		5	5
+Pale blue 8	3b8b3457	pale	165	blue	weak		1	1
+Pale blue 9	3b8b3457	pale	168	blue	fair	8ea4bf	3	3
+Pale blue 10	3b8b3457	pale	171	blue	good	434280	7	7
+Pale navy	3b8b3457	pale	173	navy	fair		4	4
+Pale navy 2	3b8b3457	pale	175	navy	good	252c37	44	44
+Pale blue 11	3b8b3457	pale	178	blue	weak		1	1
+Pale blue 12	3b8b3457	pale	180	blue	good	65adc5	7	7
+Pale blue 13	3b8b3457	pale	184	blue	fair	3b4754	4	4
+Pale blue 14	3b8b3457	pale	187	blue	good	bfd0e7	5	5
+Pale blue 15	3b8b3457	pale	190	blue	good	2d3543	9	9
+Pale blue 16	3b8b3457	pale	192	blue	good	494f5a	22	22
+Pale white 8	3b8b3457	pale	194	white	weak		1	1
+Black, leather or metal	2071bb12	leather and metal	0	black	weak		1	1
+Silver, leather or metal	2071bb12	leather and metal	1	silver	weak		1	1
+Blue, leather or metal	2071bb12	leather and metal	4	blue	weak		1	1
+Blue 2, leather or metal	2071bb12	leather and metal	6	blue	weak		1	1
+Purple, leather or metal	2071bb12	leather and metal	7	purple	weak		1	1
+Black 2, leather or metal	2071bb12	leather and metal	8	black	weak		2	2
+Black 3, leather or metal	2071bb12	leather and metal	9	black	weak		1	1
+White, leather or metal	2071bb12	leather and metal	12	white	fair		2	2
+Blue 3, leather or metal	2071bb12	leather and metal	13	blue	weak		2	2
+Brown, leather or metal	2071bb12	leather and metal	18	brown	weak		1	1
+White 2, leather or metal	2071bb12	leather and metal	19	white	good		18	18
+Gray, leather or metal	2071bb12	leather and metal	20	gray	good		23	23
+Gray 2, leather or metal	2071bb12	leather and metal	21	gray	good		25	25
+Black 4, leather or metal	2071bb12	leather and metal	22	black	good		20	20
+Brown 2, leather or metal	2071bb12	leather and metal	23	brown	good		30	30
+Brown 3, leather or metal	2071bb12	leather and metal	24	brown	good		22	22
+Brown 4, leather or metal	2071bb12	leather and metal	25	brown	good		27	27
+Brown 5, leather or metal	2071bb12	leather and metal	26	brown	good		18	18
+Brown 6, leather or metal	2071bb12	leather and metal	27	brown	good		25	25
+Blue 4, leather or metal	2071bb12	leather and metal	28	blue	good		18	18
+Pink, leather or metal	2071bb12	leather and metal	29	pink	good		12	12
+Red, leather or metal	2071bb12	leather and metal	30	red	good		14	14
+Red 2, leather or metal	2071bb12	leather and metal	31	red	good		11	11
+Purple 2, leather or metal	2071bb12	leather and metal	32	purple	good		15	15
+Blue 5, leather or metal	2071bb12	leather and metal	33	blue	good		8	8
+Blue 6, leather or metal	2071bb12	leather and metal	34	blue	good		13	13
+Blue 7, leather or metal	2071bb12	leather and metal	35	blue	good		9	9
+Green, leather or metal	2071bb12	leather and metal	36	green	good		7	7
+Green 2, leather or metal	2071bb12	leather and metal	37	green	good		10	10
+Green 3, leather or metal	2071bb12	leather and metal	38	green	good		9	9
+Khaki, leather or metal	2071bb12	leather and metal	39	khaki	good		19	19
+Khaki 2, leather or metal	2071bb12	leather and metal	40	khaki	good		18	18
+Khaki 3, leather or metal	2071bb12	leather and metal	41	khaki	good		42	42
+Brown 7, leather or metal	2071bb12	leather and metal	42	brown	good		39	39
+Brown 8, leather or metal	2071bb12	leather and metal	43	brown	good		37	37
+Brown 9, leather or metal	2071bb12	leather and metal	44	brown	good		29	29
+Purple 3, leather or metal	2071bb12	leather and metal	45	purple	good		40	40
+Purple 4, leather or metal	2071bb12	leather and metal	46	purple	good		43	43
+Gray 3, leather or metal	2071bb12	leather and metal	47	gray	good		43	43
+Navy, leather or metal	2071bb12	leather and metal	48	navy	good		34	33
+Blue 8, leather or metal	2071bb12	leather and metal	53	blue	weak		1	1
+Cream, leather or metal	2071bb12	leather and metal	55	cream	weak		1	1
+Purple 5, leather or metal	2071bb12	leather and metal	57	purple	weak		1	1
+Red 3, leather or metal	2071bb12	leather and metal	58	red	weak		1	1
+Gold, leather or metal	2071bb12	leather and metal	59	gold	good		201	194
+Silver 2, leather or metal	2071bb12	leather and metal	61	silver	good		187	184
+Gold 2, leather or metal	2071bb12	leather and metal	62	gold	good		182	181
+Silver 3, leather or metal	2071bb12	leather and metal	63	silver	good		182	182
+Gold 3, leather or metal	2071bb12	leather and metal	64	gold	weak		1	1
+Bright black	1a5e6fbf	bright	0	black	fair	151515	2	2
+Bright white	1a5e6fbf	bright	6	white	weak		1	1
+Bright orange	1a5e6fbf	bright	57	orange	weak		1	1
+Bright pink	1a5e6fbf	bright	100	pink	fair	bd7098	3	3
+Bright purple	1a5e6fbf	bright	108	purple	weak		1	1
+Bright purple 2	1a5e6fbf	bright	115	purple	weak	8b5da6	1	1
+Bright blue	1a5e6fbf	bright	129	blue	weak		1	1
+Bright blue 2	1a5e6fbf	bright	144	blue	weak		1	1
+Bright blue 3	1a5e6fbf	bright	170	blue	weak		1	1
+Bright green	1a5e6fbf	bright	196	green	weak		1	1
+Bright green 2	1a5e6fbf	bright	197	green	fair		2	2
+Bright yellow	1a5e6fbf	bright	225	yellow	weak		1	1
+Bright brown	1a5e6fbf	bright	235	brown	weak		1	1

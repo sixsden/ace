@@ -1,0 +1,104 @@
+{
+ "people": 1702,
+ "people_left_out": 736,
+ "outfits_with_head_and_body": 27500,
+ "upper_and_lower_of_two_tones": 0,
+ "tones": [
+  [
+   "bcd99747",
+   12407
+  ],
+  [
+   "9311440f",
+   7589
+  ],
+  [
+   "a15ae0a2",
+   6115
+  ],
+  [
+   "c68aaaa9",
+   956
+  ],
+  [
+   "727202d1",
+   274
+  ],
+  [
+   "e9f4717c",
+   159
+  ]
+ ],
+ "body_pieces": 340,
+ "of_them_with_a_tone": 322,
+ "shapes": 22,
+ "heads_listed": 2108,
+ "heads_with_a_tone": 1970,
+ "by": {
+  "worn": 1480,
+  "same face": 476,
+  "same skin picture": 10,
+  "own": 4
+ },
+ "heads_where_people_do_not_agree": 2,
+ "heads_by_who": {
+  "lucia": [
+   756,
+   808
+  ],
+  "jason": [
+   1214,
+   1300
+  ],
+  "both": [
+   0,
+   0
+  ],
+  "unknown": [
+   0,
+   0
+  ]
+ },
+ "near": {
+  "3-5": 2
+ },
+ "sets of skin pictures": {
+  "jason tone 6 set 1": 1,
+  "jason tone 6 set 0": 65,
+  "jason tone 1 set 1": 1245,
+  "jason tone 1 set 3": 0,
+  "jason tone 1 set 2": 4,
+  "jason tone 3 set 0": 3174,
+  "jason tone 4 set 0": 459,
+  "jason tone 2 set 0": 4026,
+  "jason tone 5 set 0": 270,
+  "jason tone 3 set 1": 356,
+  "jason tone 4 set 1": 65,
+  "jason tone 5 set 1": 1,
+  "jason tone 1 set 0": 6202,
+  "jason tone 2 set 1": 563,
+  "lucia tone 4 set 1": 29,
+  "lucia tone 1 set 1": 826,
+  "lucia tone 2 set 0": 2846,
+  "lucia tone 3 set 1": 184,
+  "lucia tone 5 set 0": 3,
+  "lucia tone 1 set 0": 4130,
+  "lucia tone 3 set 0": 2401,
+  "lucia tone 4 set 0": 403,
+  "lucia tone 6 set 0": 93,
+  "lucia tone 2 set 1": 153,
+  "lucia tone 2 set 3": 1
+ },
+ "every body people wear, asked for every other tone": {
+  "all pieces": {
+   "asked": 705,
+   "pictures worn together": 660,
+   "no such body": 45
+  },
+  "pieces Ace can load": {
+   "asked": 705,
+   "pictures worn together": 660,
+   "no such body": 45
+  }
+ }
+}

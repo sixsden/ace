@@ -1,0 +1,18 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.bin binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.zip binary
+# made by scripts: no need to see them in a diff
+*/generated/** linguist-generated=true
+*.inc linguist-generated=true
+swap/src/people_data.inc -diff
+catalog/generated/ace-items.tsv -diff

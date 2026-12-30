@@ -1,0 +1,103 @@
+/* The look: STYLE.md of sin. Pure black, one red, warm greys, Archivo and JetBrains Mono. */
+@font-face { font-family: Archivo; src: url(archivo.ttf); font-weight: 100 900 }
+@font-face { font-family: JBM; src: url(jbm.ttf); font-weight: 100 800 }
+:root {
+  --red: #ff2a33; --red-light: #ff5a60; --red-deep: #a3121c; --red-dark: #5e0d13; --red-wash: #2a0c0f;
+  --ink: #fff; --soft: #d6cfd0; --mute: #9c9395; --faint: #6a6264;
+  --panel: #070606; --well: #0e0b0c; --raised: #120f10; --button: #171314; --hairline: #1d1a1b; --line: #322a2c;
+  --glide: cubic-bezier(.2, .9, .3, 1); --strip: 292px; color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html, body { height: 100%; overflow: hidden }
+body { background: #000; color: var(--soft); font: 14.5px/1.5 Archivo, 'Segoe UI', sans-serif; user-select: none; display: grid; grid: 42px minmax(0, 1fr) 62px / var(--strip) minmax(0, 1fr) }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; text-align: left }
+button { cursor: pointer }
+button:disabled { cursor: default }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 3px }
+[tabindex="-1"]:focus-visible { outline: 0 }
+::selection { background: #ff2a3352 }
+::-webkit-scrollbar { width: 10px } ::-webkit-scrollbar-thumb { background: var(--line); border: 3px solid #000; border-radius: 5px }
+svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+
+#strip { grid-area: 1 / 1 / 4 / 2; position: relative; overflow: hidden }
+#letters { position: absolute; inset: 0; width: 100%; height: 100% }
+#logo { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 10px }
+#logo .word { color: #fff; font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -.06em; padding-bottom: 12px }
+#spade { width: 84px; height: 84px }
+#label { position: absolute; left: 34px; bottom: 22px; font-size: 13px; line-height: 1.45; color: var(--mute) }
+#label b { color: #fff; font-weight: 600 }
+
+#bar { grid-area: 1 / 2; display: flex; justify-content: flex-end; padding: 6px 6px 0 0 }
+.win { width: 34px; height: 30px; display: grid; place-items: center; color: var(--mute); border-radius: 3px }
+.win svg { width: 15px; height: 15px } .win:hover { color: #fff; background: var(--button) } #quit:hover { background: var(--red); color: #000 }
+
+#page { grid-area: 2 / 2; overflow: hidden auto; padding: 4px 34px 16px 22px; scrollbar-gutter: stable }
+#foot { grid-area: 3 / 2; display: flex; align-items: center; gap: 6px; padding: 0 44px 0 10px }
+#foot .gap { flex: 1 }
+
+.top { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 4px } .top .gap { flex: 1 }
+.title { position: relative; display: inline-block; color: #fff; font-weight: 750; font-size: 46px; line-height: 1.12; letter-spacing: -.045em; white-space: nowrap; margin-left: -2px }
+.title .cut, .title .under { position: absolute; overflow: visible; pointer-events: none }
+.title .cut { inset: 0; width: 100%; height: 100% }
+.title .cut path { stroke: #000; visibility: hidden; animation: boil .8s step-end infinite }
+@keyframes boil { 0% { visibility: visible } 25% { visibility: hidden } }
+.title .under { left: -1%; bottom: -.12em; width: 102%; height: .2em; stroke: var(--red); clip-path: inset(-60% 102% -60% -4%); transition: clip-path .28s cubic-bezier(.3, .8, .3, 1) }
+.title.on .under { clip-path: inset(-60% -4% -60% -4%) }
+.lead { margin: 12px 0 16px }
+.quiet { color: var(--mute); font-size: 13px }
+.path { font: 12.5px/1.5 JBM, Consolas, monospace; color: var(--mute); overflow-wrap: anywhere; user-select: text }
+
+.btn { height: 34px; padding: 0 13px; border-radius: 3px; font-size: 14px; font-weight: 600; color: #fff; background: var(--button); white-space: nowrap; transition: background .12s, color .12s }
+.btn:hover { background: #251f21 }
+.btn.go { background: var(--red); color: #000 } .btn.go:hover { background: var(--red-light) }
+.btn.bad:hover, .btn.bad:focus-visible { background: var(--red); color: #000 }
+.btn.none { background: none; color: var(--mute) } .btn.none:hover { color: #fff }
+.btn:disabled, .btn.go:disabled { background: var(--button); color: var(--faint) }
+.link { color: var(--red-light); text-decoration: underline; text-decoration-color: var(--red-dark); text-underline-offset: 3px } .link:hover { color: #fff }
+
+.row { position: relative; display: grid; grid: auto auto / minmax(0, 1fr) auto 15px; column-gap: 16px; align-items: center; width: 100%; padding: 11px 14px 12px 18px; margin-bottom: 4px; border-radius: 3px; transition: background .12s }
+.row:hover, .row.sel { background: #1d1719 }
+.row.sel::before { content: ""; position: absolute; left: 3px; top: 9px; bottom: 9px; width: 3px; background: var(--red); transform: rotate(2.5deg) }
+.row .name { color: #fff; font-size: 19px; font-weight: 700; letter-spacing: -.4px; line-height: 1.25 }
+.row .state { text-align: right; font-size: 14px; color: var(--soft) } .row .state.in { color: #fff; font-weight: 600 }
+.row .vise { text-align: right; grid-area: 2 / 2 } .row .path { grid-area: 2 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none }
+.row svg { grid-area: 1 / 3 / 3 / 4; width: 15px; height: 15px; color: var(--faint) } .row:hover svg, .row.sel svg { color: #fff }
+
+.tabs { margin: 0 0 12px -12px }
+.tab { position: relative; height: 32px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--mute) }
+.tab:hover, .tab.on { color: #fff } .tab:disabled { color: var(--faint) }
+.tab.on::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 5px; background: var(--red); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 5' preserveAspectRatio='none'%3E%3Cpath d='M1 3.4Q18 .6 33 2.6T59 1.8' stroke='%23000' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% }
+
+.tick { display: grid; grid: auto / 13px minmax(0, 1fr) auto; column-gap: 13px; width: 100%; padding: 11px 14px 12px; margin-bottom: 4px; background: var(--well); border-radius: 3px; transition: background .12s }
+.tick:not(:disabled):hover { background: #1d1719 }
+.tick i { width: 13px; height: 13px; margin-top: 5px; border: 1px solid var(--faint); border-radius: 2px }
+.tick[aria-checked=true] i { background: var(--red); border-color: var(--red) } .tick:disabled i { visibility: hidden }
+.tick b { display: block; color: #fff; font-size: 16px; font-weight: 650; line-height: 1.4 } .tick:disabled b { color: var(--soft) }
+.tick span { display: block; color: var(--mute); font-size: 13px } .tick em { font-style: normal; font-size: 13px; color: var(--soft); padding-top: 2px }
+.tick.sub { margin-left: 26px; width: calc(100% - 26px); background: none; padding: 7px 14px } .tick.sub b { font-size: 14.5px; font-weight: 500 } .tick.sub i { margin-top: 4px }
+
+.notes { margin: 14px 0 0; padding: 0; list-style: none } .notes li { position: relative; padding-left: 26px; margin-bottom: 6px } .notes li::before { content: ""; position: absolute; left: 14px; top: 10px; width: 5px; height: 1.6px; background: var(--faint) }
+.notes li.warn { color: #fff } .notes li.warn::before { left: 14px; top: 4px; width: 3px; height: 14px; background: var(--red); transform: rotate(12deg) }
+.box { margin-top: 14px; padding: 13px 14px 14px; border: 1px solid var(--hairline); border-radius: 3px; background: var(--panel) }
+.box b { color: #fff; font-weight: 650 } .box .do { display: flex; gap: 6px; margin-top: 11px; flex-wrap: wrap }
+.files { margin: 10px 0 0 14px; font: 12.5px/1.65 JBM, Consolas, monospace; user-select: text } .files div { overflow-wrap: anywhere; padding-left: 9ch; text-indent: -9ch } .files s { text-decoration: none; color: var(--mute) }
+
+.wrong { display: flex; gap: 11px; color: var(--red-light) } .wrong svg { flex: none; width: 17px; height: 17px; margin-top: 3px } .wrong p { overflow-wrap: anywhere; user-select: text }
+.big { color: #fff; font-size: 17px; line-height: 1.5; margin-bottom: 4px } .part { margin-top: 20px } .part > b { display: block; color: #fff; font-weight: 650; margin-bottom: 3px }
+#ramp { font: 700 15px/1 JBM, Consolas, monospace; letter-spacing: 1px; white-space: pre; color: var(--red); margin: 26px 0 12px } #ramp s { text-decoration: none; color: var(--line) }
+#eyes { display: block; width: 100%; height: 170px }
+
+.help h2 { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -.3px; margin: 18px 0 4px } .help h2:first-child { margin-top: 4px } .help p { max-width: 62ch } .help p + p { margin-top: 8px }
+.help pre { font: 12.5px/1.6 JBM, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; padding: 14px; background: var(--panel); border: 1px solid var(--hairline); border-radius: 3px; margin-top: 10px; max-height: 280px; overflow: auto }
+.pick { display: flex; gap: 4px; flex-wrap: wrap; margin-left: -12px } .pick .btn.none.on { color: #fff; background: var(--button) }
+
+#ask { position: fixed; inset: 0; background: #000000b8; display: grid; place-items: center; z-index: 5; animation: fade .2s }
+#ask .window { width: min(470px, 90vw); max-height: 86vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 24px 26px 22px; animation: rise .24s var(--glide) }
+#ask h2 { color: #fff; font-size: 23px; font-weight: 750; letter-spacing: -.6px; line-height: 1.2; margin-bottom: 10px } #ask .do { display: flex; justify-content: flex-end; gap: 6px; margin-top: 20px }
+@keyframes fade { from { opacity: 0 } } @keyframes rise { from { opacity: 0; transform: translateY(16px) } }
+.in { animation: fade .2s } #say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+@media (max-width: 760px) { body { --strip: 0px } #page { padding-left: 34px } #foot { padding-left: 22px } }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important } .calm .cut path:first-child { visibility: visible }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } .cut path:first-child { visibility: visible } }

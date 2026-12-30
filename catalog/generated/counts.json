@@ -1,0 +1,882 @@
+{
+ "items": 65001,
+ "file bytes": 7157350,
+ "scans used": 1,
+ "by label": {
+  "Saves": 2257,
+  "Should save": 6610,
+  "Saves, uses 1 of 23 places": 84,
+  "Untested": 55188,
+  "Can't be saved": 862
+ },
+ "by reason": {
+  "Saves | game_test_free": 3,
+  "Saves | seen_in_save": 1928,
+  "Saves | stayed_twice": 74,
+  "Saves | stayed_once": 127,
+  "Saves | own_piece_stayed": 124,
+  "Saves | own_piece_tested": 1,
+  "Saves, uses 1 of 23 places | game_test_place": 20,
+  "Saves, uses 1 of 23 places | stayed_in_place": 64,
+  "Should save | item_list": 3894,
+  "Should save | own_piece": 944,
+  "Should save | always_loaded": 1772,
+  "Untested | needs_place": 34735,
+  "Untested | needs_place_masks": 8059,
+  "Untested | gone_without_place": 18,
+  "Untested | was_lost": 5,
+  "Untested | off_after_load": 1,
+  "Untested | mark_not_loaded": 1214,
+  "Untested | loaded_once": 9751,
+  "Untested | list_not_loaded": 72,
+  "Untested | list_kind_unseen": 103,
+  "Untested | salon_polish": 115,
+  "Untested | shop_name_only": 112,
+  "Untested | ps5_removed": 934,
+  "Untested | only_in_save": 1,
+  "Untested | hides_outfit": 3,
+  "Untested | body_hair": 62,
+  "Untested | no_record": 3,
+  "Can't be saved | not_found": 828,
+  "Can't be saved | car_part": 34
+ },
+ "by tab and label": {
+  "Clothing": {
+   "Saves": 2029,
+   "Should save": 3138,
+   "Saves, uses 1 of 23 places": 30,
+   "Untested": 29510
+  },
+  "Hair": {
+   "Saves": 43,
+   "Should save": 772,
+   "Saves, uses 1 of 23 places": 9,
+   "Untested": 5202,
+   "Can't be saved": 828
+  },
+  "Tattoos": {
+   "Saves": 28,
+   "Should save": 1239,
+   "Saves, uses 1 of 23 places": 12,
+   "Untested": 3996
+  },
+  "Body": {
+   "Saves": 145,
+   "Should save": 1326,
+   "Saves, uses 1 of 23 places": 29,
+   "Untested": 12594
+  },
+  "Nails": {
+   "Saves": 2,
+   "Saves, uses 1 of 23 places": 3,
+   "Untested": 432
+  },
+  "Other": {
+   "Saves": 10,
+   "Should save": 135,
+   "Saves, uses 1 of 23 places": 1,
+   "Untested": 3454,
+   "Can't be saved": 34
+  }
+ },
+ "by tab": {
+  "Clothing": 34707,
+  "Hair": 6854,
+  "Tattoos": 5275,
+  "Body": 14094,
+  "Nails": 437,
+  "Other": 3634
+ },
+ "by kind": {
+  "T-shirts and tops": 5378,
+  "Shirts": 1980,
+  "Sweatshirts": 215,
+  "Hoodies": 471,
+  "Jackets and coats": 1046,
+  "Vests": 110,
+  "Dresses and jumpsuits": 673,
+  "Coveralls": 202,
+  "Pants": 2983,
+  "Shorts": 1958,
+  "Skirts": 477,
+  "Leggings": 269,
+  "Bras and bikini tops": 1119,
+  "Underwear and bikini bottoms": 902,
+  "Swimsuits and bodysuits": 367,
+  "Shoes": 4726,
+  "Socks": 97,
+  "Hats and caps": 4031,
+  "Helmets": 316,
+  "Masks": 701,
+  "Glasses": 3503,
+  "Headphones": 103,
+  "Necklaces and chains": 714,
+  "Watches": 544,
+  "Bracelets": 592,
+  "Rings": 332,
+  "Gloves": 288,
+  "Bags": 288,
+  "Body armor": 157,
+  "Outfits and uniforms": 35,
+  "Accessories": 130,
+  "Hairstyles": 2656,
+  "Hair colors": 1189,
+  "Beards": 560,
+  "Beard and brow colors": 2310,
+  "Eyebrows": 77,
+  "Body hair": 62,
+  "Shop tattoos": 828,
+  "Other tattoos": 4447,
+  "Heads": 2108,
+  "Eyes": 2197,
+  "Skin tones": 127,
+  "Skin details": 5849,
+  "Body shape": 492,
+  "Body parts": 413,
+  "Make-up": 1905,
+  "Body hair colors": 270,
+  "Eyelashes": 56,
+  "Teeth": 9,
+  "Grills": 41,
+  "Piercings and earrings": 627,
+  "Fingernails": 384,
+  "Toenails": 53,
+  "Other pieces": 595,
+  "Car parts": 34,
+  "Unsorted": 364,
+  "Animal parts": 2641
+ },
+ "by character": {
+  "jason (made for)": 22710,
+  "jason (tag)": 224,
+  "lucia (made for)": 21281,
+  "lucia (tag)": 231,
+  "both (made for)": 13033,
+  "both (tag)": 61,
+  "unknown": 7461
+ },
+ "by character and label": {
+  "unknown": {
+   "Saves": 5,
+   "Should save": 42,
+   "Untested": 6552,
+   "Can't be saved": 862
+  },
+  "jason": {
+   "Saves": 931,
+   "Should save": 2521,
+   "Saves, uses 1 of 23 places": 29,
+   "Untested": 19453
+  },
+  "lucia": {
+   "Saves": 1214,
+   "Should save": 2417,
+   "Saves, uses 1 of 23 places": 39,
+   "Untested": 17842
+  },
+  "both": {
+   "Saves": 107,
+   "Should save": 1630,
+   "Saves, uses 1 of 23 places": 16,
+   "Untested": 11341
+  }
+ },
+ "name from": {
+  "game": 6288,
+  "described": 17140,
+  "wearer": 4949,
+  "shape": 32998,
+  "code": 3626
+ },
+ "code names by tab": {
+  "Clothing": 1059,
+  "Hair": 1670,
+  "Tattoos": 234,
+  "Body": 238,
+  "Nails": 0,
+  "Other": 425
+ },
+ "group known only probably": {
+  "Skin details": 3695,
+  "Body hair colors": 270,
+  "Other pieces": 81,
+  "Body hair": 50,
+  "Piercings and earrings": 4,
+  "Body parts": 3,
+  "T-shirts and tops": 2,
+  "Beards": 2,
+  "Bracelets": 1,
+  "Hats and caps": 1
+ },
+ "groups by character": {
+  "T-shirts and tops": {
+   "jason": 2632,
+   "lucia": 2610,
+   "unknown": 136
+  },
+  "Shirts": {
+   "jason": 1289,
+   "lucia": 625,
+   "both": 34,
+   "unknown": 32
+  },
+  "Sweatshirts": {
+   "jason": 139,
+   "lucia": 70,
+   "unknown": 6
+  },
+  "Hoodies": {
+   "jason": 242,
+   "lucia": 215,
+   "unknown": 14
+  },
+  "Jackets and coats": {
+   "jason": 542,
+   "lucia": 470,
+   "unknown": 34
+  },
+  "Vests": {
+   "jason": 88,
+   "lucia": 22
+  },
+  "Dresses and jumpsuits": {
+   "jason": 13,
+   "lucia": 633,
+   "unknown": 27
+  },
+  "Coveralls": {
+   "jason": 94,
+   "lucia": 107,
+   "both": 1
+  },
+  "Pants": {
+   "jason": 1629,
+   "lucia": 1307,
+   "both": 9,
+   "unknown": 38
+  },
+  "Shorts": {
+   "jason": 1285,
+   "lucia": 636,
+   "unknown": 37
+  },
+  "Skirts": {
+   "jason": 2,
+   "lucia": 471,
+   "unknown": 4
+  },
+  "Leggings": {
+   "jason": 5,
+   "lucia": 264
+  },
+  "Bras and bikini tops": {
+   "jason": 15,
+   "lucia": 1096,
+   "unknown": 8
+  },
+  "Underwear and bikini bottoms": {
+   "jason": 190,
+   "lucia": 703,
+   "both": 2,
+   "unknown": 7
+  },
+  "Swimsuits and bodysuits": {
+   "jason": 13,
+   "lucia": 354
+  },
+  "Shoes": {
+   "jason": 2305,
+   "lucia": 2381,
+   "unknown": 40
+  },
+  "Socks": {
+   "jason": 79,
+   "lucia": 18
+  },
+  "Hats and caps": {
+   "jason": 2591,
+   "lucia": 1428,
+   "unknown": 12
+  },
+  "Helmets": {
+   "jason": 178,
+   "lucia": 133,
+   "unknown": 5
+  },
+  "Masks": {
+   "jason": 405,
+   "lucia": 233,
+   "both": 5,
+   "unknown": 58
+  },
+  "Glasses": {
+   "jason": 1940,
+   "lucia": 1536,
+   "both": 2,
+   "unknown": 25
+  },
+  "Headphones": {
+   "jason": 58,
+   "lucia": 43,
+   "unknown": 2
+  },
+  "Necklaces and chains": {
+   "jason": 273,
+   "lucia": 434,
+   "both": 1,
+   "unknown": 6
+  },
+  "Watches": {
+   "jason": 289,
+   "lucia": 223,
+   "unknown": 32
+  },
+  "Bracelets": {
+   "jason": 232,
+   "lucia": 355,
+   "unknown": 5
+  },
+  "Rings": {
+   "jason": 162,
+   "lucia": 169,
+   "both": 1
+  },
+  "Gloves": {
+   "jason": 154,
+   "lucia": 133,
+   "unknown": 1
+  },
+  "Bags": {
+   "jason": 163,
+   "lucia": 51,
+   "unknown": 74
+  },
+  "Body armor": {
+   "jason": 103,
+   "lucia": 52,
+   "unknown": 2
+  },
+  "Outfits and uniforms": {
+   "jason": 12,
+   "lucia": 3,
+   "both": 1,
+   "unknown": 19
+  },
+  "Accessories": {
+   "jason": 83,
+   "lucia": 46,
+   "both": 1
+  },
+  "Hairstyles": {
+   "jason": 888,
+   "lucia": 878,
+   "unknown": 890
+  },
+  "Hair colors": {
+   "jason": 17,
+   "lucia": 16,
+   "both": 382,
+   "unknown": 774
+  },
+  "Beards": {
+   "jason": 526,
+   "unknown": 34
+  },
+  "Beard and brow colors": {
+   "jason": 13,
+   "lucia": 1,
+   "both": 336,
+   "unknown": 1960
+  },
+  "Eyebrows": {
+   "jason": 40,
+   "lucia": 37
+  },
+  "Body hair": {
+   "jason": 59,
+   "lucia": 2,
+   "unknown": 1
+  },
+  "Shop tattoos": {
+   "jason": 384,
+   "lucia": 374,
+   "both": 14,
+   "unknown": 56
+  },
+  "Other tattoos": {
+   "jason": 2,
+   "both": 4245,
+   "unknown": 200
+  },
+  "Heads": {
+   "jason": 1300,
+   "lucia": 808
+  },
+  "Eyes": {
+   "jason": 1327,
+   "lucia": 868,
+   "both": 2
+  },
+  "Skin tones": {
+   "jason": 4,
+   "lucia": 1,
+   "both": 122
+  },
+  "Skin details": {
+   "jason": 255,
+   "lucia": 214,
+   "both": 5380
+  },
+  "Body shape": {
+   "jason": 2,
+   "lucia": 6,
+   "both": 405,
+   "unknown": 79
+  },
+  "Body parts": {
+   "jason": 223,
+   "lucia": 168,
+   "both": 22
+  },
+  "Make-up": {
+   "jason": 5,
+   "lucia": 146,
+   "both": 1696,
+   "unknown": 58
+  },
+  "Body hair colors": {
+   "jason": 6,
+   "both": 264
+  },
+  "Eyelashes": {
+   "jason": 13,
+   "lucia": 39,
+   "both": 4
+  },
+  "Teeth": {
+   "jason": 6,
+   "lucia": 3
+  },
+  "Grills": {
+   "jason": 34,
+   "lucia": 5,
+   "unknown": 2
+  },
+  "Piercings and earrings": {
+   "jason": 120,
+   "lucia": 390,
+   "both": 13,
+   "unknown": 104
+  },
+  "Fingernails": {
+   "jason": 5,
+   "lucia": 379
+  },
+  "Toenails": {
+   "jason": 2,
+   "lucia": 51
+  },
+  "Other pieces": {
+   "jason": 361,
+   "lucia": 207,
+   "both": 25,
+   "unknown": 2
+  },
+  "Car parts": {
+   "unknown": 34
+  },
+  "Unsorted": {
+   "jason": 137,
+   "lucia": 98,
+   "both": 127,
+   "unknown": 2
+  },
+  "Animal parts": {
+   "animals": 2641
+  }
+ },
+ "made for a bigger body": 222,
+ "animals": 2641,
+ "color": {
+  "not known": 38217,
+  "blue": 4092,
+  "black": 4003,
+  "white": 2607,
+  "brown": 1997,
+  "red": 1983,
+  "grey": 1914,
+  "khaki": 1527,
+  "navy": 1338,
+  "green": 1324,
+  "pink": 1149,
+  "olive": 975,
+  "yellow": 904,
+  "orange": 762,
+  "purple": 755,
+  "gold": 584,
+  "silver": 516,
+  "cream": 225,
+  "multicolored": 93,
+  "beige": 36
+ },
+ "color from": {
+  "the game's color tag": 23966,
+  "the only color word in its name": 2683
+ },
+ "models with more than one piece": 6526,
+ "pieces of these models": 51551,
+ "loaded only because the save of the scan had it stored": 41,
+ "can Ace bring it in today": {
+  "loaded": 20833,
+  "can ask": 36799,
+  "may not ask": 649,
+  "nothing known": 6720
+ },
+ "can Ace bring it in today, by tab": {
+  "Clothing": {
+   "loaded": 11270,
+   "can ask": 21949,
+   "may not ask": 347,
+   "nothing known": 1141
+  },
+  "Hair": {
+   "loaded": 4335,
+   "can ask": 1643,
+   "may not ask": 6,
+   "nothing known": 870
+  },
+  "Tattoos": {
+   "loaded": 1505,
+   "can ask": 3171,
+   "may not ask": 24,
+   "nothing known": 575
+  },
+  "Body": {
+   "loaded": 2987,
+   "can ask": 9491,
+   "may not ask": 236,
+   "nothing known": 1380
+  },
+  "Nails": {
+   "loaded": 236,
+   "can ask": 196,
+   "may not ask": 1,
+   "nothing known": 4
+  },
+  "Other": {
+   "loaded": 500,
+   "can ask": 349,
+   "may not ask": 35,
+   "nothing known": 109
+  }
+ },
+ "people Ace never asks for because of a child piece": [
+  "Arnica",
+  "Art Buyer (M)",
+  "Catfish",
+  "Jeremy",
+  "Monalisa",
+  "Police Ambient LC (F)",
+  "Police Boat KC (F)",
+  "Police Dispatch LC (F)",
+  "Prison Guard (F)",
+  "Roxy",
+  "Roxy Rashad (look 1)",
+  "Roxy Rashad (look 10)",
+  "Roxy Rashad (look 18, fur jacket)",
+  "Roxy Rashad (look 3)",
+  "Roxy Rashad (look 7)",
+  "Roxy Rashad (look 8)",
+  "Tourist High (F)"
+ ],
+ "pieces of children": {
+  "known": 166,
+  "why": {
+   "Z-ROX's list of children": 103,
+   "only children wear it in VANTA's list": 1,
+   "its body tag names children and no body only grown people have": 53,
+   "its group tag is \"kids\"": 5,
+   "it draws the same 3D model as a piece of a child": 4
+  },
+  "left out of this list": 63
+ },
+ "bare body, left out": {
+  "known": 80,
+  "why": {
+   "a bare body layer": 53,
+   "pubic hair": 12,
+   "genitals": 7,
+   "body hair with the style \"genitals\"": 4,
+   "it draws only the 3D models of a bare body layer": 2,
+   "a protected body record": 2
+  },
+  "were in the older lists": 36
+ },
+ "fits both now, known from one of them before": 1205,
+ "worn by somebody whose kind of body the game does not list": 36,
+ "pieces added": {
+  "save": 9,
+  "game scan": 10
+ },
+ "new pieces not listed": {
+  "its group tag is \"kids\"": 3
+ },
+ "waiting for the scan": {
+  "worn_in_save": 18,
+  "armour_vest": 4,
+  "worn_in_save_edited_family": 10,
+  "linked_from_hat_or_glasses_tag_28fc74d1": 46,
+  "players_picture": 13,
+  "savegarage_label": 2
+ },
+ "pieces in the scan": 45219,
+ "definitions": {
+  "save garage": 44339,
+  "vanta": 8316,
+  "save": 31,
+  "game scan": 26
+ },
+ "rows in the source": 65081,
+ "versions added from saves and outfits": 335,
+ "group changed in step 2": {
+  "Unsorted -> Skin details": 4638,
+  "Unsorted -> Other tattoos": 1524,
+  "Unsorted -> Animal parts": 1218,
+  "Coveralls -> Animal parts": 755,
+  "Heads -> Animal parts": 311,
+  "Unsorted -> Make-up": 296,
+  "Skin details -> Body hair colors": 220,
+  "Pants -> Leggings": 216,
+  "Underwear and bikini bottoms -> Swimsuits and bodysuits": 203,
+  "Eyes -> Animal parts": 191,
+  "Teeth -> Animal parts": 162,
+  "Skin details -> Other tattoos": 114,
+  "Unsorted -> Other pieces": 73,
+  "Fingernails -> Toenails": 51,
+  "Hair colors -> Body hair colors": 46,
+  "Hair colors -> Beard and brow colors": 39,
+  "Piercings and earrings -> Rings": 32,
+  "Unsorted -> Body hair": 27,
+  "Underwear and bikini bottoms -> Leggings": 14,
+  "Other tattoos -> Make-up": 14,
+  "Other pieces -> Skin details": 13,
+  "Other pieces -> Body hair": 13,
+  "Eyebrows -> Beards": 12,
+  "Skin details -> Body hair": 10,
+  "Shoes -> Bracelets": 9,
+  "Bracelets -> Body armor": 7,
+  "Other pieces -> Accessories": 5,
+  "Grills -> Other pieces": 5,
+  "Hair colors -> Eyelashes": 4,
+  "Bracelets -> Other pieces": 4,
+  "Necklaces and chains -> Accessories": 3,
+  "Piercings and earrings -> Bracelets": 3,
+  "Hair colors -> Other pieces": 3,
+  "Masks -> Other pieces": 3,
+  "Unsorted -> Hats and caps": 3,
+  "Unsorted -> Body parts": 3,
+  "Unsorted -> Body hair colors": 3,
+  "Unsorted -> Shorts": 3,
+  "Other pieces -> Make-up": 2,
+  "Unsorted -> Leggings": 2,
+  "Shorts -> Leggings": 2,
+  "Grills -> Piercings and earrings": 2,
+  "Unsorted -> Toenails": 2,
+  "Hats and caps -> Animal parts": 2,
+  "Unsorted -> T-shirts and tops": 2,
+  "Unsorted -> Piercings and earrings": 2,
+  "Unsorted -> Glasses": 2,
+  "Unsorted -> Beards": 2,
+  "Unsorted -> Hoodies": 1,
+  "Hairstyles -> Body hair colors": 1,
+  "Skin details -> Make-up": 1,
+  "Other pieces -> Hairstyles": 1,
+  "Hair colors -> Heads": 1,
+  "Unsorted -> Bracelets": 1,
+  "Other pieces -> Eyelashes": 1,
+  "Hairstyles -> Animal parts": 1,
+  "Unsorted -> Jackets and coats": 1,
+  "Body parts -> Animal parts": 1,
+  "Accessories -> Headphones": 1
+ },
+ "names changed in step 2": 26534,
+ "names from": {
+  "file name": 866,
+  "group by its own category": 76,
+  "name table": 2450,
+  "leggings by their name": 234,
+  "color of other hair": 65,
+  "version number": 16090,
+  "shortened": 4058,
+  "same wearer": 3
+ },
+ "needs a place": {
+  "no": 9349,
+  "yes": 42966,
+  "maybe": 12686
+ },
+ "unsorted": 364,
+ "sorted here": {
+  "same category as known pieces": 580,
+  "named category": 297,
+  "role in a look": 456,
+  "the 3D model says otherwise": 172,
+  "same 3D model as known pieces": 54,
+  "same slot as known pieces": 2
+ },
+ "unclassified in the source": 9590,
+ "body known from the 3D model": 10795,
+ "no known model": 19404,
+ "no known way to load it (no known model, not loaded in the scan)": 6720,
+ "a wearer is known by name only": 0,
+ "outfit hash known": 43272,
+ "outfit is the first in the model's list": 47,
+ "no known state (base used)": 1647,
+ "models": 1909,
+ "child models left out as carriers": 22,
+ "people left out as children": [
+  "Phil Jr."
+ ],
+ "names that clashed": 5928,
+ "names made different by": {
+  "kind": 1476,
+  "color": 135,
+  "wearer": 1416,
+  "number": 4473
+ },
+ "longest name": 69,
+ "names over 60 letters": 23,
+ "words in the search": 6217,
+ "game tests": {
+  "91ad10a3": [
+   "Biker jacket (worn by Beelzebub)",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "00eaf759": [
+   "Casual Tank Top 1 - style 4",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "daf10136": [
+   "Disposable bracelet (worn by Wade Howard)",
+   "Saves",
+   "game_test_free"
+  ],
+  "67d2d61f": [
+   "Ankle boots (worn by Bledar)",
+   "Untested",
+   "gone_without_place"
+  ],
+  "8af697f2": [
+   "Head (worn by Dancer Nine1Nine (F)) #5",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "b70bb068": [
+   "Eyes (worn by Dancer Nine1Nine (F) and 1 other) #1",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "b5d23a86": [
+   "Eyelashes (worn by Lori and 14 others)",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "59ba7f9e": [
+   "Eyebrows (worn by Lc Racer 05 and 9 others)",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "806b7d17": [
+   "Body part (worn by Bailey and 21 others) #2",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "2d338191": [
+   "Body part (worn by Bailey and 21 others) #1",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "d70d5a5d": [
+   "Tattoo, left cheek - design 1677",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "e267b179": [
+   "Tattoo, face - design 1466",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "54798ef3": [
+   "Tattoo, neck, whole - design 755, level 84",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "f66a1dc0": [
+   "Tattoo, chest or belly - design 1557",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "984bb406": [
+   "Tattoo, right arm sleeve - design 1754",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "50b569b4": [
+   "Tattoo, torso, middle - design 1157",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "ec17d8c8": [
+   "Tattoo, right leg - design 400 (worn by Pricilla)",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "91b55e7a": [
+   "Tattoo, right hand - design 391",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "b5d42292": [
+   "Full-face make-up - design 756",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "1b4b890a": [
+   "Tattoo, left arm sleeve - design 631, level 84",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "20d3a366": [
+   "Long boots 1, type 1",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ],
+  "09002d44": [
+   "Jet Black (hair color)",
+   "Saves",
+   "game_test_free"
+  ],
+  "cb2d9dcc": [
+   "Tattoo, left leg - design 651 (worn by Monalisa)",
+   "Saves",
+   "game_test_free"
+  ],
+  "02b84ee7": [
+   "Ponytail, wavy (long), style 2",
+   "Saves",
+   "own_piece_tested"
+  ],
+  "00635cf8": [
+   "Tattoo, left hand - design 462, level 78 (as on Jasir) #1",
+   "Untested",
+   "off_after_load"
+  ],
+  "4c919e47": [
+   "Racer Jacket 3 - style 1",
+   "Saves, uses 1 of 23 places",
+   "game_test_place"
+  ]
+ }
+}

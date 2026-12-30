@@ -1,0 +1,222 @@
+{
+ "patterns_in_the_game": 15704,
+ "on_a_known_piece": 12462,
+ "on_clothing": 12221,
+ "left_out_no_known_piece": 3242,
+ "look": {
+  "not known": 7777,
+  "plain": 1504,
+  "camo": 150,
+  "plaid": 46,
+  "checkered": 12,
+  "striped": 232,
+  "flowers and leaves": 69,
+  "animal print": 115,
+  "paisley": 29,
+  "dots": 3,
+  "tie-dye": 7,
+  "fading colors": 30,
+  "shapes": 39,
+  "glitter": 71,
+  "flag": 6,
+  "picture or writing": 13,
+  "speckled": 177,
+  "washed or worn": 476,
+  "patterned": 631,
+  "several colors": 834
+ },
+ "look_from": {
+  "not known": 7777,
+  "shop name": 3654,
+  "the game's own tag": 784,
+  "seen in the game": 6,
+  "measured": 0
+ },
+ "color_from": {
+  "not known": 459,
+  "shop name": 3509,
+  "the game's own tag": 8023,
+  "seen in the game": 6,
+  "measured": 224
+ },
+ "color_known": 11762,
+ "color_measured": 2422,
+ "may_be_see_through": 145,
+ "fabric_known": 1705,
+ "example_for_jason": 6950,
+ "example_for_lucia": 7122,
+ "example_for_nobody": 214,
+ "drawings": 2843,
+ "drawings_with_patterns": 1639,
+ "colors": 266,
+ "offers": {
+  "jason, clothing": {
+   "pieces": 12033,
+   "can_take_a_pattern": 8629,
+   "why_not": {
+    "no drawing": 507,
+    "nobody to get it from": 179,
+    "the game keeps no copy of it": 2718,
+    "the game moves it between storage places itself": 0
+   },
+   "with_a_pattern_now": 6261,
+   "game_has_another": 6579,
+   "game_or_likely": 6579,
+   "median_game_or_likely": 130,
+   "most": 1032,
+   "plain_pieces": 2368,
+   "plain_with_colors": 1669,
+   "median_colors": 38,
+   "only_untested": 2010,
+   "underwear_nothing_offered": 40,
+   "patterns_in_all": 12221
+  },
+  "jason, hats, glasses, masks, headphones, helmets": {
+   "pieces": 5172,
+   "can_take_a_pattern": 124,
+   "why_not": {
+    "no drawing": 7,
+    "nobody to get it from": 12,
+    "the game keeps no copy of it": 30,
+    "the game moves it between storage places itself": 4999
+   },
+   "with_a_pattern_now": 108,
+   "game_has_another": 112,
+   "game_or_likely": 112,
+   "median_game_or_likely": 37,
+   "most": 50,
+   "plain_pieces": 16,
+   "plain_with_colors": 1,
+   "median_colors": 1,
+   "only_untested": 12,
+   "underwear_nothing_offered": 0,
+   "patterns_in_all": 12221
+  },
+  "lucia, clothing": {
+   "pieces": 13448,
+   "can_take_a_pattern": 9731,
+   "why_not": {
+    "no drawing": 618,
+    "nobody to get it from": 413,
+    "the game keeps no copy of it": 2680,
+    "the game moves it between storage places itself": 6
+   },
+   "with_a_pattern_now": 7113,
+   "game_has_another": 7563,
+   "game_or_likely": 7563,
+   "median_game_or_likely": 81,
+   "most": 1045,
+   "plain_pieces": 2618,
+   "plain_with_colors": 1818,
+   "median_colors": 36,
+   "only_untested": 1960,
+   "underwear_nothing_offered": 208,
+   "patterns_in_all": 12221
+  },
+  "lucia, hats, glasses, masks, headphones, helmets": {
+   "pieces": 3373,
+   "can_take_a_pattern": 90,
+   "why_not": {
+    "no drawing": 6,
+    "nobody to get it from": 4,
+    "the game keeps no copy of it": 32,
+    "the game moves it between storage places itself": 3241
+   },
+   "with_a_pattern_now": 79,
+   "game_has_another": 84,
+   "game_or_likely": 84,
+   "median_game_or_likely": 37,
+   "most": 50,
+   "plain_pieces": 11,
+   "plain_with_colors": 3,
+   "median_colors": 62,
+   "only_untested": 6,
+   "underwear_nothing_offered": 0,
+   "patterns_in_all": 12221
+  },
+  "both, clothing": {
+   "pieces": 50,
+   "can_take_a_pattern": 21,
+   "why_not": {
+    "no drawing": 24,
+    "nobody to get it from": 5,
+    "the game keeps no copy of it": 0,
+    "the game moves it between storage places itself": 0
+   },
+   "with_a_pattern_now": 15,
+   "game_has_another": 14,
+   "game_or_likely": 14,
+   "median_game_or_likely": 258,
+   "most": 258,
+   "plain_pieces": 6,
+   "plain_with_colors": 3,
+   "median_colors": 85,
+   "only_untested": 7,
+   "underwear_nothing_offered": 0,
+   "patterns_in_all": 12221
+  },
+  "both, hats, glasses, masks, headphones, helmets": {
+   "pieces": 7,
+   "can_take_a_pattern": 0,
+   "why_not": {
+    "no drawing": 0,
+    "nobody to get it from": 0,
+    "the game keeps no copy of it": 0,
+    "the game moves it between storage places itself": 7
+   },
+   "with_a_pattern_now": 0,
+   "game_has_another": 0,
+   "game_or_likely": 0,
+   "median_game_or_likely": 0,
+   "most": 0,
+   "plain_pieces": 0,
+   "plain_with_colors": 0,
+   "median_colors": 0,
+   "only_untested": 0,
+   "underwear_nothing_offered": 0,
+   "patterns_in_all": 12221
+  },
+  "unknown, clothing": {
+   "pieces": 522,
+   "can_take_a_pattern": 125,
+   "why_not": {
+    "no drawing": 99,
+    "nobody to get it from": 0,
+    "the game keeps no copy of it": 298,
+    "the game moves it between storage places itself": 0
+   },
+   "with_a_pattern_now": 0,
+   "game_has_another": 47,
+   "game_or_likely": 47,
+   "median_game_or_likely": 3,
+   "most": 437,
+   "plain_pieces": 125,
+   "plain_with_colors": 57,
+   "median_colors": 1,
+   "only_untested": 77,
+   "underwear_nothing_offered": 1,
+   "patterns_in_all": 12221
+  },
+  "unknown, hats, glasses, masks, headphones, helmets": {
+   "pieces": 102,
+   "can_take_a_pattern": 5,
+   "why_not": {
+    "no drawing": 0,
+    "nobody to get it from": 0,
+    "the game keeps no copy of it": 0,
+    "the game moves it between storage places itself": 97
+   },
+   "with_a_pattern_now": 0,
+   "game_has_another": 4,
+   "game_or_likely": 4,
+   "median_game_or_likely": 7,
+   "most": 7,
+   "plain_pieces": 5,
+   "plain_with_colors": 0,
+   "median_colors": 0,
+   "only_untested": 1,
+   "underwear_nothing_offered": 0,
+   "patterns_in_all": 12221
+  }
+ }
+}

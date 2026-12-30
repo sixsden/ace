@@ -1,0 +1,18 @@
+piece	pattern	palette	numbers	average	answer	kept	when	what
+fffc9516	826b2ca0	-	-	-	yes	yes	-	Black tactical pants with the khaki pattern. Saved, restarted without a plugin, still there
+858eaa22	2c5d1ddb	-	-	-	yes	no	-	Olive vest with the brown camo
+858eaa22	f5dc2c7d	-	-	-	yes	no	-	Olive vest: purple and orange camo, red side straps
+858eaa22	0e666096	-	-	-	yes	no	-	Olive vest: purple and black camo
+3d087751	0e666096	-	-	-	no	no	-	Black gloves stayed dark
+4146e0e7	0e666096	-	-	-	yes	no	-	Other black gloves: purple camo
+052e6d72	a27d45e6	-	-	-	yes	no	-	Pants with crosses on light cloth. The crosses stayed
+052e6d72	0e666096	-	-	-	no	no	-	Pants with crosses stayed dark
+052e6d72	826b2ca0	-	-	-	yes	no	-	Pants with crosses on khaki camo
+84310db5	ff4d310d	-	-	-	yes	no	-	Plain pants with the pattern of the cross pants: no crosses, so the crosses are a print
+3d087751	f5dc2c7d	-	-	-	yes	no	-	Black gloves: camo clearly visible
+052e6d72	f5dc2c7d	-	-	-	yes	yes	-	Crosses on purple camo. Saved, restarted without a plugin, still there
+3eb23070	-	3b8b3457	175,16,175	-	unclear	no	-	Black gloves in navy. Decides nothing: this navy and black look nearly the same
+3eb23070	-	05317603	156,156,156	-	yes	no	-	Black gloves in plain purple
+858eaa22	2c5d1ddb	05317603	156,145,175	-	no	no	-	Brown camo with purple numbers: the camo kept its colors
+6a2f99fe	-	-	-	ff00ff00	no	no	-	Camo vest with a green average color: nothing to see up close
+10d0bd13	f5dc2c7d	-	-	-	no	no	-	Casual vest on Lucia: it goes on, but shows no camo

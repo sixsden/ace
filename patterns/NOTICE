@@ -1,0 +1,10 @@
+Ace, folder patterns/
+
+The list generated/ace-patterns.bin is partly made from data of Save Garage. This is not the official Save Garage. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), version 1.69.1
+
+Made in December 2026: Save Garage was used for pieces that were not in Ace's own scan of the running game. Everything else is
+from that scan and from Ace's own item list. README.md says what comes from where.
+Licence: GNU General Public License version 3, see LICENSE. No warranty.
+
+No artwork, fonts, icons or game files are included. Save Garage's own NOTICE is, unchanged, in ../share/NOTICE.

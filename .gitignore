@@ -1,0 +1,25 @@
+# fetched to build or to compare, never part of this repository
+/ref/
+# inputs that are not here, see BUILD.md
+/scan/
+/sources/
+/saves/
+/work/
+# results
+build/
+dist/
+build-*/
+sandbox/
+__pycache__/
+*.pyc
+*.log
+*.obj
+*.pdb
+*.asi
+*.dll
+*.exe
+# saves of the game, in any form
+*.sav
+*.asav
+*.jsav
+SARC*

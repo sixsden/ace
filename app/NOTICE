@@ -1,0 +1,75 @@
+Ace, folder app/ and the file ace.asi
+
+This is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support it.
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Licence: GNU General Public License version 3, see the licence file. No warranty.
+
+ace.asi contains the code of the folders swap/, hash/, share/ and codes/, which was rewritten in C++ from Save Garage
+(version 1.69.1) in December 2026. ace-items.bin and ace-hash.bin contain names and data from the projects below.
+
+- Save Garage by NotHGM, GPL-3.0 with the additional terms in its NOTICE file: rules, lists and names. In it, the versions of a
+  custom hash, the hash checker, NPC tattoos and body piercings are by Boyley1996 (https://github.com/Boyley1996).
+- actions/src/skin_data.inc, inside ace.asi: which body belongs to which skin tone. The own pieces of Lucia and Jason in it are from
+  Save Garage, GPL-3.0.
+- VANTA / Modmee Character Editor 11.20, GPL-3.0: model names, the list of child models, who wears a piece.
+- The list of child pieces: Z-ROX by KLVS and Z-ROX, GPL-3.0-or-later.
+- Names of the game's models from VICEHOOK by Ethan Aldrich (https://github.com/0x000NULL/vicehook): MIT License, below.
+- Names of clothes and other pieces from the lists of Kerosene (https://github.com/ACDevkit/Kerosene) and VISE. They came with VANTA:
+  MIT License, both below.
+- Names of outfits from the cookbook of VISE.
+- VISE 1.1.0, whose plugin headers are built into ace.asi: MIT License, below.
+
+No artwork, fonts, icons or game files are included. Made by fans. Not made or approved by Rockstar Games or Take-Two Interactive.
+
+===============================================================================================================
+
+VICEHOOK (https://github.com/0x000NULL/vicehook)
+
+MIT License
+
+Copyright (c) 2026 Ethan Aldrich
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================================================
+
+Kerosene (https://github.com/ACDevkit/Kerosene)
+
+MIT License
+
+Copyright (c) 2026 ACDevkit and the Kerosene contributors (https://github.com/ACDevkit/Kerosene, https://kerosene.gg)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
