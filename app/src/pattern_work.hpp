@@ -23,7 +23,7 @@ namespace ace {
 
 class PatternWork final : public PatternDesk {
 public:
-    struct Parts { live::Natives& natives; actions::Session& session; maker::Engine& engine; const hash::Table& table; const items::Index& index; };
+    struct Parts { live::Natives& natives; actions::Session& session; maker::Engine& engine; const hash::Table& table; const items::Index& index; bool whole = false; }; // whole: complete_clothes is on
     PatternWork(const Parts& parts, std::filesystem::path folder, std::string list_bytes, std::function<void(const std::string&)> log);
     ~PatternWork() override; // on the script tick, before the Session goes. No tick any more: leak both
     PatternWork(const PatternWork&) = delete;

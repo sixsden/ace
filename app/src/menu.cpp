@@ -531,6 +531,7 @@ void Menu::read_answers(double now)
 void Menu::tell(const Reply& all_of_it, Mood mood)
 {
     Reply reply = all_of_it;
+    info_ = {}; // what was said about the change before is old now, also after Undo
     if (mood == Mood::good) // general advice once is enough, and the number of places is on the screen anyway
         std::erase_if(reply.lines, [&](const std::string& line) {
             return line.find("of the 23 places") != std::string::npos || (line.find("gone") == std::string::npos && !told_.insert(line).second);
@@ -1088,7 +1089,7 @@ void Menu::main_panel(double now)
     std::string hint = nothing_here() ? std::string(words_.text.empty() ? "Esc closes Ace" : "Esc clears the search") : view_->can(page_ == Page::people ? Feature::swap : Feature::put_on) ? "Arrow keys move, Enter puts it on, Esc closes Ace" : "Arrow keys move, Esc closes Ace";
     if (wearing)
         hint = look().wearing->screen ? std::string("This is read from the game, whoever put it on") : std::string("Play as ") + name_of(who_) + " to change this";
-    else if (page_ == Page::people && look().person)
+    else if (page_ == Page::people && look().person && look().free_places >= 0 && look().free_places < 4)
         hint = "Don't pick up hats or glasses while wearing this look";
     else if (list_near_) {
         const Found& found = shown_->found;

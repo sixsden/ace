@@ -629,7 +629,7 @@ int wmain(int argc, wchar_t** argv)
         expect(s.gets("Become this person") && s.shows("herself"), "the people page");
         expect(!s.shows("Redraw hair and body"), "no redraw button without the look that needs it");
         s.click_text("Become this person");
-        expect(s.gets("Change again") && s.shows("Don't pick up hats"), "a look goes on");
+        expect(s.gets("Change again") && !s.shows("Don't pick up hats"), "a look goes on, and with room there is no warning about hats");
         s.click_text("Put back her own look");
         expect(s.gets("Lucia looks like") && s.gets("herself"), "and comes off");
         for (const char* t : {"Face and make-up", "Hair", "Body and skin", "Clothes"}) {

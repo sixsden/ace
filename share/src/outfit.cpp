@@ -149,7 +149,7 @@ struct Planner {
         if (p.change.needed) p.lines.push_back("It needs " + std::to_string(p.change.needed) + " of the 23 places. " + std::to_string(p.change.room) + " can be used.");
         if (again) p.lines.push_back("After loading, put " + std::string(again == 1 ? "this" : "these") + " on again in the items menu: " + hats + ".");
         if (gone) p.lines.push_back("Not all of it can be saved: " + count(gone, "piece", "pieces") + " will be gone after the next load.");
-        if (!p.change.store.empty()) p.lines.push_back("Don't pick up hats or glasses while this is on. The game may need the room.");
+        if (!p.change.store.empty() && swap::little_room(p.change.after.places)) p.lines.push_back("Don't pick up hats or glasses while this is on. The game may need the room.");
         if (now.active != swap::kWornRecord) {
             std::string line = "You wear a saved outfit now. That outfit itself stays as it is.";
             // it can hold more than clothes, and the code is put into the other outfit, which has none of that

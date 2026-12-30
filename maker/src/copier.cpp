@@ -1,4 +1,5 @@
 #include "copier.hpp"
+#include "complete.hpp"
 #include "own_copy.hpp"
 #include "text.hpp"
 #include <algorithm>
@@ -17,18 +18,6 @@ bool in(const State& s, uint32_t id) { return std::any_of(s.records.begin(), s.r
 uint32_t word(const std::array<uint8_t, 4>& b) { uint32_t w; std::memcpy(&w, b.data(), 4); return w; } // the three numbers and the byte behind them
 int place_of(const State& s, uint32_t id) { const auto i = std::find(s.places.begin(), s.places.end(), id); return i == s.places.end() ? -1 : static_cast<int>(i - s.places.begin()); }
 int free_place(const State& s) { for (int i = 2; i < 22; ++i) if (!s.places[static_cast<std::size_t>(i)]) return i; return -1; } // never 0, 1 or 22: the game puts hats, glasses and headphones there itself
-const Version* version(const Piece& p, uint32_t id) { for (auto& v : p.versions) if (v.id == id) return &v; return nullptr; }
-
-// Lists of a version, or tags: what a farther piece has under a key the nearer ones don't have. Sorted stays sorted
-template <class T, class K> void join(std::vector<T>& to, const std::vector<T>& from, K key)
-{
-    const auto less = [&](const T& a, const T& b) { return key(a) < key(b); };
-    const bool sorted = std::is_sorted(to.begin(), to.end(), less) && std::is_sorted(from.begin(), from.end(), less);
-    const std::size_t had = to.size();
-    for (auto& f : from) if (std::none_of(to.begin(), to.begin() + static_cast<std::ptrdiff_t>(had), [&](const T& t) { return key(t) == key(f); })) to.push_back(f);
-    if (sorted) std::stable_sort(to.begin(), to.end(), less);
-}
-constexpr auto by_key = [](const auto& x) { return x.key; };
 } // namespace
 
 struct Copier::Job {
@@ -140,7 +129,9 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
     }
     // Versions only a template has are saved as the nearest one has them. Ace writes nothing into a template, so what stands there is what a save gets
     std::vector<Version> more;
+    std::string farther;
     out.lost.clear();
+    out.not_whole.clear();
     const auto note = [&](const std::string& s) { out.lost += (out.lost.empty() ? "" : ", ") + s; };
     for (std::size_t i = 0; i < out.up.size(); ++i) for (auto& v : out.up[i].versions) {
         if (version(want, v.id) || std::any_of(more.begin(), more.end(), [&](const Version& x) { return x.id == v.id; })) continue;
@@ -149,19 +140,10 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
             for (std::size_t f = 0; f < 4; ++f) if (!all.files[f]) all.files[f] = x->files[f];
             if (!all.layer) all.layer = x->layer;
         }
-        if (all.files != v.files && !whole_) return why_ = "version " + hex(v.id) + " takes its pictures from a farther template", "This piece would not show any more after loading a save.";
+        if (all.files != v.files) farther = hex(v.id);
         if (all.layer != v.layer) note("layer in " + hex(v.id));
         more.push_back(std::move(all));
     }
-    const auto lists = [&](Version& v, std::size_t from, bool own) { // the small lists, the same way
-        for (std::size_t k = from; k < out.up.size(); ++k) if (const Version* x = version(out.up[k], v.id)) {
-            const Version was = v;
-            if (v.extras.empty()) v.extras = x->extras; // of these the game takes the first list that is not empty
-            join(v.links, x->links, [](uint32_t l) { return l; });
-            join(v.masks, x->masks, by_key); join(v.more, x->more, by_key); join(v.tags, x->tags, by_key);
-            if (!(v == was) && own) note("lists in " + hex(v.id));
-        }
-    };
     want.id = id;
     if (c.pattern) {
         Got has = Got::Moved;
@@ -181,30 +163,39 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
         want.palette = c.palette;
         std::copy(c.numbers.begin(), c.numbers.end(), want.bytes.begin());
     }
+    // Everything in the piece itself. The lists come together as for normal clothes (complete.hpp), and the link to the template stays as there
     out.full = want;
-    out.full.link = 0; // as in a save: everything is in the piece
-    for (auto& v : out.full.versions) lists(v, 0, true);
+    const auto cant = [&](const std::string& s) { if (out.not_whole.empty()) out.not_whole = s; };
+    const auto lists = [&](Version& v, std::size_t from) {
+        Gain got;
+        if (!complete(v, out.up, from, false, got)) cant("a list in " + hex(v.id) + " is in an odd order");
+        if (got.left_out) cant("extra textures of a kind Ace doesn't know in " + hex(v.id));
+        if (got.any()) note("lists in " + hex(v.id));
+    };
+    for (auto& v : out.full.versions) lists(v, 0);
     for (auto& v : more) {
         std::size_t from = 0;
         while (from < out.up.size() && !version(out.up[from], v.id)) ++from;
-        lists(v, from + 1, true);
+        lists(v, from + 1);
         v.own.clear();
         v.color = 0;
         out.full.versions.push_back(v);
     }
-    if (whole_) {
-        if (odd_extras(out.full)) return "This piece has extra files of a kind Ace doesn't know yet.";
-        out.lost.clear();
-    }
+    if (odd_extras(out.full)) cant("extra textures of a kind Ace doesn't know");
+    if (!whole_) out.not_whole = "that is switched off";
+    if (out.whole()) out.lost.clear();
+    else if (!farther.empty()) return why_ = "version " + farther + " takes its pictures from a farther template, and not put together by Ace: " + out.not_whole, "This piece would not show any more after loading a save.";
     out.want = std::move(want);
     return {};
 }
-// Fresh, it has the versions of its original and the same template. A save writes the versions of all templates into it and drops the link
+// Fresh, it has the versions of its original, or those of all templates too, and the same template. A save writes the versions of all templates into it and drops the link
 bool Copier::fits(const Piece& p, const Plan& plan) const
 {
     const Piece& f = plan.full;
     if (p.pattern != f.pattern || p.palette != f.palette || !std::equal(p.bytes.begin(), p.bytes.begin() + (p.palette ? 3 : 0), f.bytes.begin())) return false;
-    if (p.link ? p.link != plan.original.link || p.versions.size() != plan.original.versions.size() : p.versions.size() != f.versions.size()) return false;
+    // The original can have lost its template since: loaded from a save. The one made before that still has it, and the game may still know it
+    const bool all = p.versions.size() == f.versions.size();
+    if (p.link && plan.original.link ? p.link != plan.original.link || (!all && p.versions.size() != plan.original.versions.size()) : !all) return false;
     return std::all_of(p.versions.begin(), p.versions.end(), [&](const Version& v) { const Version* w = version(f, v.id); return w && w->files == v.files; });
 }
 std::string Copier::room(const char* when)
@@ -231,7 +222,7 @@ std::string Copier::can(const Choice& c, uint32_t id, const State& mine)
     const Got known = piece(id, there);
     if (known != Got::Yes && known != Got::No) return why_ = tables_.why(), "The game's list of pieces can't be read right now. Try again.";
     if (known == Got::Yes) return fits(there, p) ? "" : (why_ = hex(id) + " differs in: " + difference(there, p.want), "The game already knows another piece under this number. Pick another pattern or color.");
-    if (!whole_ && place_of(mine, c.original) >= 0) return "The piece itself is in a storage place, and the game keeps no second copy. Take it off and free its place first.";
+    if (!p.whole() && place_of(mine, c.original) >= 0) return "The piece itself is in a storage place, and the game keeps no second copy. Take it off and free its place first.";
     return room("");
 }
 
@@ -450,12 +441,13 @@ Outcome Copier::run(Job& j, const Choice& c)
     Piece there;
     const Got known = piece(j.id, there); // can() has compared it
     if (known != Got::Yes && known != Got::No) return why_ = tables_.why(), no("The game's list of pieces can't be read right now. Try again.");
+    const std::string differs = known == Got::Yes && p.whole() ? difference(there, p.full) : std::string();
     say("maker: " + hex(c.original) + " with " + (c.pattern ? "pattern " + hex(c.pattern) + " instead of " + hex(p.original.pattern) : "palette " + hex(c.palette) + " " + std::to_string(c.numbers[0]) + " " + std::to_string(c.numbers[1]) + " " + std::to_string(c.numbers[2]))
-        + " becomes " + hex(j.id) + " in place " + std::to_string(j.place) + (known == Got::Yes ? ", known to the game already" : whole_ ? ", put together by Ace" : "") + (p.lost.empty() ? "" : ". A save will lack: " + p.lost));
+        + " becomes " + hex(j.id) + " in place " + std::to_string(j.place) + (known == Got::Yes ? ", known to the game already" + (differs.empty() ? "" : ", which keeps it as it is. It differs in: " + differs) : p.whole() ? ", put together by Ace" : whole_ ? ", the old way: " + p.not_whole : "") + (p.lost.empty() ? "" : ". A save will lack: " + p.lost));
 
     // ---- from here on something is changed ----
     if (known == Got::Yes) { if (auto o = store_known(j)) return *o; }
-    else if (whole_) {
+    else if (p.whole()) {
         const OwnCopy mine_own(p.full, engine_.addresses());
         if (auto o = add(j, mine_own.at(), p.full)) return *o;
         if (auto o = store_known(j)) return *o;

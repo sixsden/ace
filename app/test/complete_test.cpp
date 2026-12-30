@@ -11,6 +11,8 @@ using Sw = ace::swap::Who;
 Who other_of(Who w) { return w == Who::jason ? Who::lucia : Who::jason; }
 
 struct Wear { std::uint32_t jacket = 0, watch = 0; };
+NewLook look_on(std::uint32_t kit, std::uint32_t pattern) { return {.original = kit, .pattern = pattern}; }
+std::uint32_t pattern_for(std::uint32_t kit) { return covers(kit, kPurple) ? kPurple : kOtherPurple; }
 std::uint32_t find(Who who, std::string_view kind) // the first one of the list that somebody Ace may ask for wears
 {
     const auto mask = who == Who::jason ? ace::items::kJason : ace::items::kLucia;
@@ -41,6 +43,7 @@ void with_coats(World& g) // both characters' pieces, in the data of people who 
             if (pieces->to_ask(a.model, x)) { auto& o = g.models[a.model]; o.push_back({a.outfit ? a.outfit : 0xA000 + n, {id}}); }
         }
     }
+    for (const Who who : kBoth) { const auto l = look_on(wear_of(who).jacket, pattern_for(wear_of(who).jacket)); g.may_make({l.original, id_of(l), l.pattern, 0, {}, true, 0}); }
     { Saved start = g.save(); g.load(start, true); } // with these templates loaded
 }
 struct Try : Desk {
@@ -147,6 +150,41 @@ void with_patterns() // together with pieces Ace makes itself
         d.clean(label(who, "with patterns"));
     }
 }
+void new_look_of_a_jacket() // a piece Ace makes itself has everything its templates have, in the place and in the save
+{
+    for (const Who who : kBoth) for (const bool jacket_first : {false, true}) {
+        Try d(who);
+        const std::string start = outside(d.g), t = jacket_first ? "the jacket is on: " : "nothing is on: ";
+        const std::uint32_t jacket = d.mine().jacket;
+        const NewLook l = look_on(jacket, pattern_for(jacket));
+        if (const auto why = d.w->why_not(who, l); !why.empty()) { expect(false, label(who, t + "a pattern to try: " + why)); continue; }
+        const std::uint32_t id = id_of(l);
+        if (jacket_first) expect(d.wear(jacket).how == How::Done, label(who, t + "on") + d.tail());
+        const std::string before = outside(d.g);
+        const auto r = d.put(l);
+        expect(r.how == How::Done && on(d.g, id) && !on(d.g, jacket) && place(d.g, id) >= 0, label(who, t + "the new look goes on: ") + r.text + d.tail());
+        pretend::Def want = coats::in_order(d.g.made_whole(d.g.makes.at(id)));
+        expect(coats::in_order(d.g.place(d.sw, place(d.g, id))) == want, label(who, t + "complete in its place"));
+        expect(d.said("put together by Ace") && d.said("hide masks in 4 of 5 states, links in 5 of 5 states: complete") && !d.said("NOT COMPLETE"), label(who, t + "the log says so") + d.tail());
+        expect(!gaps(d, id), label(who, t + "the page Wearing knows it"));
+        want.link = 0;
+        const Saved x = d.save();
+        expect(d.in(x, id) == want, label(who, t + "and complete in the save"));
+        std::size_t masks = 0, original = 0;
+        for (const auto& v : d.in(x, id).vers) masks += v.masks.size();
+        for (const auto& v : d.full(jacket).vers) original += v.masks.size();
+        expect(masks == original && masks > 30, label(who, t + "all hide masks of the jacket: ") + std::to_string(masks));
+        for (const bool start_again : {false, true}) {
+            d.load(x, start_again);
+            expect(on(d.g, id) && place(d.g, id) >= 0 && d.in(d.save(), id) == want, label(who, t + (start_again ? "after a start" : "after a load") + ": on and complete") + d.tail());
+        }
+        expect(d.offer().empty() && d.s->status().dont_save.empty() && d.dont_save().empty(), label(who, t + "no question and no warning"));
+        expect(d.back().how == How::Done && !on(d.g, id) && outside(d.g) == before, label(who, t + "Undo") + d.tail());
+        if (jacket_first) expect(d.in(d.save(), jacket) == d.full(jacket) && d.back().how == How::Done, label(who, t + "the jacket is complete again, and Undo") + d.tail());
+        expect(outside(d.g) == start, label(who, t + "as at the start"));
+        d.clean(label(who, t + "a new look"));
+    }
+}
 void refused_try()
 {
     for (const Who who : kBoth) for (const auto fault : {World::Fault::SayNo, World::Fault::NotAdded, World::Fault::WrongCopy}) {
@@ -225,6 +263,6 @@ int main(int argc, char** argv)
     pieces = std::make_unique<ace::actions::Pieces>(lists->table, &lists->index);
     for (const Who x : kBoth) std::printf("     %s: jacket %08x, watch %08x\n", name(x), wear_of(x).jacket, wear_of(x).watch);
     complete_clothes = true;
-    return check::run({{"on-save-undo", on_save_undo}, {"load-and-start", load_and_start}, {"switch", switch_character}, {"with-patterns", with_patterns}, {"refused", refused_try}, {"error", error_in_the_add_step},
+    return check::run({{"on-save-undo", on_save_undo}, {"load-and-start", load_and_start}, {"switch", switch_character}, {"with-patterns", with_patterns}, {"new-look", new_look_of_a_jacket}, {"refused", refused_try}, {"error", error_in_the_add_step},
         {"older-jacket", an_older_jacket}, {"off", off}}, argc > 3 ? argv[3] : "");
 }

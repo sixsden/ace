@@ -8,7 +8,8 @@
 //
 // A number the game knows already with the right content (made before, or on the other character) needs only the store native.
 //
-// whole(): the piece is put together in Ace's own memory and given to the add step, then stored by the game's native. Untested in the real game.
+// whole_copies: the piece is put together in Ace's own memory with all lists of its templates and given to the add step, then stored by the game's native.
+// That way of adding and storing is the one of whole.cpp, seen in the real game. A piece it can't be done for goes the way above.
 //
 // All of it in one script tick. Whatever goes wrong: the old values come back, the number of the piece first, then the place is emptied.
 // If that can't be proven the answer is Broken: don't save. After an error inside the add step nothing is changed any more.
@@ -32,8 +33,10 @@ struct Outcome { End end = End::NotStarted; std::string text; int place = -1; bo
 struct Plan {
     Piece original, want;               // want: in the place. As the game's copy of the original, filled in and changed
     std::vector<Piece> up;              // the templates, the nearest first
-    Piece full;                         // with all versions and lists of the templates, and no template. For whole()
+    Piece full;                         // with all versions and lists of the templates
     std::string lost;                   // for the log: what a save will lack
+    std::string not_whole;              // why `full` can't be used. Empty: it can
+    bool whole() const { return not_whole.empty(); }
 };
 
 class Copier {

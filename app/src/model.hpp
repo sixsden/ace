@@ -361,7 +361,7 @@ public:
 struct ActionOptions {
     bool preview = true;                        // the live picture beside the menu
     bool hidden_people = false;                 // off: a face no listed outfit brings is not loaded
-    bool complete_clothes = false;              // on: clothes are stored with all lists of their templates (maker/whole.hpp). Untested in the real game
+    bool complete_clothes = false;              // on: clothes are stored with all lists of their templates (maker/whole.hpp), new looks too
     std::filesystem::path files;                // the one folder Ace writes its own files into
     std::function<void(const std::string&)> log; // any thread
 };

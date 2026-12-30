@@ -79,6 +79,7 @@ public:
     struct Makes { uint32_t from = 0, id = 0, pattern = 0, palette = 0; std::array<uint8_t, 3> numbers{}; bool average = false; uint32_t color = 0; }; // pattern and palette 0: as the original has it
     void may_make(const Makes& m);                     // this one, and nothing else about it
     Def made_from(const Makes& m) const;               // what has to stand in the place and in the list
+    Def made_whole(const Makes& m) const;              // the same with everything its templates have: put together by Ace
     std::map<uint32_t, Makes> makes;
     void step(int64_t ms);
     void load(const Saved& s, bool new_process);       // after a start the game loads twice

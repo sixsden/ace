@@ -83,14 +83,14 @@ void own_place()
     expect(r.how == How::Done && on(d.g, id) && !on(d.g, piece) && place(d.g, id) >= 0 && place(d.g, piece) < 0 && d.mine().size() == 1, "the look took its place: " + r.text + d.tail());
     for (int i = 0; i < 2; ++i) (void)d.all(d.w->undo(d.sw));
     expect(outside(d.g) == with, "two Undos, and the piece is back exactly" + d.tail());
-    // the game does not take the new piece: the old one goes on again
+    // the game does not take the new piece: the old one goes on again. Another pattern: the first one is known to the game already
     d.g.add_fault = World::Fault::SayNo;
-    auto bad = d.w->order(Who::lucia, {.look = d.c.vest});
+    auto bad = d.w->order(Who::lucia, {.look = d.c.vest_other});
     expect(bad.how == How::Working, "it begins: " + bad.text);
     for (int i = 0; i < 3'000 && d.w->busy() && d.w->reply().how == How::Working; ++i) { if (on(d.g, piece) == false && !d.s->busy() && place(d.g, piece) < 0 && i > 200) d.g.add_fault = World::Fault::None; d.step(); }
     d.g.add_fault = World::Fault::None;
     bad = d.all(bad);
-    expect(bad.how == How::Failed && on(d.g, piece) && !on(d.g, id) && d.mine().size() == 1, "it fails, and the piece is on again: " + bad.text + d.tail());
+    expect(bad.how == How::Failed && on(d.g, piece) && !on(d.g, id_of(d.c.vest_other)) && d.mine().size() == 1, "it fails, and the piece is on again: " + bad.text + d.tail());
     // loads at every moment of it
     d.load(save, false);
     const std::string saved = outside(d.g);
@@ -126,7 +126,8 @@ void undo_own_look()
         if (place(e.g, piece) < 0) { std::printf("     %sthe piece needs no place\n", t.c_str()); continue; }
         const std::string own = outside_but_versions(e.g);
         const Saved save = e.save();
-        // the game refuses the new piece: what was on is on again
+        // the game refuses the new piece: what was on is on again. With complete_clothes it still knows the one from before
+        if (complete_clothes) while (e.g.listed(id).id) e.g.let_go(id);
         e.g.add_fault = World::Fault::SayNo;
         auto bad = e.w->undo(e.sw);
         for (int i = 0; i < 3'000 && e.w->busy() && e.w->reply().how == How::Working; ++i) { if (!on(e.g, piece) && !e.s->busy() && place(e.g, piece) < 0 && i > 200) e.g.add_fault = World::Fault::None; e.step(); }
@@ -144,7 +145,7 @@ void undo_own_look()
         for (int at = 1; at < 60; at += 7) {
             (void)e.w->undo(e.sw);
             for (int i = 0; i < at && e.w->busy(); ++i) e.step();
-            if (!e.w->busy()) break;
+            if (!e.w->busy() || e.w->reply().how == How::Done) break; // done before the load
             e.g.load(save, false);
             const auto stopped = e.all(e.w->reply());
             e.run(20'000);

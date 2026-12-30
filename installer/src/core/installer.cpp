@@ -118,8 +118,11 @@ const ViseVersion* Installer::newest() const
 
 const ViseVersion* Installer::tried() const
 {
-    const auto it = std::ranges::find_if(versions, &ViseVersion::tried);
-    return it == versions.end() ? nullptr : &*it;
+    const ViseVersion* out = nullptr; // the newest of them
+    for (const ViseVersion& v : versions)
+        if (v.tried && (!out || compare_versions(v.version, out->version) > 0))
+            out = &v;
+    return out;
 }
 
 const ViseVersion* Installer::offered(const Seen& s, const std::string& want) const
@@ -158,7 +161,7 @@ bool Installer::tick_vise(const Seen& s, const ViseVersion* v) const
 {
     if (s.vise.what != ViseState::none && s.vise.version.empty()) // it may be newer
         return false;
-    const bool stays = s.vise.usable() && !s.receipt.left.empty() && tried() && s.vise.version == tried()->version;
+    const bool stays = s.vise.usable() && !s.receipt.left.empty() && compare_versions(s.vise.version, s.receipt.left) < 0; // the player went back from that one
     return v && !(stays && compare_versions(v->version, s.receipt.left) <= 0);
 }
 
@@ -174,17 +177,17 @@ std::string Installer::about(const Seen& s, const ViseVersion& v) const
     const ViseVersion* t = tried();
     const bool unknown = s.vise.what != ViseState::none && s.vise.version.empty();
     const std::string first = unknown ? "The one that is here may be newer. " : "";
-    if (v.tried || !t)
+    if (!t)
         return first + "This is the version Ace was tried with.";
-    if (v.online)
-        return first + "Newer than this installer knows. Ace was tried with " + t->version + " only.";
-    const std::string but = "Ace was tried with " + t->version + "; this one should load it too.";
+    if (v.online && !v.tried)
+        return first + "Newer than this installer knows. Ace was tried with " + t->version + ", not with this one.";
+    const std::string but = v.tried ? "This is the version Ace was tried with." : "Ace was tried with " + t->version + "; this one should load it too.";
     if (unknown)
         return first + but;
     const Port& port = s.port;
     if ((port.kind == "lmb" || port.kind == "tequila" || port.kind == "darner") && compare_versions(v.version, "1.2.0") >= 0)
         return "It repairs crashes with " + port.name + ". " + but;
-    return (&v == newest() ? "Newest version. " : "") + but;
+    return (&v == newest() && !v.tried ? "Newest version. " : "") + but;
 }
 
 bool Installer::have_zip(const ViseVersion& v) const

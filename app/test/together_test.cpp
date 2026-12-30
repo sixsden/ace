@@ -731,7 +731,7 @@ void made_in_another_order()
 // Too few places for the look before: the head, eyes and hair have theirs, and what has none is named before
 void short_of_places()
 {
-    int off = 0;
+    int off = 0, without = 0;
     for (const Who who : kBoth) for (const bool made : {false, true}) for (int left = 1; left < 6; ++left) {
         Together d(who);
         const std::string t = std::string(name(who)) + (made ? ", with a made vest" : "") + ", " + std::to_string(left) + " free";
@@ -752,9 +752,11 @@ void short_of_places()
         expect(kept >= std::min(left, static_cast<int>(core.size())) && (kept == static_cast<int>(core.size()) || !others), d.kits_and(t + ": " + std::to_string(kept) + " of head, eyes and hair have a place, and " + std::to_string(others) + " others: " + a.text));
         for (const auto k : all) if (place(d.g, k) < 0) expect(a.text.find(d.s->name(d.sw, k)) != std::string::npos, d.kits_and(t + ": named before: " + d.s->name(d.sw, k) + ". Asked: " + a.text));
         if (made && !on(d.g, id_of(d.c.vest))) ++off, expect(a.text.find("No storage place is free for") != std::string::npos && many(d.g, kUpper) == 1, d.kits_and(t + ": the made vest stays off, and that is asked: " + a.text));
+        else if (made && place(d.g, id_of(d.c.vest)) < 0) ++without, expect(complete_clothes && a.text.find("will not stay") != std::string::npos && a.text.find("gone after the next load") != std::string::npos, d.kits_and(t + ": on without a place, and that is asked: " + a.text));
         d.g.mistakes.clear();
     }
-    expect(off > 0, "a made vest had to stay off at least once");
+    // With complete_clothes the game knows a made piece until it is closed, so it can go on without a place, as any other
+    expect(complete_clothes ? without > 0 && !off : off > 0 && !without, "a made vest had to stay off at least once, or go on without a place: " + std::to_string(off) + ", " + std::to_string(without));
 }
 // ---- what Ace says about Undo and about a load is what happens ---------------------------------------------------------------
 // CU-1, CU-2: the own clothes came through the first load without a storage place, so they need none. A step stored them, and Undo takes that back.
@@ -1057,7 +1059,7 @@ void says_that_a_save_is_half()
         d.g.mistakes.clear();
     }
     std::printf("     %d saves without any pants\n", half);
-    expect(half >= 2, "some saves came while the pants were off");
+    expect(complete_clothes ? !half : half >= 2, "some saves came while the pants were off. With complete_clothes they never are: " + std::to_string(half));
 }
 // LAST-3: "Put on" is refused, and for a moment the pants were off. That look was never in a save, so after a damaged load Ace doesn't take it for the one
 void a_try_is_no_look()

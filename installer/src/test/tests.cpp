@@ -200,6 +200,31 @@ static void test_words()
     CHECK(safe_name("a/b.c") && safe_name("plugins/.disabled/x.asi"));
     for (const char* bad : {"", "/a", "a//b", "../a", "a/../b", "a/.", "C:/a", "a\\b", "a:b", "con", "a/NUL.txt", "a./b", "a /b", "com1", "a/"})
         CHECK(!safe_name(bad));
+    { // the newest version Ace was tried with counts, whatever comes first in the list
+        std::string newest;
+        for (const ViseVersion& v : vise_versions())
+            if (v.tried)
+                newest = newest.empty() || compare_versions(v.version, newest) > 0 ? v.version : newest;
+        CHECK(newest == "1.2.2");
+        Installer i;
+        i.versions = vise_versions();
+        Seen s;
+        s.vise.what = ViseState::on, s.vise.record.found = true;
+        for (const auto& [here, back] : {std::pair{"1.1.0", ""}, {"1.2.1", ""}, {"1.2.2", ""}, {"1.3.0", "1.2.2"}}) {
+            s.vise.version = here;
+            const ViseVersion* v = i.way_back(s);
+            CHECK((v ? v->version : "") == std::string(back));
+        }
+        // gone back from 1.2.2 with an installer that knew only 1.1.0 as tried: no tick by itself, but for a newer one
+        s.vise.version = "1.1.0", s.receipt.left = "1.2.2";
+        CHECK(!i.tick_vise(s, i.offered(s, "1.2.2")));
+        i.versions.push_back({"1.3.0", 1, ""});
+        CHECK(i.tick_vise(s, i.offered(s, "1.3.0")));
+        s.receipt.left.clear();
+        CHECK(i.tick_vise(s, i.offered(s, "1.2.2")));
+        s.port.kind = "lmb", s.port.name = "LMB";
+        CHECK(i.about(s, *i.offered(s, "1.2.2")) == "It repairs crashes with LMB. This is the version Ace was tried with.");
+    }
     CHECK(compare_versions("1.2.0", "1.10.0") < 0 && compare_versions("1.1.0", "1.1") == 0 && compare_versions("2", "1.9.9") > 0);
 }
 
@@ -1234,7 +1259,7 @@ static void test_odd_vises()
     w.vise = ViseVersion{"1.4.0", 5u << 20, std::string(64, 'a'), false, true};
     i.take(w);
     CHECK(i.detail(i.look(port_of(f)))["aceOffer"]["inside"].str().empty());
-    CHECK(i.detail(i.look(port_of(f)))["offer"]["why"].str() == "Newer than this installer knows. Ace was tried with 1.1.0 only.");
+    CHECK(i.detail(i.look(port_of(f)))["offer"]["why"].str() == "Newer than this installer knows. Ace was tried with 1.1.0, not with this one.");
 
     part("VISE's list after an update: vise.ini and ViceHook.ini with their old checksums, and a menu that was left out");
     for (const char* menu : {"none", "kerosene-only", "kerosene"}) {
@@ -1429,6 +1454,9 @@ static void test_failures(int which)
                 }
                 disk::before_step = nullptr;
                 finished = !hit;
+                CHECK(hit || r.ok); // nothing was broken in this run, so it has to work
+                if (!hit && !r.ok)
+                    std::printf("  failed by itself at %d: %s\n", at, r.error.c_str());
                 ++runs;
                 if (died) {
                     const Recovered back = recover(i.places.data);

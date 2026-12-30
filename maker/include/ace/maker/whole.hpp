@@ -15,7 +15,7 @@
 // state tags from all. The same as Save Garage's full copies in 112,381 of 112,381 states. 3b7601de belongs to the running game: never copied.
 //
 // Anything odd before step 4: nothing is stored, and the caller does it the old way. After step 4: the place is emptied again, then the same.
-// Untested in the real game, so it is off: complete_clothes in ace.ini.
+// complete_clothes in ace.ini switches it. Seen in the real game: jackets of both characters, complete in the place. Not yet after a save and a load.
 #pragma once
 #include "ace/live/whole.hpp"
 #include "ace/maker/engine.hpp"

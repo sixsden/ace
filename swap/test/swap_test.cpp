@@ -111,6 +111,16 @@ static void places()
     CHECK(p.store[0].place == 11 && p.store[0].kit == 0xaec9b72f); // the head first
     for (auto& s : p.store) CHECK(s.place != 0 && s.place != 1 && s.place != 22 && !now.places[s.place]);
 
+    // the warning about hats and glasses: only when fewer than four places stay free after the change
+    for (int free = p.needed; free <= 20; ++free) {
+        State s = now;
+        for (int i = 2, n = 0; i < 22; ++i) s.places[i] = n++ < free ? 0 : 0x66660000u + static_cast<uint32_t>(i);
+        const Plan q = make_plan(s, r);
+        const auto left = after_plan(s, q).places;
+        const bool said = std::any_of(q.warnings.begin(), q.warnings.end(), [](auto& w) { return w.find("Don't pick up hats") == 0; });
+        CHECK(q.status == Status::Ready && std::count(left.begin() + 2, left.begin() + 22, 0u) == free - q.needed && said == (free - q.needed < 4));
+    }
+
     // full of things that are not ours: refuse, say the numbers, touch nothing
     State full = now;
     for (int i = 0; i < kPlaces; ++i) full.places[i] = 0x66660000u + static_cast<uint32_t>(i);

@@ -423,7 +423,7 @@ private:
                     try {
                         say("patterns: " + add_step_->own.text());
                         std::ifstream in(folder_ / "ace-patterns.bin", std::ios::binary);
-                        auto* const work = new PatternWork({*natives_, *session, *add_step_, lists.table, lists.index}, options_.files, std::string(std::istreambuf_iterator<char>(in), {}), [this](const std::string& t) { say(t); });
+                        auto* const work = new PatternWork({*natives_, *session, *add_step_, lists.table, lists.index, whole_ != nullptr}, options_.files, std::string(std::istreambuf_iterator<char>(in), {}), [this](const std::string& t) { say(t); });
                         work_made_ = work;
                         desk_.to.store(work, std::memory_order_release);
                     } catch (const std::exception& error) {

@@ -23,7 +23,7 @@ set(ACE_MAKER_OPTIONS /W4 /WX /permissive- /utf-8 /EHsc)
 # MAKER_SRC: a copy of src with a mistake in it, for the script that breaks the code
 set(MAKER_SRC "${CMAKE_CURRENT_LIST_DIR}/src" CACHE PATH "the library's own code")
 # the maker itself: knows ace::live only
-add_library(ace_maker STATIC "${MAKER_SRC}/maker.cpp" "${MAKER_SRC}/copier.cpp" "${MAKER_SRC}/own_copy.cpp" "${MAKER_SRC}/tables.cpp" "${MAKER_SRC}/piece_id.cpp" "${MAKER_SRC}/whole.cpp")
+add_library(ace_maker STATIC "${MAKER_SRC}/maker.cpp" "${MAKER_SRC}/copier.cpp" "${MAKER_SRC}/complete.cpp" "${MAKER_SRC}/own_copy.cpp" "${MAKER_SRC}/tables.cpp" "${MAKER_SRC}/piece_id.cpp" "${MAKER_SRC}/whole.cpp")
 target_include_directories(ace_maker PUBLIC include PRIVATE "${MAKER_SRC}")
 target_link_libraries(ace_maker PUBLIC ace_live)
 # what the item list and the hash table say about a piece, for Options, and the calls in order (steps.hpp). catalog/items.cpp has to be in the program that links this once

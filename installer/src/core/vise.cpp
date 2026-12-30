@@ -244,7 +244,7 @@ const std::vector<ViseVersion>& vise_versions()
         {"1.1.0", 19094736, "332fa77015bf4265c0bed805743c5cc403760ab1f9b37d01b5d8a366fb8755df", true},
         {"1.2.0", 19201880, "52838d2a19b1d103f64c2664189b682c08ffa82b38c23d4b4d8aa0f9e6d97ee6", false},
         {"1.2.1", 19389362, "b874dc72a866b4664751e998f58dc87a9cf3fdd95afe233f6984e1f7f20348aa", false},
-        {"1.2.2", 19569618, "06f92c6684e45f3eb51930889db33a2e8033fbecb0dd18bd5c2ab4086c249cdd", false},
+        {"1.2.2", 19569618, "06f92c6684e45f3eb51930889db33a2e8033fbecb0dd18bd5c2ab4086c249cdd", true},
     };
     return all;
 }

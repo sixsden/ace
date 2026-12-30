@@ -13,6 +13,8 @@ namespace ace::swap {
 enum class Who : uint8_t { Lucia, Jason };
 constexpr uint32_t kBaseState = 0x44e21c90, kWornRecord = 0x9d26590d, kBaseLook = 0x3db5f65a, kHairRowSlot = 0x68146fbf;
 constexpr int kPlaces = 23; // the game drops anything stored at index 23 or later
+// Hats, glasses and headphones the player picks up need places too. Few left (fewer than four of 2 to 21): worth a warning when Ace fills one
+constexpr bool little_room(const std::array<uint32_t, kPlaces>& places) { int n = 0; for (int i = 2; i < 22; ++i) n += !places[static_cast<std::size_t>(i)]; return n < 4; }
 constexpr bool carried_place(int place) { return place == 0 || place == 1 || place == 22; } // the hat, glasses and headphones being worn: the game's own, Ace never writes them
 
 struct Kit {

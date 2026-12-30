@@ -267,15 +267,26 @@ Def World::made_from(const Makes& m) const
     }
     return d;
 }
+Def World::made_whole(const Makes& m) const
+{
+    Def d = seen(m.from, true);
+    d.id = m.id;
+    d.link = files.at(m.from).link;
+    if (m.pattern) d.pattern = m.pattern;
+    if (m.palette) { d.palette = m.palette; for (std::size_t i = 0; i < 3; ++i) d.tints[i] = m.numbers[i]; }
+    for (auto& v : d.vers) v.color = 0, v.own = 0;
+    return d;
+}
 std::string World::half(const Def& d) const
 {
     const auto i = makes.find(d.id);
     if (i == makes.end()) return {};
     const Makes& m = i->second;
     const Def& o = files.at(m.from);
-    if (d.pattern != (m.pattern ? m.pattern : o.pattern)) return "pattern " + hex(d.pattern);
-    if (d.palette != (m.palette ? m.palette : o.palette)) return "palette " + hex(d.palette);
-    for (std::size_t k = 0; k < 4; ++k) if (d.tints[k] != (m.palette && k < 3 ? m.numbers[k] : o.tints[k])) return "number " + std::to_string(k);
+    const Def found = seen(m.from, true); // the values a template brings are written into the piece
+    if (d.pattern != (m.pattern ? m.pattern : found.pattern)) return "pattern " + hex(d.pattern);
+    if (d.palette != (m.palette ? m.palette : found.palette)) return "palette " + hex(d.palette);
+    for (std::size_t k = 0; k < 4; ++k) if (d.tints[k] != (m.palette && k < 3 ? m.numbers[k] : found.tints[k])) return "number " + std::to_string(k);
     for (auto& v : d.vers) for (auto& x : o.vers) if (x.id == v.id && v.color != (m.average ? m.color : x.color)) return "average color " + hex(v.color);
     return {};
 }
@@ -477,7 +488,9 @@ Added World::add(uint64_t def)
     if (add_fault == Fault::Crash) { engine_off = true; if (fault_keeps_lock) hold_lock(true); why_ = "an error happened inside the add step"; return Added::Fault; }
     if (whole_store && !mem.has(def, 0x58)) { // a normal piece as the game knows it, or a helper piece that has everything
         const Def p = mem.read(def);
-        if (const Def l = listed(p.id); !files.contains(p.id) || !l.id) {
+        if (const auto m = makes.find(p.id); m != makes.end()) { // a new look, with everything its templates have
+            if (Def want = made_whole(m->second); !(want == p)) { not_known = p; oops("the add step got a new look that is not complete: " + hex(p.id)); return Added::Fault; }
+        } else if (const Def l = listed(p.id); !files.contains(p.id) || !l.id) {
             uint32_t of = 0;
             for (const uint32_t id : allowed) if (const auto f = files.find(id); f != files.end() && f->second.link == p.link && p.link) { Def want = seen(id, false); want.id = p.id; if (want == p) of = id; }
             if (!of) { not_known = p; oops("the add step got a new piece that is no complete copy of a normal one: " + hex(p.id)); return Added::Fault; }

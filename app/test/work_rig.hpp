@@ -57,7 +57,7 @@ struct Desk {
             whole = std::make_unique<ace::maker::WholeCopies>(g, g, ace::maker::whole_options(lists->table, lists->index, [this](const std::string& t) { log.push_back("c " + t); }));
             s->game().store_whole_with(whole.get());
         }
-        w = std::make_unique<PatternWork>(PatternWork::Parts{g, *s, g, lists->table, lists->index}, folder, list_bytes, [this](const std::string& t) { log.push_back("m " + t); });
+        w = std::make_unique<PatternWork>(PatternWork::Parts{g, *s, g, lists->table, lists->index, complete_clothes}, folder, list_bytes, [this](const std::string& t) { log.push_back("m " + t); });
     }
     std::string dont_save() const { return whole && !whole->dont_save().empty() ? whole->dont_save() : w->dont_save(); }
     void step() { g.step(100); s->hold_still(dont_save()); s->tick(g.now); w->tick(g.now); (void)s->status(); }

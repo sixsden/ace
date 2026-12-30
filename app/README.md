@@ -42,7 +42,7 @@ codes, no folder names and nothing about your account. For every action: `----` 
 `hidden_people = off`: with "on", Ace may make a person under the ground to borrow a face that no outfit brings. Leave it off.
 With "off" Ace says that the face could not be loaded, and changes nothing.
 `complete_clothes = on` (the default): with "on", clothes are stored with the hide masks and links that only their templates have, so that a shirt does not poke through a
-jacket after a restart. Not yet proven in the real game after a reload. How it works and what it can't do: `maker/include/ace/maker/whole.hpp`.
+jacket after a restart. That goes for pieces with another pattern too. Seen in the real game with normal clothes, not yet after a reload. How it works and what it can't do: `maker/include/ace/maker/whole.hpp`.
 `preview = on/off`: the live picture of your character beside the menu. With "off" the game's own camera stays, and everything else works the same.
 
 ## Using it

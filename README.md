@@ -47,10 +47,10 @@ Mouse and keyboard only. The key and a few other things are in `ace.ini`.
 ## Good to know
 
 - **Keep a copy of your saves.** Ace changes the running game, and the game writes the save. Try new things in an empty slot first.
-- Played so far only on VODKA 0.9.2 with VISE 1.1.0 and game build 1.0.2.1. Other ports, newer versions of VISE and console saves are not tried.
+- Played so far only on VODKA 0.9.2 with VISE 1.1.0 and 1.2.2 and game build 1.0.2.1. Other ports and console saves are not tried.
 - Most pieces are marked **Untested**. That means nobody knows yet if a save keeps them.
 - What can't be saved says so, and Ace asks before it goes on. If you see a red **DON'T SAVE**, don't.
-- Two new things have not been checked after a reload in the real game: storing clothes complete, so that no shirt pokes through a jacket, and keeping a sunburn away.
+- Two things work in the game but have not been checked after a reload: storing clothes complete, so that no shirt pokes through a jacket, and keeping a sunburn away. For clothes with another pattern, storing them complete is new in 0.1.1 and not played yet.
 
 ## Build it
 

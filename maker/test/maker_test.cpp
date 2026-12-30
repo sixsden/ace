@@ -83,20 +83,9 @@ struct Rig {
         for (uint32_t up = g.files.at(c.original).link; up && !d.category; up = g.files.at(up).link) d.category = g.files.at(up).category; // a layer from the template has to be in the piece itself
         return d;
     }
-    Def full(const Choice& c) const // everything the templates have, and no template
+    Def full(const Choice& c) const // everything the templates have
     {
-        Def d = g.made_from(makes_of(c));
-        const auto join = [](auto& to, const auto& from, auto key) { const auto had = to; for (auto& f : from) if (std::none_of(had.begin(), had.end(), [&](auto& t) { return key(t) == key(f); })) to.push_back(f); };
-        for (uint32_t up = g.files.at(c.original).link; up; up = g.files.at(up).link) for (auto& x : g.files.at(up).vers) {
-            auto v = std::find_if(d.vers.begin(), d.vers.end(), [&](const Ver& y) { return y.id == x.id; });
-            if (v == d.vers.end()) { d.vers.push_back(x); continue; }
-            if (!v->layer) v->layer = x.layer;
-            if (v->extras.empty()) v->extras = x.extras;
-            join(v->links, x.links, [](uint32_t l) { return l; }); join(v->tags, x.tags, [](const Tag& t) { return t.key; });
-        }
-        d.link = 0;
-        for (auto& v : d.vers) v.color = 0;
-        return d;
+        return g.made_whole(makes_of(c)); // the pretend game's own rule, not the code of complete.cpp
     }
     std::string tail() const { std::string s; for (std::size_t i = log.size() > 6 ? log.size() - 6 : 0; i < log.size(); ++i) s += "\n   | " + log[i].substr(0, 240); return s; }
     void clean(const std::string& when) { std::string s; for (auto& x : g.mistakes) s += "\n   ! " + x; expect(g.mistakes.empty(), when + ": the game was treated wrongly" + s + tail()); g.mistakes.clear(); }
@@ -247,6 +236,28 @@ void refusals()
         const std::string before = r.outside();
         expect(r.make({kVestP}).how == How::Done && r.g.place(Who::Jason, 6) == r.full(kVestP) && r.remove({id_of(kVestP)}).how == How::Done && r.outside() == before, "but with whole copies it works" + r.tail());
         r.clean("stored itself, whole");
+    }
+    { // made, taken out, and then the original comes back from a save without its template: the game still knows the made one, with the link
+        Rig r({.whole = true});
+        expect(r.make({kVestP}).how == How::Done && r.remove({id_of(kVestP)}).how == How::Done && r.g.listed(id_of(kVestP)).link, "the game still knows it" + r.tail());
+        while (r.g.listed(kOlive).id) r.g.let_go(kOlive);
+        Def saved = r.g.seen(kOlive, true);
+        expect(!saved.link, "as a save has it");
+        r.g.set_place(Who::Jason, 9, saved);
+        const Reply a = r.make({kVestP});
+        expect(a.how == How::Done && r.place(id_of(kVestP)) >= 0, "the same look again: " + a.text + r.tail());
+        r.clean("the original without its template");
+    }
+    // What Ace can't copy whole is made the way from before, and the log says why
+    for (const int odd : {0, 1}) {
+        Rig r({.whole = true, .also = [odd](World& g) { Def& d = g.files.at(0x45be4a85); if (odd) d.vers.at(0).extras = {{5, 3, 0, {}}}; else d.vers.at(0).tags = {{9, {1}}, {5, {1}}}; }});
+        r.g.own_memory = false;
+        const std::string before = r.outside();
+        const Reply a = r.make({kVestP});
+        expect(a.how == How::Done && r.g.place(Who::Jason, 6) == r.g.made_from(makes_of(kVestP)) && r.g.memory_writes, "not to be copied whole: the old way: " + a.text + r.tail());
+        expect(std::any_of(r.log.begin(), r.log.end(), [&](auto& l) { return l.find(odd ? ", the old way: extra textures of a kind Ace doesn't know" : ", the old way: a list in ") != std::string::npos; }), "and the log says why" + r.tail());
+        expect(r.remove({id_of(kVestP)}).how == How::Done && r.outside() == before, "and out again" + r.tail());
+        r.clean("the old way");
     }
     for (const char* what : {"a rule of the list", "no memory", "no add step", "in a car", "a loading screen", "too many"}) {
         Rig r;

@@ -49,9 +49,9 @@ struct Options {
     std::function<uint32_t(uint32_t)> lender;                            // a piece that has this palette, for a choice without one
     std::function<void(const std::function<bool(uint32_t)>&)> originals; // calls back with every piece that can be an original, until it gets true
     std::function<bool()> wait;                                          // true: somebody else is changing clothes right now
-    // Untested in the real game, so off. The new piece is put together in Ace's own memory, with everything its templates have, and handed
+    // complete_clothes in ace.ini switches it on. The new piece is put together in Ace's own memory, with everything its templates have, and handed
     // to the game's add step. Then nothing at all is written into the game's memory, a saved piece has all its small lists, and an original
-    // that is stored already is no obstacle
+    // that is stored already is no obstacle. A piece Ace can't copy whole is made the other way, and the log says why
     bool whole_copies = false;
 };
 

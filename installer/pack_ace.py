@@ -25,6 +25,8 @@ def main():
     missing = [n for n in FILES if not (o.files / n).is_file()]
     if missing:
         sys.exit("Not there: " + ", ".join(missing))
+    if f'{o.version}\0'.encode() not in (o.files / 'ace.asi').read_bytes():
+        sys.exit(f'ace.asi calls itself another version than {o.version}: kVersion in app/src/plugin.cpp.')
     o.out.mkdir(parents=True, exist_ok=True)
     target = o.out / f"Ace-{o.version}.zip"
     with zipfile.ZipFile(target, "w") as z:

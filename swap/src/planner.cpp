@@ -244,7 +244,7 @@ struct Work {
         set_loads();
         if (copied_outfit && !keep_outfit) warn("A saved outfit is on. Its clothes are copied first, so they stay on.");
         if (!plan.hair_rows_out.empty()) warn(kHaircutOff);
-        if (!plan.store.empty()) warn("Don't pick up hats or glasses while wearing this look. The game may need the room, and pieces can disappear.");
+        if (!plan.store.empty() && little_room(plan.places)) warn("Don't pick up hats or glasses while wearing this look. The game may need the room, and pieces can disappear.");
         return done();
     }
 };

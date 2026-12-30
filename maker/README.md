@@ -90,7 +90,7 @@ What it does, for whoever wants to call the parts:
   no room. When one of them is done, call `maker.remove(who, steps.idle(who))`, or a made piece keeps its place for nothing.
 - **`idle(who)`** is `unused(who)` without what the Session still wants to put back on after a load (`session.wanted_back(who)`). A "no" or a failure takes away only what
   this action made. So the question "Put it back on?" stays true.
-- **The original is in a storage place** (an outfit code brought it, for example): the game keeps no second copy of it, so the look can't be made beside it. Undo then takes the original
+- **The original is in a storage place** (an outfit code brought it, for example): the game keeps no second copy of it, so the look can't be made beside it (it can when Ace puts the piece together itself, `whole_copies`). Undo then takes the original
   off first, makes the look before again, and undoes both steps in one go (`session.undo(who, true)`). If the making fails, or the player says no, the original goes on again and nothing has changed.
   What somebody else changed between the two steps is in neither of them: Ace asks before it takes such a thing off.
   When another outfit uses the original too, its place never gets free: then Undo says no, and why.
@@ -172,9 +172,11 @@ The saved games that were looked at do not prove the rule: some stored pieces la
 **Can it be completed before the save?** Not the way it is done for stored pieces: a list needs new memory and new pointers, not one value.
 With `Options.whole_copies` it can: Ace puts the piece together in its own memory with everything the templates have, hands that to the game's
 add step, and then the game's own native stores it. Nothing is written into the game's memory, and the save has all lists. All tests pass both
-ways. After a reload in the real game it is not yet proven.
+ways. Ace switches it on with `complete_clothes` in `ace.ini`. The lists come together as for normal clothes (`src/complete.hpp`), and the link to the
+template stays. Normal clothes stored this way were seen in the real game, made pieces not yet, and neither after a reload. A piece Ace can't copy whole
+(extra textures of a kind it doesn't know) is made the way from before, and the log says why.
 
-To try it there: `whole_copies = true`, pants 052e6d72 with pattern f5dc2c7d, count, make, put on, save, restart, then compare the lists of
+To try it there: pants 052e6d72 with pattern f5dc2c7d, count, make, put on, save, restart, then compare the lists of
 9d8d8d2a in the copied save (`hide masks` and `links` should be in all 6 versions).
 
 ## Seen on the way: two pants (not about made pieces)

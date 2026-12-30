@@ -196,7 +196,7 @@ struct Work {
         if (room.needed) warn(sum);
         if (core) { l.status = swap::Status::NotEnoughRoom; l.problem = "Not enough room to save this. " + sum; return true; }
         if (!l.will_not_stay.empty()) warn("Can't be saved: it will be gone after the next load.");
-        if (!room.put.empty()) warn("Don't pick up hats or glasses while this is on. The game may need the room, and pieces can disappear.");
+        if (!room.put.empty() && swap::little_room(l.places)) warn("Don't pick up hats or glasses while this is on. The game may need the room, and pieces can disappear.");
         if (on && std::any_of(p.custom.begin(), p.custom.end(), [](const Entry& e) { return e.part == Part::Hair; }) && !now.hair_rows.empty())
             warn("The barber's haircut may come back over this hair.");
         return true;

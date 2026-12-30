@@ -139,7 +139,7 @@ async function show(focus) {
   const a = at, { p } = a, c = a.out ? a.gone : a.in
   a.tabs.replaceChildren(...[['Put in', false], ['Take out', true]].map(([n, o]) => h('button.tab' + (a.out === o ? '.on' : ''), { role: 'tab', 'data-key': n, 'aria-selected': String(a.out === o), disabled: o && !a.here, onclick: () => { a.out = o; a.files = a.back = false; show(n) } }, n)))
   const list = h('div'), more = h('div')
-  if (a.back) list.append(h('p', { style: 'margin-left:14px' }, `VISE ${p.viseVersion} goes, and ${p.back.version} takes its place. Ace was tried in the game with VISE ${p.back.version} only. Newer ones should load it too, so this is only for when something does not work.`))
+  if (a.back) list.append(h('p', { style: 'margin-left:14px' }, `VISE ${p.viseVersion} goes, and ${p.back.version} takes its place. Ace was tried in the game with VISE ${p.back.version}. Newer ones should load it too, so this is only for when something does not work.`))
   else if (!a.out) {
     list.append(aceLine(a, c), viseLine(a, c))
     if (p.back) list.append(h('p.quiet', { style: 'margin:8px 0 0 14px' }, h('button.link', { 'data-key': 'back', onclick: () => { a.back = true; a.files = false; show('Put in') } }, `Go back to VISE ${p.back.version}, the one Ace was tried with`)))

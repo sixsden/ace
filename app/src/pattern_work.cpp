@@ -44,6 +44,7 @@ maker::Options PatternWork::options(const Parts& p, const std::filesystem::path&
         return before ? before(who, c) : std::string();
     };
     o.folder = folder;
+    o.whole_copies = p.whole;
     o.log = log_;
     o.lender = [this](std::uint32_t palette) { return lender(palette); };
     o.wait = [this] { return session_.busy() || !session_.notices().wait.empty(); };
