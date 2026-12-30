@@ -36,6 +36,8 @@ makes `installer\dist\Ace-Installer.exe`, with the seven files of `app\dist` ins
 `ACE_PREVIEW=0` it calls itself a preview. A third argument, the official ZIP of VISE (`VISE-Runner-Bundle-...-windows-x64.zip`), puts VISE inside too.
 This `build.bat` looks for the Build Tools only in their standard folder and does not read `BT`: for another folder, change the line in it.
 
+`python installer\pack_ace.py app\dist` makes `Ace-<version>.zip` for a release. The installer looks for that file in the releases of this repository.
+
 ## Test
 
 No test needs the game.
