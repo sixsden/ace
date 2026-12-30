@@ -275,6 +275,18 @@ Def World::made_whole(const Makes& m) const
     if (m.pattern) d.pattern = m.pattern;
     if (m.palette) { d.palette = m.palette; for (std::size_t i = 0; i < 3; ++i) d.tints[i] = m.numbers[i]; }
     for (auto& v : d.vers) v.color = 0, v.own = 0;
+    // extra textures of a kind Ace doesn't know: a farther template's stay out, a version that has them in the nearest template stays there
+    const auto odd = [](const Ver& v) { return std::any_of(v.extras.begin(), v.extras.end(), [](const Extra& e) { return e.kind > 2; }); };
+    std::erase_if(d.vers, [&](Ver& v) {
+        if (!odd(v)) return false;
+        for (uint32_t up = m.from; up; up = files.at(up).link) for (const Ver& y : files.at(up).vers) if (y.id == v.id) {
+            if (up != m.from && odd(y)) return true;
+            v.extras.clear();
+            v.marks = static_cast<uint8_t>(v.marks & ~kExtrasSorted);
+            return false;
+        }
+        return false;
+    });
     return d;
 }
 std::string World::half(const Def& d) const

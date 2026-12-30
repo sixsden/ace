@@ -248,16 +248,40 @@ void refusals()
         expect(a.how == How::Done && r.place(id_of(kVestP)) >= 0, "the same look again: " + a.text + r.tail());
         r.clean("the original without its template");
     }
-    // What Ace can't copy whole is made the way from before, and the log says why
-    for (const int odd : {0, 1}) {
-        Rig r({.whole = true, .also = [odd](World& g) { Def& d = g.files.at(0x45be4a85); if (odd) d.vers.at(0).extras = {{5, 3, 0, {}}}; else d.vers.at(0).tags = {{9, {1}}, {5, {1}}}; }});
+    { // What Ace can't copy whole is made the way from before, and the log says why
+        Rig r({.whole = true, .also = [](World& g) { g.files.at(0x45be4a85).vers.at(0).tags = {{9, {1}}, {5, {1}}}; }});
         r.g.own_memory = false;
         const std::string before = r.outside();
         const Reply a = r.make({kVestP});
         expect(a.how == How::Done && r.g.place(Who::Jason, 6) == r.g.made_from(makes_of(kVestP)) && r.g.memory_writes, "not to be copied whole: the old way: " + a.text + r.tail());
-        expect(std::any_of(r.log.begin(), r.log.end(), [&](auto& l) { return l.find(odd ? ", the old way: extra textures of a kind Ace doesn't know" : ", the old way: a list in ") != std::string::npos; }), "and the log says why" + r.tail());
+        expect(std::any_of(r.log.begin(), r.log.end(), [&](auto& l) { return l.find(", the old way: a list in ") != std::string::npos; }), "and the log says why" + r.tail());
         expect(r.remove({id_of(kVestP)}).how == How::Done && r.outside() == before, "and out again" + r.tail());
         r.clean("the old way");
+    }
+    // Seen in the real game (vest 9b271dea): one extra texture Ace can't copy, in a farther template. Only that one stays out, not the hide masks and links too.
+    // near: in the nearest template. Then its version stays there, and the save writer brings it
+    for (const bool near : {false, true}) for (const Who w : kBoth) {
+        const std::string t = of(w) + (near ? " odd in the nearest template" : " odd in a farther template");
+        Rig r({.who = w, .whole = true, .also = [near](World& g) { g.files.at(near ? 0x45be4a85 : 0xee68e407).vers.at(0).extras = {{5, 3, 0, {}}}; }});
+        const std::string before = r.outside();
+        const uint32_t id = id_of(kVestP);
+        const Reply a = r.make({kVestP});
+        const int p = r.place(id);
+        expect(a.how == How::Done && p >= 0 && !r.g.memory_writes, t + ": made, and nothing written: " + a.text + r.tail());
+        if (p < 0) continue;
+        const Def is = r.g.place(w, p), all = r.g.seen(kOlive, true);
+        expect(is == r.full(kVestP) && is.vers.size() == (near ? 2u : 3u), t + ": whole but for that" + r.tail());
+        for (auto& v : is.vers) for (auto& x : all.vers) if (x.id == v.id) expect(v.masks == x.masks && v.links == x.links && v.layer == x.layer && v.tags == x.tags && !(v.masks.empty() && v.links.empty()), t + ": hide masks and links are there in " + hex(v.id));
+        expect(std::any_of(r.log.begin(), r.log.end(), [&](auto& l) { return l.find(near ? ", put together by Ace. A save will lack: lists in 44e21c90, layer in 44e21c90" : ", put together by Ace. A save will lack: extra textures in 44e21c90") != std::string::npos; }), t + ": the log says what is missing" + r.tail());
+        const auto saved = r.g.save();
+        r.load(saved, true);
+        const auto made = r.m->made(w);
+        expect(made.size() == 1 && made[0].id == id && made[0].whole && r.make({kVestP}).text == "It is stored already.", t + ": after a restart Ace knows it again" + r.tail());
+        expect(r.remove({id}).how == How::Done && r.place(id) < 0, t + ": out again" + r.tail());
+        const Reply again = r.make({kVestP});
+        expect(again.how == How::Done && r.place(id) >= 0, t + ": and once more: " + again.text + r.tail());
+        expect(r.remove({id}).how == How::Done && r.outside() == before, t + ": nothing is left" + r.tail());
+        r.clean(t);
     }
     for (const char* what : {"a rule of the list", "no memory", "no add step", "in a car", "a loading screen", "too many"}) {
         Rig r;

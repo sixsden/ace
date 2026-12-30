@@ -50,7 +50,7 @@ Mouse and keyboard only. The key and a few other things are in `ace.ini`.
 - Played so far only on VODKA 0.9.2 with VISE 1.1.0 and 1.2.2 and game build 1.0.2.1. Other ports and console saves are not tried.
 - Most pieces are marked **Untested**. That means nobody knows yet if a save keeps them.
 - What can't be saved says so, and Ace asks before it goes on. If you see a red **DON'T SAVE**, don't.
-- Two things work in the game but have not been checked after a reload: storing clothes complete, so that no shirt pokes through a jacket, and keeping a sunburn away. For clothes with another pattern, storing them complete is new in 0.1.1 and not played yet.
+- Checked after a save and a restart, with one save on VODKA: a jacket with another pattern came back complete, so no shirt pokes through it, and "No sunburn" stayed. A few clothes have an extra texture that Ace can't copy into a save. The rest of the piece is saved.
 
 ## Build it
 

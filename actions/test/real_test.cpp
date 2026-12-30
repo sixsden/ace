@@ -394,6 +394,55 @@ void copy_made_anew(Who w, const Start& start, const Wardrobe& x)
         r.nothing_left(what);
     }
 }
+
+// ---- the game puts the character's own brows and lashes back into the look while a piece goes on -------------------------------------------
+// Seen in the real game (31 Dec): Bailey was on, then a jacket: "Something changed in the meantime. Try again."
+void own_back(Who w, const Start& start, const Wardrobe& x)
+{
+    for (int how = 0; how < 4; ++how) { // 0: the shirt by the lists. 1: something else comes with them. 2: first the one, a moment later the other. 3: they come while clothes in another list change too
+        const KitList own = w == Who::Lucia ? KitList{{0x2e50b2e8}, {0x5305781b}} : KitList{{0x025f155a}, {0x5d08bce5}}; // brows, lashes
+        Rig r(std::string("real-own-") + called(w) + std::to_string(how), [&](World& g) { start(g); for (const Kit k : own) { g.pinned.insert(k.id); g.record(w, kBaseLook).push_back(k); g.bodies[static_cast<int>(w)].push_back(k); } });
+        r.settle();
+        const Person* p = nullptr;
+        for (const Person& q : people()) if (!p && q.who == w && q.kind != PersonKind::Own && q.model_key) {
+            bool brows = false, lashes = false;
+            for (const Kit k : kits(q.face)) if (!is_own(w, k.id)) { brows |= role_of(w, k.id) == Role::Brows; lashes |= role_of(w, k.id) == Role::Lashes; }
+            if (brows && lashes) p = &q;
+        }
+        r.expect(p != nullptr, "somebody with brows and lashes of their own");
+        if (!p) return;
+        (void)r.s->become(w, std::string(p->id), kFace); yes(r);
+        KitList back;
+        for (const Kit k : own) if (!has(r.now().find(kBaseLook)->kits, k.id)) back.push_back(k);
+        r.expect(r.s->reply().how == How::Done && !back.empty(), "the face is on, and own ones are out of the look: " + r.s->reply().text);
+        if (back.empty()) return;
+        int times = 0;
+        std::function<void(World&)> game = [&](World& g) {
+            auto& l = g.record(w, kBaseLook);
+            const std::size_t n = how == 2 ? 1 : back.size();
+            for (std::size_t i = 0; i < n; ++i) if (const Kit k = back[std::min(back.size() - 1, i + (how == 2 ? static_cast<std::size_t>(times) : 0))]; !has(l, k.id)) l.push_back(k);
+            if (how == 1) l.push_back({x.watches[1]});
+            if (how == 3) for (uint32_t slot : ace::live::record_slots()) if (slot != g.state(w).active && ace::swap::wardrobe_outfit(slot) && !g.record(w, slot).empty()) { g.record(w, slot).pop_back(); break; }
+            if (++times == 1 && how == 2 && back.size() > 1) r.answer = game;
+        };
+        r.answer = game;
+        r.log.clear();
+        (void)r.s->put_on(w, r.s->pick(w, x.shirts[1])); yes(r);
+        r.answer = {};
+        const std::string text = all(r.s->reply());
+        r.expect(times > 0, "the game did it");
+        if (how == 0) {
+            r.expect(r.s->reply().how == How::Done && r.shows(x.shirts[1]) && r.logged("once more, without a word") && text.find("Something changed") == std::string::npos, "it goes on with one click: " + text);
+            for (const Kit k : back) r.expect(has(r.now().find(kBaseLook)->kits, k.id), "what the game put there stays");
+            const auto undone = r.s->undo(w); (void)undone; yes(r);
+            r.expect(r.s->reply().how == How::Done && !r.shows(x.shirts[1]), "and Undo takes only the shirt off: " + all(r.s->reply()));
+            for (const Kit k : back) r.expect(has(r.now().find(kBaseLook)->kits, k.id), "and leaves them there");
+        } else if (how == 2) r.expect(times < 4 && (r.s->reply().how == How::Done ? r.shows(x.shirts[1]) : text.find("Something changed in the meantime") != std::string::npos), "it goes on or says so, and does not go on for ever: " + text);
+        else r.expect(r.s->reply().how == How::Failed && text.find("Something changed in the meantime") != std::string::npos, "that is not for Ace to go on with: " + text);
+        r.expect(r.s->status().dont_save.empty(), "nothing is damaged");
+        r.nothing_left("own_back");
+    }
+}
 } // namespace
 
 void real(Who w, int part, const Start& start, const Wardrobe& x)
@@ -407,5 +456,6 @@ void real(Who w, int part, const Start& start, const Wardrobe& x)
     case 5: return was_off(w, start);
     case 6: return not_complete(w, start, x);
     case 7: return copy_made_anew(w, start, x);
+    case 8: return own_back(w, start, x);
     }
 }

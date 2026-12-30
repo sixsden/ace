@@ -127,6 +127,7 @@ Reply Session::begin(std::vector<Op> ops)
     agreed_change_ = agreed_more_ = cancel_ = started_late_ = again_ = false;
     planned_again_ = 0;
     slipped_.clear();
+    own_back_ = false;
     step_ = ticket_ = merge_ = 0;
     action_loads_ = live_.loads();
     stage_ = Stage::Prepare;
@@ -847,6 +848,29 @@ bool Session::only_slipped(const State& was, const State& is)
     return !slipped_.empty();
 }
 
+// Seen in the real game: somebody else's look was on, and while the next piece went on, the game put Lucia's own brows and lashes back into
+// the base look. It does that to every look without them. Ace stopped, and the same click once more worked: so it does that by itself, once
+bool Session::only_own_back(const State& was, const State& is) const
+{
+    if (was.who != is.who || was.active != is.active || was.records.size() != is.records.size()) return false;
+    for (std::size_t i = 0; i < was.places.size(); ++i) if (!worn_place(static_cast<int>(i)) && was.places[i] != is.places[i]) return false;
+    const auto looks = swap::look_records(was);
+    bool any = false;
+    for (const auto& r : was.records) {
+        const swap::Record* n = is.find(r.slot);
+        if (!n || n->readable != r.readable) return false;
+        if (print_of(n->kits) == print_of(r.kits)) continue;
+        if (std::find(looks.begin(), looks.end(), r.slot) == looks.end()) return false;
+        for (const Kit k : r.kits) if (!holds(n->kits, k.id)) return false;
+        for (const Kit k : n->kits) if (!holds(r.kits, k.id)) {
+            const swap::Role role = swap::role_of(was.who, k.id);
+            if (!(was.who == Who::Jason && k.id == kHisLashes) && (!swap::is_own(was.who, k.id) || (role != swap::Role::Brows && role != swap::Role::Lashes))) return false;
+            any = true;
+        }
+    }
+    return any;
+}
+
 bool Session::finger_polish(std::uint32_t kit) const { const items::Item i = item(kit); return i.reason == "salon_polish" && i.kind_name == "Fingernails"; }
 // The last sentence of an action. only_on: on the person and in no list
 void Session::say_done(const Op& done, const State& s, const std::vector<std::uint32_t>& only_on)
@@ -921,6 +945,13 @@ void Session::job_stopped(bool broken)
     if (std::exchange(again_, false) && !cancel_ && ++planned_again_ < 4) { stage_ = Stage::Prepare; return; }
     if (State s; slipped_.empty() && !cancel_ && !stopping_ && hold_.empty() && message.starts_with("Something changed in the meantime") && under_->read_state(op.who, s) && only_slipped(by_hash_ ? hash_.before() : swap_.before(), s)) {
         for (const Slip& x : slipped_) say("the game took " + hex8(x.kit) + " out of outfit " + hex8(x.outfit) + ": once more, without a word");
+        reply_ = {How::Working, "One moment...", {}};
+        stage_ = Stage::Prepare;
+        return;
+    }
+    if (State s; !own_back_ && slipped_.empty() && !undo && !cancel_ && !stopping_ && hold_.empty() && message.starts_with("Something changed in the meantime") && under_->read_state(op.who, s) && only_own_back(by_hash_ ? hash_.before() : swap_.before(), s)) {
+        say("the game put own brows or lashes back into the look: once more, without a word");
+        own_back_ = true;
         reply_ = {How::Working, "One moment...", {}};
         stage_ = Stage::Prepare;
         return;

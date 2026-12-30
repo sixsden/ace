@@ -165,25 +165,34 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
     }
     // Everything in the piece itself. The lists come together as for normal clothes (complete.hpp), and the link to the template stays as there
     out.full = want;
+    // Extra textures of a kind Ace doesn't know stay out, and everything else comes along
+    std::string left;
     const auto cant = [&](const std::string& s) { if (out.not_whole.empty()) out.not_whole = s; };
+    const auto leave = [&](const std::string& s) { left += (left.empty() ? "" : ", ") + s; };
+    out.stays.clear();
     const auto lists = [&](Version& v, std::size_t from) {
         Gain got;
         if (!complete(v, out.up, from, false, got)) cant("a list in " + hex(v.id) + " is in an odd order");
-        if (got.left_out) cant("extra textures of a kind Ace doesn't know in " + hex(v.id));
+        if (got.left_out) leave("extra textures in " + hex(v.id));
         if (got.any()) note("lists in " + hex(v.id));
+        return got.any();
     };
     for (auto& v : out.full.versions) lists(v, 0);
     for (auto& v : more) {
         std::size_t from = 0;
         while (from < out.up.size() && !version(out.up[from], v.id)) ++from;
-        lists(v, from + 1);
+        const bool more_lists = lists(v, from + 1);
         v.own.clear();
         v.color = 0;
-        out.full.versions.push_back(v);
+        if (const Version& t = *version(out.up[from], v.id); odd(t.extras)) { // the save writer brings it, as it is there
+            if (v.files != t.files) cant("extra textures of a kind Ace doesn't know in " + hex(v.id));
+            if (more_lists) leave("lists in " + hex(v.id));
+            if (v.layer != t.layer) leave("layer in " + hex(v.id));
+            out.stays.push_back(v);
+        } else out.full.versions.push_back(v);
     }
-    if (odd_extras(out.full)) cant("extra textures of a kind Ace doesn't know");
     if (!whole_) out.not_whole = "that is switched off";
-    if (out.whole()) out.lost.clear();
+    if (out.whole()) out.lost = left;
     else if (!farther.empty()) return why_ = "version " + farther + " takes its pictures from a farther template, and not put together by Ace: " + out.not_whole, "This piece would not show any more after loading a save.";
     out.want = std::move(want);
     return {};
@@ -194,9 +203,13 @@ bool Copier::fits(const Piece& p, const Plan& plan) const
     const Piece& f = plan.full;
     if (p.pattern != f.pattern || p.palette != f.palette || !std::equal(p.bytes.begin(), p.bytes.begin() + (p.palette ? 3 : 0), f.bytes.begin())) return false;
     // The original can have lost its template since: loaded from a save. The one made before that still has it, and the game may still know it
-    const bool all = p.versions.size() == f.versions.size();
+    const bool all = p.versions.size() == f.versions.size() + (p.link ? 0 : plan.stays.size()); // from a save: those too
     if (p.link && plan.original.link ? p.link != plan.original.link || (!all && p.versions.size() != plan.original.versions.size()) : !all) return false;
-    return std::all_of(p.versions.begin(), p.versions.end(), [&](const Version& v) { const Version* w = version(f, v.id); return w && w->files == v.files; });
+    return std::all_of(p.versions.begin(), p.versions.end(), [&](const Version& v) {
+        const Version* w = version(f, v.id);
+        for (auto& s : plan.stays) if (s.id == v.id) w = &s;
+        return w && w->files == v.files;
+    });
 }
 std::string Copier::room(const char* when)
 {
@@ -390,7 +403,8 @@ std::optional<Outcome> Copier::store_known(Job& j)
     j.at = place_at(j.who, j.place);
     Piece listed, copy;
     if (piece(j.id, listed) != Got::Yes || !j.at || piece_at(j.at, j.id, copy) != Got::Yes) { why_ = tables_.why(); return undone(j, "The stored piece can't be read."); }
-    if (const std::string d = difference(copy, listed); !d.empty()) { why_ = "differs in: " + d; return undone(j, "The stored piece is not a true copy."); }
+    // After a load it can have extra textures of a kind Ace doesn't know, from a template. The game copies them itself
+    if (const std::string d = difference(copy, listed); !d.empty() && !(odd_extras(listed) && copy == listed)) { why_ = "differs in: " + d; return undone(j, "The stored piece is not a true copy."); }
     say("maker: stored " + hex(j.id) + " in place " + std::to_string(j.place));
     return {};
 }
@@ -528,7 +542,11 @@ std::string Copier::other_inside(Who who, int place, uint32_t id, const Choice& 
     std::string bad = wrong_with(who, place, id, c);
     Plan p;
     if (bad.empty() && live_.loaded({c.original}) && (!c.lender || live_.loaded({c.lender})) && plan(c, id, p).empty())
-        for (auto& v : in_place.versions) if (const Version* w = version(p.full, v.id); w && w->files[0] && v.files[0] && w->files[0] != v.files[0]) bad = "version " + hex(v.id) + " has another shape";
+        for (auto& v : in_place.versions) {
+            const Version* w = version(p.full, v.id);
+            for (auto& s : p.stays) if (s.id == v.id) w = &s;
+            if (w && w->files[0] && v.files[0] && w->files[0] != v.files[0]) bad = "version " + hex(v.id) + " has another shape";
+        }
     if (bad.empty()) return {};
     why_ = hex(id) + " in place " + std::to_string(place) + ": " + bad;
     return "What is stored under the number of this new piece is something else, or not whole. Pick another pattern or color.";

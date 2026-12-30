@@ -34,6 +34,7 @@ struct Plan {
     Piece original, want;               // want: in the place. As the game's copy of the original, filled in and changed
     std::vector<Piece> up;              // the templates, the nearest first
     Piece full;                         // with all versions and lists of the templates
+    std::vector<Version> stays;         // versions only a template has, with extra textures Ace can't copy: they are not in `full`, the game finds them there
     std::string lost;                   // for the log: what a save will lack
     std::string not_whole;              // why `full` can't be used. Empty: it can
     bool whole() const { return not_whole.empty(); }

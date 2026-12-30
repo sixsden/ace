@@ -5,6 +5,8 @@
 
 namespace ace::actions {
 
+constexpr std::uint32_t kHisLashes = 0x5d08bce5; // the game puts them into every look of Jason's. swap/ doesn't know them
+
 struct Session::Op {
     enum class Kind : std::uint8_t { PutOn, TakeOff, Person, OwnLook, Piercings, Undo, Change, Remove } kind = Kind::PutOn;
     Who who = Who::Lucia;

@@ -313,6 +313,7 @@ private:
     std::string why_blind(const State& s) const;
     void say_done(const Op& done, const State& s, const std::vector<std::uint32_t>& only_on);
     bool only_slipped(const State& was, const State& is); // fills slipped_
+    bool only_own_back(const State& was, const State& is) const; // the game has put the character's own brows or lashes back into the look, and nothing else is different
     void let_go_of_unused();
     void to_step_before(Who who, int step);
     void step_save(std::int64_t now);
@@ -374,6 +375,7 @@ private:
     std::size_t logged_ = 0;
     struct Slip { std::uint32_t outfit, kit; };
     std::vector<Slip> slipped_;                         // the game took these out of one copy of the look while Ace worked. Not empty: this is the one quiet new try
+    bool own_back_ = false;                             // that was seen in this action: one quiet new try, no more
     int planned_again_ = 0;                             // the game took a place while Ace worked: so many new plans
     int step_ = 0, ticket_ = 0, merge_ = 0, action_loads_ = 0;
     bool no_disk_ = false;

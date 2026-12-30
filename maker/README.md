@@ -173,8 +173,9 @@ The saved games that were looked at do not prove the rule: some stored pieces la
 With `Options.whole_copies` it can: Ace puts the piece together in its own memory with everything the templates have, hands that to the game's
 add step, and then the game's own native stores it. Nothing is written into the game's memory, and the save has all lists. All tests pass both
 ways. Ace switches it on with `complete_clothes` in `ace.ini`. The lists come together as for normal clothes (`src/complete.hpp`), and the link to the
-template stays. Normal clothes stored this way were seen in the real game, made pieces not yet, and neither after a reload. A piece Ace can't copy whole
-(extra textures of a kind it doesn't know) is made the way from before, and the log says why.
+template stays. A made jacket (171e9872 with pattern c27b2216) was seen complete in the real game, in the save and after a restart. Extra textures of a kind Ace
+doesn't know stay out, and the rest comes along: the log says "A save will lack: extra textures in ...". A version that has them in the nearest template stays
+there. A piece with a list in an odd order is made the way from before, and the log says why.
 
 To try it there: pants 052e6d72 with pattern f5dc2c7d, count, make, put on, save, restart, then compare the lists of
 9d8d8d2a in the copied save (`hide masks` and `links` should be in all 6 versions).

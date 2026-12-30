@@ -9,7 +9,6 @@ namespace {
 KitList* kits_of(State& s, std::uint32_t slot) { swap::Record* r = s.find(slot); return r ? &r->kits : nullptr; }
 constexpr std::uint32_t kEyeLayer = 0xea24b45e, kLashLayer = 0x83a664e7;
 constexpr std::uint32_t kFingers = 0xb7f3eca1, kToes = 0xc9469a2b, kHerNails = 0x70dae552; // polish on the fingers, on the toes, and her natural toenails
-constexpr std::uint32_t kHisLashes = 0x5d08bce5; // the game puts them into every look of Jason's. swap/ doesn't know them
 // A character has one piece of each of these: head, eyes, eye caps, teeth, upper and lower body, hair and its colour, brows, beard, skin tone, lashes
 constexpr std::uint32_t kOnce[] = {0x378ad10c, kEyeLayer, 0xf87ba513, 0x96edae5c, 0x3817131d, 0x44925bfd, 0x864b03ae, 0x83bc550a, 0x7c50ad43, 0x44d2709f, 0x2b7f9bc8, kLashLayer};
 constexpr std::pair<std::uint32_t, const char*> kBody[] = {{0x378ad10c, "two heads"}, {kEyeLayer, "two pairs of eyes"}, {0x96edae5c, "two sets of teeth"}, {0x3817131d, "two upper bodies"}, {0x44925bfd, "two lower bodies"}};

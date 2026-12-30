@@ -1330,7 +1330,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 29; ++i) parts.push_back({"kept" + c + std::to_string(i) + ".", [=] { kept(w, i, of(w)); }});
         for (int i = 0; i < 3; ++i) parts.push_back({"notes" + c + std::to_string(i), [=] { notes(w, i, dressed(w), of(w), a_jason); }});
         for (int i = 0; i < 13; ++i) parts.push_back({"skin" + c + std::to_string(i) + ".", [=] { skin_test(w, i, dressed(w), of(w)); }});
-        for (int i = 0; i < 8; ++i) parts.push_back({"real" + c + std::to_string(i), [=] { real(w, i, dressed(w), of(w)); }});
+        for (int i = 0; i < 9; ++i) parts.push_back({"real" + c + std::to_string(i), [=] { real(w, i, dressed(w), of(w)); }});
         for (int i = 0; i < 38; ++i) parts.push_back({"last" + c + std::to_string(i) + ".", [=] { last(w, i, dressed(w), of(w)); }});
         for (Do d : kDo) for (int how = 0; how < 5; ++how) parts.push_back({std::string("cut-") + word(d) + c + std::to_string(how), [=] { cut_off(d, w, how); }});
         for (Do d : kDo) for (int e = 0; e < 7; ++e) parts.push_back({std::string("event-") + word(d) + c + std::to_string(e), [=] { events(static_cast<Event>(e), d, w); }});
