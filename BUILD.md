@@ -38,6 +38,10 @@ This `build.bat` looks for the Build Tools only in their standard folder and doe
 
 `python installer\pack_ace.py app\dist` makes `Ace-<version>.zip` for a release. The installer looks for that file in the releases of this repository.
 
+A published release is posted in the Discord channel #updates by `.github/workflows/discord.yml`: the version as a picture, the release notes and
+the links. It needs the secret `DISCORD_UPDATES`, the link of a webhook in that channel; without it nothing is posted. Drafts and later edits post
+nothing. *Run workflow* under Actions draws the post of any release without posting it.
+
 ## Test
 
 No test needs the game.

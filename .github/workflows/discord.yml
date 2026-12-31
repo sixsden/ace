@@ -1,0 +1,64 @@
+# Posts every published release in the Discord channel #updates, see BUILD.md.
+# Started by hand it only draws the post and posts nothing, unless "post" is ticked.
+name: Release post
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of a release, for example v0.1.2
+        required: true
+      post:
+        description: Really post it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    if: github.repository == 'sixsden/ace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            installer/src/page/fonts
+
+      - name: Post the published release
+        if: github.event_name == 'release'
+        env:
+          DISCORD_UPDATES: ${{ secrets.DISCORD_UPDATES }}
+        run: python3 .github/discord/release.py "$GITHUB_EVENT_PATH"
+
+      - name: Get the release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+
+      - name: Post it
+        if: github.event_name == 'workflow_dispatch' && inputs.post
+        env:
+          DISCORD_UPDATES: ${{ secrets.DISCORD_UPDATES }}
+        run: python3 .github/discord/release.py "$RUNNER_TEMP/release.json"
+
+      - name: Only draw it
+        if: github.event_name == 'workflow_dispatch' && !inputs.post
+        run: python3 .github/discord/release.py "$RUNNER_TEMP/release.json" --dry "$RUNNER_TEMP/post"
+
+      - name: Keep the drawing
+        if: github.event_name == 'workflow_dispatch' && !inputs.post
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: post
+          path: ${{ runner.temp }}/post
+          retention-days: 3

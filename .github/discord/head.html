@@ -1,0 +1,30 @@
+<!doctype html><!-- The picture over a release post: the version, scratched, in front of the letter smoke of the installer (installer/src/page/art.js).
+     release.py opens it as head.html?w=<version>&s=<seed> and reads the picture out of the page. --><meta charset=utf-8><style>
+@font-face{font-family:Archivo;src:url(../../installer/src/page/fonts/archivo.ttf);font-weight:100 900}@font-face{font-family:JBM;src:url(../../installer/src/page/fonts/jbm.ttf);font-weight:100 800}
+*{margin:0}body{background:#000;overflow:hidden}canvas{display:block}</style><canvas id=c></canvas><script>
+const RAMP = ' .:-=/+x7S$6', CW = 6, CH = 10
+const INK = ['#1d1a1b', '#383335', '#6a6264', '#b9b1b3', '#2e080b', '#5e0d13', '#a3121c', '#ff2a33']
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
+const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = step(0, 1, x - i), v = step(0, 1, y - j), a = hash(i, j), b = hash(i, j + 1); return (a + (hash(i + 1, j) - a) * u) * (1 - v) + (b + (hash(i + 1, j + 1) - b) * u) * v }
+const smoke = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 7.3, y * 2.1 + 7.3) * .28 + noise(x * 4.3 + 3.1, y * 4.3 + 3.1) * .17
+
+const q=new URLSearchParams(location.search),word=q.get('w')||'new',seed=+(q.get('s')||1),W=720,H=200,d=2
+const c=document.getElementById('c'),g=c.getContext('2d');c.width=W*d;c.height=H*d;g.scale(d,d)
+function eyes(X,Y,s=1){g.fillStyle='#000';g.beginPath();g.ellipse(X+CW*3.5*s,Y+CH*s,CW*7*s,CH*2.4*s,0,0,7);g.fill();g.fillStyle=INK[7];g.font=`700 ${9.6*s}px JBM`;for(const o of[0,5])for(const r of[1,2])g.fillText('66',X+o*CW*s,Y+(r*CH-2)*s)}
+function smokeAll(t,edgeOf){g.font='700 9.6px JBM';for(let r=0;r*CH<H;r++)for(let k=0;k*CW<W;k++){const x=(k+.5)*CW/400,y=(r+.5)*CH/400,e=edgeOf(k*CW/W,r*CH/H);if(e<.02)continue
+ const f=smoke(x*4.6+y*2.2+smoke(x*2,y*2)*2+t,y*3.4-x*1.2-t*.09),h=hash(k,r),ridge=step(.52,1,1-Math.abs((f*3.2%1)*2-1))*(.35+.9*step(.38,.62,smoke(x*2.3+9+t,y*2.3)))
+ const L=Math.min(.999,ridge*e*1.2+(h-.5)*.08),n=Math.floor(L*RAMP.length);if(n<1)continue
+ const red=smoke(x*2.1+4+t,y*2.1)>.6+h*.06;g.fillStyle=INK[(red?4:0)+Math.min(3,Math.floor(L*4.4))];g.fillText(RAMP[n],k*CW,r*CH+8)}}
+let rs=seed*97;const R=()=>{rs=(rs*16807)%2147483647;return rs/2147483647}
+Promise.all([document.fonts.load('700 10px JBM'),document.fonts.load('750 90px Archivo')]).then(()=>{
+ g.fillStyle='#000';g.fillRect(0,0,W,H)
+ smokeAll(seed*3.7,(u,v)=>step(.3,.95,u)*(1-.55*step(.8,1,1-Math.abs(v-.5)*2))+.5*(1-step(0,.05,u)))
+ const E=[[.70,.16],[.90,.55],[.60,.74]];E.forEach(([u,v],i)=>{if((i+seed)%3)eyes(Math.floor(u*W/CW)*CW,Math.floor(v*H/CH)*CH)})
+ const size=92,x=44,y=H/2+28;g.font=`750 ${size}px Archivo`;g.letterSpacing=(-.05*size)+'px';const w=g.measureText(word).width
+ g.fillStyle='#000';g.filter='blur(16px)';g.fillRect(x-20,y-size*.8,w+40,size*1.05);g.filter='none'
+ g.fillStyle='#fff';g.fillText(word,x,y)
+ g.strokeStyle='#000';g.lineCap='butt';for(let i=0;i<4+word.length*.7;i++){const X=x+R()*w,Y=y-size*.35+(R()-.5)*size*.35,l=size*(.25+R()*.4);g.lineWidth=.9+R()*1.6;g.beginPath();g.moveTo(X+l*.36,Y-l);g.lineTo(X-l*.36,Y+l);g.stroke()}
+ g.strokeStyle='#ff2a33';g.lineWidth=5;g.lineCap='round';const b=y+size*.2,m=t=>x+t*w;g.beginPath();g.moveTo(m(0),b+2);g.quadraticCurveTo(m(.28),b-5,m(.52),b+1);g.quadraticCurveTo(m(.78),b+5,m(1),b-3);g.stroke()
+ const o=document.createElement('pre');o.id='png';o.textContent=c.toDataURL('image/png');document.body.append(o)})
+</script>
