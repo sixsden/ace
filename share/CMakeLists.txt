@@ -18,7 +18,7 @@ endif()
 if(NOT TARGET ace_hash)
     add_subdirectory(../hash hash EXCLUDE_FROM_ALL)
 endif()
-add_library(ace_share STATIC src/change.cpp src/outfit.cpp src/body.cpp src/look.cpp)
+add_library(ace_share STATIC src/change.cpp src/outfit.cpp src/body.cpp src/look.cpp src/npc.cpp)
 target_include_directories(ace_share PUBLIC include PRIVATE src)
 target_link_libraries(ace_share PUBLIC ace_codes ace_hash) # and catalog/items.cpp, which the program has already
 target_compile_options(ace_share PRIVATE /W4 /WX /permissive- /utf-8 /EHsc)

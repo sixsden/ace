@@ -695,6 +695,7 @@ void Job::dress(int64_t now)
     KitList found;
     if (!game_.read_body(found)) return fail("The character can't be read. Try again.");
     if (std::string wrong = wrong_on(found); !wrong.empty()) return fail(std::move(wrong));
+    if (!game_.covered(want_, undoing() && has_old_body_ ? &target_ : nullptr, found)) return fail(undoing() ? "The old look did not come on right. Nothing was changed. Try again." : "The game did not show some of the clothes. The old look is back.");
     seen_on_ = std::move(found);
     phase_ = Phase::Write;
     since_ = now;
@@ -1333,7 +1334,7 @@ Keeper::Result Keeper::tick(int64_t now)
         if (!want || !got) continue;
         const auto have = ids(got->kits), should = ids(want->kits);
         // a piece that was never there means the player changed something: leave that outfit alone
-        if (std::any_of(have.begin(), have.end(), [&](uint32_t k) { return !should.contains(k); })) { if (slot != kWornRecord && slot != s.active) return end(Result::PlayerChangedIt); continue; }
+        if (std::any_of(have.begin(), have.end(), [&](uint32_t k) { return !should.contains(k) && std::find(out_.begin(), out_.end(), k) == out_.end(); })) { if (slot != kWornRecord && slot != s.active) return end(Result::PlayerChangedIt); continue; }
         in_use.insert(should.begin(), should.end());
         // a piece that has lost its place would be gone again after the next load: that is not a repair. The others don't wait for a
         // tattoo that can't go in. Without a head, eyes or hair it is no look, so nothing is written then

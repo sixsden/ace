@@ -55,6 +55,8 @@ public:
     bool catalogue_moves = false;                 // every look-up finds the piece somewhere else
     std::set<uint32_t> stores_nowhere;            // the game says yes to storing one of these, and does nothing
     std::set<uint32_t> template_gone;             // templates the game has not loaded
+    std::set<uint32_t> more_outfits;              // real numbers of outfits this game takes too
+    std::set<uint32_t> undrawn;                   // goes into every list, and never onto the person
     std::set<uint32_t> pinned;                    // somebody else in the game holds these for good
     std::map<uint32_t, Def> odd_defs;             // pieces that differ from what from_files() gives
     // Every load counts the stored pieces once more, and the end of a session gives none of that back (read in the program:

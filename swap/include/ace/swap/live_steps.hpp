@@ -58,6 +58,9 @@ struct Game {
     // dress the person on screen; 0 = a piece was refused
     virtual int prepare_body(const KitList& kits) = 0;
     virtual Poll poll_body(int body) = 0;
+    // The look is tried on and nothing is written yet. Is every part of the body that its clothes should cover really covered on screen? A piece
+    // can be in a list and not on the person (seen in the game). exact: what an Undo puts on; else what counts are the outfits in `want`
+    virtual bool covered(const State& /*want*/, const KitList* /*exact*/, const KitList& /*shown*/) { return true; }
     virtual bool put_on(int body) = 0;               // on whoever is played NOW: read the ped here, never keep it
     virtual void drop_body(int body) = 0;            // lets go of its collection: some time after dressing, or to give up
     // write
@@ -233,6 +236,7 @@ public:
     Keeper(Game& game, State expected, int64_t now_ms, int64_t limit_ms = 30'000, std::vector<uint32_t> on_first = {}, std::vector<uint32_t> before = {})
         : game_(game), expected_(std::move(expected)), on_first_(std::move(on_first)), start_(now_ms), next_(now_ms), limit_(limit_ms), lost_(std::move(before)), look_too_(!lost_.empty()) {}
     ~Keeper();                                              // like everything here: only on the script tick
+    void goes_out(std::vector<uint32_t> kits) { out_ = std::move(kits); } // the load itself has put these into the look. They are no change of the player's, and go out when the outfit is written
     Keeper(const Keeper&) = delete;
     Keeper& operator=(const Keeper&) = delete;
     Result tick(int64_t now_ms);
@@ -277,7 +281,7 @@ private:
     void take_out(int64_t at);                              // then Step::Load, or done, or back in the place and once more
     Game& game_;
     State expected_;
-    std::vector<uint32_t> on_first_;
+    std::vector<uint32_t> on_first_, out_;
     int64_t start_, next_, limit_;
     std::vector<uint32_t> lost_;
     bool look_too_;

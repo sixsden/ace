@@ -433,7 +433,7 @@ void own_back(Who w, const Start& start, const Wardrobe& x)
         r.expect(times > 0, "the game did it");
         if (how == 0) {
             r.expect(r.s->reply().how == How::Done && r.shows(x.shirts[1]) && r.logged("once more, without a word") && text.find("Something changed") == std::string::npos, "it goes on with one click: " + text);
-            for (const Kit k : back) r.expect(has(r.now().find(kBaseLook)->kits, k.id), "what the game put there stays");
+            for (const Kit k : back) r.expect(!has(r.now().find(kBaseLook)->kits, k.id), "the own ones go out again: with both in a save, the next load would take the person's off");
             const auto undone = r.s->undo(w); (void)undone; yes(r);
             r.expect(r.s->reply().how == How::Done && !r.shows(x.shirts[1]), "and Undo takes only the shirt off: " + all(r.s->reply()));
             for (const Kit k : back) r.expect(has(r.now().find(kBaseLook)->kits, k.id), "and leaves them there");

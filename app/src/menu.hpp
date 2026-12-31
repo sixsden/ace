@@ -112,6 +112,8 @@ private:
     Shared shared(const Item* item, const HashAnswer* answer) const; // the hash of what the panel shows. hash 0: it has none
     void hash_row(Rect at, const Shared& it);
     void share_panel();
+    void npc_card();
+    void check_code();
     void dot(float x, float y, Saves saves);
 
     Engine& engine_;
@@ -144,6 +146,9 @@ private:
     SwapChoice choice_;
     std::array<ItemId, 2> want_sunburn_{}; // by Who: this person is on, and the player has cleared "No sunburn" for them
     std::string checked_code_;         // the text that check_code accepted
+    int npc_ = 0, npc_page_ = 0;       // which of the pasted NPC codes the card shows, and which page of its pieces
+    std::vector<std::vector<bool>> npc_ticks_; // by code and piece
+    bool npc_paste_ = false;           // "Paste NPC code" was pressed: look at the text as soon as it is here
     Reply code_says_, info_;           // what the cards show
     bool code_tick_ = false, credits_ = false, can_answer_ = false, entered_ = false; // entered_: the hash was checked with Enter
     std::set<std::string> told_;       // general advice the player has seen
@@ -155,6 +160,7 @@ private:
     Painter closed_;                   // for the closed menu
     std::string say_;
     Mood mood_ = Mood::quiet;
+    bool info_bad_ = false;            // the card tells of something that failed. News in the bottom bar must not change its headline
     std::uint32_t answers_ = 0;
     bool waiting_ = false;
     double waiting_since_ = 0, now_ = 0, last_click_ = -9;

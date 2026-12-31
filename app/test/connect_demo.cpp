@@ -286,6 +286,13 @@ public:
     }
     Reply check_code(Who, std::string_view text) override
     {
+        if (text.find("npc.") != std::string_view::npos) {
+            Reply r{Reply::How::done, "2 NPC codes.", {}};
+            CodeNpc one{"Demo hostess", {}, {{0, "Head, eyes and teeth", {1, 2, 3}, Saves::untested, 2, {}}, {0, "Make-up", {4}, Saves::should, 0, {}}, {1, "Hairstyle", {5}, Saves::untested, 1, {}}}, 4};
+            for (std::uint32_t i = 0; i < 24; ++i) one.parts.push_back({i < 14 ? 2 : 3, (i < 14 ? "Body piece " : "Garment ") + std::to_string(i), {10 + i}, i % 2 ? Saves::itself : Saves::untested, i % 6 == 0, i == 3 ? "Ace doesn't know this piece." : ""});
+            r.npcs = {one, {"NPC code 7", "This NPC is made for Jason's body. Play as Jason to use the code.", {}, 4}};
+            return r;
+        }
         if (text.find("SG2-") == std::string_view::npos)
             return {Reply::How::failed, "That isn't a SaveGarage code. They start with SG.", {}};
         return {Reply::How::done, "Demo: this would be an outfit code.", {}};
@@ -295,8 +302,9 @@ public:
         mine(who).offer.clear();
         return {Reply::How::done, yes ? "Demo: the hat is back on." : "Demo: it stays off.", {}};
     }
-    Reply import_code(Who who, std::string_view text, bool) override
+    Reply import_code(Who who, std::string_view text, bool, const CodeChoice& choice) override
     {
+        if (text.find("npc.") != std::string_view::npos) return {Reply::How::done, "Demo: code " + std::to_string(choice.which + 1) + " is on without " + std::to_string(choice.without.size()) + " pieces.", {}};
         if (text.find("OFFER") != std::string_view::npos) mine(who).offer = "Demo: a hat was on when Ace saw this look last. It is still stored. Put it back on?"; // as after a load
         return {Reply::How::done, "Demo: the outfit is on.", {}};
     }

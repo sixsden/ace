@@ -401,7 +401,8 @@ static void plans()
             else if (!g_table.is_own(w, i.id)) wrong += place_need(&g_items, g_table, w, i.id) != Need::Unknown || save_label(&g_items, g_table, w, i.id, 23) != "Untested";
         }
     }
-    CHECK(own > 990 && own < 1200 && wrong == 0);
+    CHECK(own > 860 && own < 1000 && wrong == 0);
+    CHECK(place_need(&g_items, g_table, Who::Lucia, 0x3efa68a5) == Need::Unknown && place_need(&g_items, g_table, Who::Lucia, 0xf5434f36) == Need::No); // in an outfit of hers, and still not always there
     Room room; std::uint32_t kits[40]; for (std::uint32_t i = 0; i < 40; ++i) kits[i] = 0x70000000 + i;
     CHECK(find_room(start.places, kits, room) && room.needed == 40 && room.free == 18 && room.put.size() == 18 && room.no_room.size() == 22 && !room.fits());
     std::set<int> once; for (auto& x : room.put) { CHECK(start.places[x.place] == 0 && x.place != 0 && x.place != 1 && x.place != 22 && x.was == 0); once.insert(x.place); } CHECK(once.size() == 18);

@@ -45,6 +45,7 @@ Session::Session(live::Natives& natives, const hash::Table& table, const items::
       history_(std::make_unique<History>(options_.folder / (options_.files + "-history"), options_.disk_thread, [this](const std::string& s) { say(s); })),
       loader_(std::make_unique<Loader>(*under_)), swap_(*under_, limits()), hash_(*under_, table, index, limits())
 {
+    under_->is_covered = [this](const State& want, const KitList* exact, const KitList& shown) { return is_covered(want, exact, shown); };
     (void)swap::people_with_kit(Who::Lucia, 0); // its list is made now, on the thread that makes the Session, and not in a tick
     for (const swap::Person& p : swap::people()) for (const std::uint32_t h : swap::head_ids(p)) heads_[static_cast<int>(p.who)][h].push_back(&p);
 }
@@ -127,7 +128,8 @@ Reply Session::begin(std::vector<Op> ops)
     agreed_change_ = agreed_more_ = cancel_ = started_late_ = again_ = false;
     planned_again_ = 0;
     slipped_.clear();
-    own_back_ = false;
+    own_back_ = 0; came_back_.clear(); wrote_last_.reset();
+    not_shown_.clear(); doubtful_.clear(); told_not_shown_ = 0;
     step_ = ticket_ = merge_ = 0;
     action_loads_ = live_.loads();
     stage_ = Stage::Prepare;
@@ -403,8 +405,9 @@ void Session::finish(How how, std::string text, std::vector<std::string> lines)
     for (auto& l : lines) l = with_names(who_, std::move(l));
     if (how == How::Failed && merge_ && action_loads_ == live_.loads()) { // the first of two steps is done
         if (const auto at = text.find("Nothing was changed."); at != std::string::npos) text.erase(at);
-        const bool skin = !ops_.empty() && ops_.front().skin;
-        text = (skin ? "Only the face is on. The body keeps its skin. Undo takes the face off. " : "Only half of this is done: what Ace had put on is off. Undo brings it back. ") + text;
+        if (const auto at = text.find("The old look is back."); at != std::string::npos) text.erase(at, std::string_view("The old look is back.").size()); // only that of this step
+        const bool skin = !ops_.empty() && ops_.front().skin, code = !ops_.empty() && ops_.front().what == kLookCode;
+        text = (code ? "Only a part of the NPC code is on. Undo takes it off again. " : skin ? "Only the face is on. The body keeps its skin. Undo takes the face off. " : "Only half of this is done: what Ace had put on is off. Undo brings it back. ") + text;
         while (text.ends_with(' ')) text.pop_back();
     }
     // Undo did not go back: the steps are again as they were
@@ -415,6 +418,7 @@ void Session::finish(How how, std::string text, std::vector<std::string> lines)
     reply_ = {how, std::move(text), std::move(lines)};
     stage_ = Stage::Idle;
     ops_.clear(); prepared_.reset();
+    not_shown_.clear(); doubtful_.clear(); told_not_shown_ = 0; // the next action tries them again: somebody may bring them then
     step_ = ticket_ = merge_ = 0;
     read_at_ = -1'000'000;
 }
@@ -504,6 +508,7 @@ void Session::prepare(std::int64_t now)
     keep.clear();
     if (!under_->read_state(op.who, s)) { say("not read: " + live_.trouble()); return finish(How::Failed, "The outfits can't be read. Nothing was changed. Try again."); }
     keep = reserved(s);
+    if (wrote_last_ && own_back_ < 2) (void)only_own_back(*wrote_last_, s, &came_back_);
     for (const std::uint32_t k : keep) if (!holds(s.other_uses, k)) s.other_uses.push_back(k);
     if (op.kind == Op::Kind::PutOn && !op.looked) {
         // Pieces without a slot never push each other out (a dress over a dress): take the old one off first
@@ -538,6 +543,12 @@ void Session::prepare(std::int64_t now)
         ops_.erase(ops_.begin());
         return say_done(done, s, {});
     }
+    if (p.can == Prepared::Can::Nothing && op.code && (ops_.size() > 1 || merge_) && !no_eyes(s)) {
+        const Op done = std::move(ops_.front());
+        ops_.erase(ops_.begin());
+        if (ops_.empty()) say_done(done, s, {});
+        return;
+    }
     if (p.can == Prepared::Can::Nothing && op.may_be_nothing) {
         if (ops_.size() > 1) { ops_.erase(ops_.begin()); return; }
         if (merge_) return finish(How::Done, std::string(name_of(op.who)) + "'s own look is back. Save the game to keep it.", std::move(notes_));
@@ -553,7 +564,7 @@ void Session::prepare(std::int64_t now)
         return finish(How::Done, "The look from before " + was + " is on already. " + (next ? "Press Undo again to take back the step before that: " + next->what + "." : "There is nothing more to undo."));
     }
     if (p.can == Prepared::Can::Nothing && no_eyes(s)) return finish(How::Failed, std::string("This look is already on, but the eyes are not on screen. ") + kStartAgain);
-    if (p.can != Prepared::Can::Ready) return finish(How::Failed, p.problem);
+    if (p.can != Prepared::Can::Ready) return finish(How::Failed, not_shown_.empty() ? p.problem : "The game doesn't show " + names(op.who, not_shown_) + " right now. Nothing was changed.");
     const bool more = std::any_of(p.lost.begin(), p.lost.end(), [&](std::uint32_t k) { return !holds(agreed_, k); });
     const bool question = !p.question.empty() && !agreed_more_;
     if (more || question || (p.changed && !agreed_change_)) return ask(p.lost, p.changed, question ? p.question : std::string());
@@ -563,6 +574,11 @@ void Session::prepare(std::int64_t now)
     for (const Kit k : p.wish) { losing.push_back(k.id); if (!holds(want, k.id)) want.push_back(k); }
     loader_->start(op.who, want, s, losing, now);
     const swap::Person* person = op.kind == Op::Kind::Person ? swap::find_person(op.who, op.person) : nullptr;
+    if (person && swap::is_guest(*person)) { // a look out of a code: whose head it is. Nobody else is ever made for it
+        const auto heads = swap::head_ids(*person);
+        const auto h = heads.empty() ? heads_[static_cast<int>(op.who)].end() : heads_[static_cast<int>(op.who)].find(heads[0]);
+        person = h == heads_[static_cast<int>(op.who)].end() ? nullptr : h->second.front();
+    }
     for (const Pick& k : op.picks) if (const auto h = heads_[static_cast<int>(op.who)].find(k.entry.kit); h != heads_[static_cast<int>(op.who)].end()) person = h->second.front();
     live_.hidden_only(person ? person : &nobody()); // hidden people are only made for a face
     reply_ = {How::Working, "Loading...", {}};
@@ -598,6 +614,13 @@ void Session::launch(std::int64_t now)
         undo.keep_all = true;
         stage_ = Stage::Prepare;
         return;
+    }
+    // Clothes out of a code that cover, are there right now, and nobody brings them: the game may drop them any moment. Underwear goes on with them
+    // from the start. A piece picked alone has its own look at the person (hash::Job), and leaves no underwear nobody asked for
+    if (op.kind == Op::Kind::Change) {
+        const std::size_t known = doubtful_.size();
+        for (const Kit k : prepared_->load) if (holds(loader_->not_held, k.id) && covers(k.id)) add(doubtful_, k.id);
+        if (doubtful_.size() > known) { stage_ = Stage::Prepare; return; }
     }
     // Read and plan again in the tick that starts the job: loading can take a while, and the player goes on playing
     State s;
@@ -850,7 +873,7 @@ bool Session::only_slipped(const State& was, const State& is)
 
 // Seen in the real game: somebody else's look was on, and while the next piece went on, the game put Lucia's own brows and lashes back into
 // the base look. It does that to every look without them. Ace stopped, and the same click once more worked: so it does that by itself, once
-bool Session::only_own_back(const State& was, const State& is) const
+bool Session::only_own_back(const State& was, const State& is, std::vector<std::uint32_t>* which) const
 {
     if (was.who != is.who || was.active != is.active || was.records.size() != is.records.size()) return false;
     for (std::size_t i = 0; i < was.places.size(); ++i) if (!worn_place(static_cast<int>(i)) && was.places[i] != is.places[i]) return false;
@@ -866,8 +889,17 @@ bool Session::only_own_back(const State& was, const State& is) const
             const swap::Role role = swap::role_of(was.who, k.id);
             if (!(was.who == Who::Jason && k.id == kHisLashes) && (!swap::is_own(was.who, k.id) || (role != swap::Role::Brows && role != swap::Role::Lashes))) return false;
             any = true;
+            if (which) add(*which, k.id);
         }
     }
+    return any;
+}
+bool Session::without_came_back(State& want) const
+{
+    bool any = false;
+    const auto role = [&](std::uint32_t k) { return want.who == Who::Jason && k == kHisLashes ? swap::Role::Lashes : swap::role_of(want.who, k); };
+    for (const std::uint32_t slot : swap::look_records(want)) if (swap::Record* r = want.find(slot)) for (const std::uint32_t k : came_back_)
+        if (holds(r->kits, k) && std::any_of(r->kits.begin(), r->kits.end(), [&](Kit x) { return !holds(came_back_, x.id) && role(x.id) == role(k); })) any = std::erase_if(r->kits, [&](Kit x) { return x.id == k; }) || any;
     return any;
 }
 
@@ -928,7 +960,7 @@ void Session::job_stopped(bool broken)
             for (const Pick& k : done.picks) if (item(k.entry.kit).reason == "off_after_load" && in_outfits(s, k.entry.kit)) add(fell, k.entry.kit);
             if (!fell.empty()) notes_.insert(notes_.begin(), names(done.who, fell) + (fell.size() == 1 ? " was" : " were") + " off after a restart in our test. If that happens, put " + (fell.size() == 1 ? "it" : "them") + " on again.");
         }
-        if (!ops_.empty()) { stage_ = Stage::Prepare; return; }
+        if (!ops_.empty()) { wrote_last_ = by_hash_ ? hash_.after() : swap_.after(); stage_ = Stage::Prepare; return; }
         const State s = by_hash_ ? hash_.after() : swap_.after();
         std::vector<std::uint32_t> only_on;
         if (done.kind != Op::Kind::Undo) for (const Kit k : by_hash_ ? hash_.plan().lists.carry : swap_.plan().carry) if (!is_worn(s, k.id)) only_on.push_back(k.id); // a hat the game did not take into the items menu
@@ -942,6 +974,29 @@ void Session::job_stopped(bool broken)
     }
     if (undo) history_->set(step_, Step::Is::Done);
     else if (step_ && step_ != merge_) history_->drop(step_); // nothing of it is in the outfits
+    if (!undo && !cancel_ && !stopping_ && hold_.empty() && not_shown_.size() > told_not_shown_) { // nothing is written yet: once more without counting on them, so that underwear goes on
+        const std::vector<std::uint32_t> now(not_shown_.begin() + static_cast<std::ptrdiff_t>(told_not_shown_), not_shown_.end());
+        told_not_shown_ = not_shown_.size();
+        if (op.kind == Op::Kind::PutOn) { // the piece itself: without it nothing of this may be left, and the clothes it would have replaced stay
+            auto& picks = ops_.front().picks;
+            const bool had = !picks.empty();
+            std::erase_if(picks, [&](const Pick& k) { return holds(now, k.entry.kit); });
+            if (had && picks.empty() && !(op.code && (ops_.size() > 1 || merge_))) return finish(How::Failed, "The game doesn't show " + names(op.who, now) + " right now. Nothing was changed.");
+            if (had && picks.empty()) {
+                notes_.push_back("The game doesn't show " + names(op.who, now) + " right now.");
+                const Op done = std::move(ops_.front());
+                ops_.erase(ops_.begin());
+                if (!ops_.empty()) { stage_ = Stage::Prepare; return; }
+                State s;
+                if (!under_->read_state(done.who, s)) return finish(How::Failed, "The outfits can't be read. Look at the character before you go on.");
+                return say_done(done, s, {});
+            }
+        }
+        notes_.push_back("The game doesn't show " + names(op.who, now) + " right now.");
+        reply_ = {How::Working, "One moment...", {}};
+        stage_ = Stage::Prepare;
+        return;
+    }
     if (std::exchange(again_, false) && !cancel_ && ++planned_again_ < 4) { stage_ = Stage::Prepare; return; }
     if (State s; slipped_.empty() && !cancel_ && !stopping_ && hold_.empty() && message.starts_with("Something changed in the meantime") && under_->read_state(op.who, s) && only_slipped(by_hash_ ? hash_.before() : swap_.before(), s)) {
         for (const Slip& x : slipped_) say("the game took " + hex8(x.kit) + " out of outfit " + hex8(x.outfit) + ": once more, without a word");
@@ -949,9 +1004,9 @@ void Session::job_stopped(bool broken)
         stage_ = Stage::Prepare;
         return;
     }
-    if (State s; !own_back_ && slipped_.empty() && !undo && !cancel_ && !stopping_ && hold_.empty() && message.starts_with("Something changed in the meantime") && under_->read_state(op.who, s) && only_own_back(by_hash_ ? hash_.before() : swap_.before(), s)) {
+    if (State s; own_back_ < 2 && slipped_.empty() && !undo && !cancel_ && !stopping_ && hold_.empty() && message.starts_with("Something changed in the meantime") && under_->read_state(op.who, s) && only_own_back(by_hash_ ? hash_.before() : swap_.before(), s, &came_back_)) {
         say("the game put own brows or lashes back into the look: once more, without a word");
-        own_back_ = true;
+        if (++own_back_ == 2) came_back_.clear(); // it insists: they stay beside the others, and the next load is looked after by the repair
         reply_ = {How::Working, "One moment...", {}};
         stage_ = Stage::Prepare;
         return;
@@ -1194,10 +1249,24 @@ Session::Match Session::match(const State& now, const State& other, bool waited)
     };
 
     std::vector<Candidate> exact;
-    struct Part { Candidate c; std::vector<std::uint32_t> missing; std::size_t odd; };
-    std::vector<Part> part;
+    struct Part { Candidate c; std::vector<std::uint32_t> missing; std::size_t odd; std::vector<std::uint32_t> extra; };
+    std::vector<Part> part, own_too; // own_too: the load has put own pieces into the look as well. Only when nothing else fits
     std::vector<Candidate> close; // the same but for the outfit that is on and the version of a piece
-    const bool face = !swap::look_records(now).empty();
+    std::vector<Candidate> with_own; // nothing is missing, only own pieces are there too
+    const auto looks_now = swap::look_records(now);
+    const bool face = !looks_now.empty();
+    const auto comes_by_load = [&](int step, std::uint32_t slot, std::uint32_t k) { // what the look had before Ace: brows, lashes and body shape, nothing bigger
+        const swap::Role role = swap::role_of(now.who, k);
+        if ((role == swap::Role::Brows || role == swap::Role::Lashes) && swap::is_own(now.who, k)) return true;
+        if ((role != swap::Role::Shape && role != swap::Role::Brows && role != swap::Role::Lashes) && !(now.who == Who::Jason && k == kHisLashes)) return false;
+        for (int n = 0; n < 1'000; ++n) {
+            const Step* s = step ? history_->step(step) : nullptr;
+            if (!s) return false;
+            if (const swap::Record* was = s->before.state.find(slot); was && holds(was->kits, k)) return true;
+            step = s->parent;
+        }
+        return false;
+    };
     for (const Candidate& c : all) {
         if (c.print == print) { exact.push_back(c); continue; }
         // the same with pieces missing: outfits are read before the stored pieces
@@ -1218,21 +1287,30 @@ Session::Match Session::match(const State& now, const State& other, bool waited)
             if (like && all_there) close.push_back(c);
         }
         if (w.active != now.active) continue;
-        Part p{c, {}, 0};
+        Part p{c, {}, 0, {}};
         for (const auto& n : now.records) {
             if (!within) break;
             const swap::Record* o = w.find(n.slot);
             // a saved outfit with nothing in it that would have pieces the game has loaded: no load does that. This save never had that outfit
             if (o && n.kits.empty() && n.slot != swap::kWornRecord && swap::wardrobe_outfit(n.slot) && std::any_of(o->kits.begin(), o->kits.end(), [&](Kit k) { return in_outfits(now, k.id); })) { within = false; break; }
-            within = o && n.kits.size() <= o->kits.size() && std::all_of(n.kits.begin(), n.kits.end(), [&](Kit k) { return std::find(o->kits.begin(), o->kits.end(), k) != o->kits.end(); });
-            if (within && n.kits.size() < o->kits.size()) for (const Kit k : o->kits) if (!holds(n.kits, k.id) && !holds(p.missing, k.id)) p.missing.push_back(k.id);
+            // Seen in the real game: a save had two sets of brows and lashes, and after the load the look had only the own ones, and the own body shape again
+            const bool look = std::find(looks_now.begin(), looks_now.end(), n.slot) != looks_now.end();
+            std::size_t extra = 0;
+            within = o && std::all_of(n.kits.begin(), n.kits.end(), [&](Kit k) {
+                if (std::find(o->kits.begin(), o->kits.end(), k) != o->kits.end()) return true;
+                if (!look || holds(o->kits, k.id) || !comes_by_load(c.step, n.slot, k.id)) return false;
+                add(p.extra, k.id);
+                return ++extra > 0;
+            }) && n.kits.size() - extra <= o->kits.size();
+            if (within && n.kits.size() - extra < o->kits.size()) for (const Kit k : o->kits) if (!holds(n.kits, k.id) && !holds(p.missing, k.id)) p.missing.push_back(k.id);
         }
-        if (!within || p.missing.empty()) continue;
+        if (!within || p.missing.empty()) { if (within && !p.extra.empty()) with_own.push_back(c); continue; }
         // A load loses what was never stored, or what is stored and not back in the lists yet. Anything else fits badly:
         // a place that is empty now, or a piece the game always has and that needs no place
         for (const std::uint32_t k : p.missing) p.odd += holds_place(w, k) ? !holds_place(now, k) : hash::place_need(index_, table_, now.who, k) == hash::Need::No;
-        part.push_back(std::move(p));
+        (p.extra.empty() ? part : own_too).push_back(std::move(p));
     }
+    if (exact.empty() && part.empty() && close.empty()) { part = std::move(own_too); if (part.empty()) close = std::move(with_own); }
     // A place that was filled for a step and is used by nobody in the look on one side of it: that look was hardly ever in a save. The maker
     // fills the place of a new piece before the step, and empties the one of an old piece after it. When the look on the other side fits
     // but for this piece, the load has lost it: the outfits are read before the stored pieces. A mark is a look a save really had
@@ -1314,6 +1392,7 @@ Session::Match Session::match(const State& now, const State& other, bool waited)
         r.look = part.front().c.print;
         r.missing = part.front().missing;
         r.odd = part.front().odd;
+        r.extra = part.front().extra;
         for (const Part& p : part) if (p.c.print != part.front().c.print) {
             for (auto& rec : r.want->records) { const swap::Record* o = p.c.state->find(rec.slot); std::erase_if(rec.kits, [&](Kit k) { return !o || std::find(o->kits.begin(), o->kits.end(), k) == o->kits.end(); }); }
             std::erase_if(r.missing, [&](std::uint32_t k) { return !holds(p.missing, k); });
@@ -1492,6 +1571,13 @@ void Session::arrive(const State (&s)[2], std::int64_t now)
             if (!stay.empty()) {
                 State want = *m.want; // what was never stored is gone for good: nothing to wait for
                 for (auto& r : want.records) std::erase_if(r.kits, [&](Kit k) { return (holds(gone, k.id) || holds(off, k.id)) && !(s[w].find(r.slot) && holds(s[w].find(r.slot)->kits, k.id)); });
+                // Own brows or lashes that the game had put beside the others already before the save: the next load would take the others off again
+                std::vector<std::uint32_t> out = m.extra;
+                if (const Step* x = history_->step(m.step)) for (const std::uint32_t slot : swap::look_records(want)) if (swap::Record* r = want.find(slot)) if (const swap::Record* did = x->own_end().find(slot))
+                    for (const Kit k : KitList(r->kits)) if (const swap::Role role = swap::role_of(who, k.id); (role == swap::Role::Brows || role == swap::Role::Lashes) && swap::is_own(who, k.id) && !holds(did->kits, k.id)
+                        && std::any_of(r->kits.begin(), r->kits.end(), [&](Kit y) { return holds(did->kits, y.id) && swap::role_of(who, y.id) == role; })) { std::erase_if(r->kits, [&](Kit y) { return y.id == k.id; }); add(out, k.id); }
+                if (!out.empty()) say("the load or the game has put own pieces into the look, they go out again: " + names(who, out, 20));
+                repair_[w].out = std::move(out);
                 repair_[w].want = std::move(want);
                 repair_[w].of = stay;
                 say("still missing: " + names(who, stay, 20));
@@ -1744,6 +1830,7 @@ void Session::step_repair(std::int64_t now)
         if (!r.keeper) {
             if (now < r.next || (danger_.on && danger_.blocks)) continue;
             r.keeper = std::make_unique<swap::Keeper>(*under_, *r.want, now, 30'000, r.asked, r.back);
+            r.keeper->goes_out(r.out);
         }
         const auto result = r.keeper->tick(now);
         if (live_.ready(who)) r.held_up = false;
@@ -1793,6 +1880,7 @@ void Session::step_repair(std::int64_t now)
             if (cut_short && !lost_place) {
                 r.held_up = true;
                 r.keeper = std::make_unique<swap::Keeper>(*under_, *r.want, now, 30'000, r.asked, r.back);
+                r.keeper->goes_out(r.out);
                 continue;
             }
             for (const std::uint32_t k : unseen) if (no_damage(who, k)) add(missing, k); // in the outfit, and not on the person either

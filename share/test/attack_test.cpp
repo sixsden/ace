@@ -1,5 +1,6 @@
 // Broken lists and hostile texts: nothing crashes, and what must never happen does not.
 //   attack_test.exe ace-hash.bin ace-items.bin
+#include "npc_codes.hpp"
 #include "common.hpp"
 #include "../src/internal.hpp"
 
@@ -94,7 +95,7 @@ int main(int argc, char** argv)
     }
     // texts: pieces of codes, control bytes, half characters, very long ones
     const char* parts[] = {"SG2-L-", "SG1-J-", "SGBODY1-", "SGV2-", "SGP3-", "SGT3.", "SG", "-", "452ea98b.", "0x809A989F", "\xEF\xBC\x8D", "\xFF", "\xE2\x80", "`", "\n", "\0", "**", "https://x.y/#wdx=", "zzzz", " "};
-    int kinds[8]{};
+    int kinds[16]{};
     for (int n = 0; n < 60000; ++n) {
         std::string s;
         for (u32 i = pick(12); i-- > 0;) if (pick(3)) s += parts[pick(20)]; else for (u32 k = pick(12); k-- > 0;) s += static_cast<char>(pick(3) ? 32 + pick(95) : pick(256));
@@ -108,9 +109,9 @@ int main(int argc, char** argv)
     codes::Car car;
     car.model = 0x12345678;
     const auto car_code = codes::write_car_code(car);
-    const std::string whole[] = {codes::write_outfit_code(good).value(), "SGBODY1-452ea98b.e136982c", car_code.ok() ? car_code.value() : std::string("SGV2-")};
+    const std::string whole[] = {codes::write_outfit_code(good).value(), "SGBODY1-452ea98b.e136982c", car_code.ok() ? car_code.value() : std::string("SGV2-"), std::string(kNpcHostess).substr(0, 300)};
     for (int n = 0; n < 60000; ++n) {       // whole codes in a message, some of them damaged
-        std::string s = whole[pick(3)];
+        std::string s = whole[pick(4)];
         for (u32 i = pick(3); i-- > 0;) { const auto at = static_cast<std::ptrdiff_t>(pick(static_cast<u32>(s.size()))); if (pick(2)) s.erase(s.begin() + at); else s.insert(s.begin() + at, static_cast<char>(pick(256))); }
         if (pick(2)) s = parts[pick(20)] + s;
         if (pick(2)) s += parts[pick(20)];
@@ -119,6 +120,7 @@ int main(int argc, char** argv)
         CHECK(!f.sentence.empty() && f.sentence.size() < 200);
         if (f.is == Is::Car) CHECK(f.sentence.ends_with("Cars are not in Ace yet."));
         if (f.is == Is::Outfit) CHECK(f.outfit == good || f.outfit.garments.size() <= 60);
+        CHECK((f.is == Is::Npc) == (!f.npcs.empty() && !f.npcs[0].pieces.empty()));
     }
     for (const char* part : {"SG2-L-", "SGBODY1-", "SGV2-", "S", "0", " ", "SGBODY1-452ea98b.", "\xEF\xBC\x8D"}) { std::string s; while (s.size() < 3'000'000) s += part; CHECK(!look_at(d.table, s).sentence.empty()); }
     std::printf("attack_test: %d outfits planned, %d new pieces, %d bodies; texts: %d nothing, %d outfit, %d body, %d car, %d hash, %d other, %d broken; %d checks, %d failed\n", went, on, bodies, kinds[0], kinds[1], kinds[2], kinds[3], kinds[4], kinds[5], kinds[6], g_checks, g_failed);

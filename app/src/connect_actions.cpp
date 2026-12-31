@@ -302,6 +302,8 @@ public:
         say("a code was pasted: " + found.sentence); // never the code itself
         if (found.is == share::Is::Hash)
             return no("This is a hash, not a code. Open People, then Custom hash.");
+        if (found.is == share::Is::Npc)
+            return npc_codes(who, found.npcs);
         if (!found.usable())
             return no(found.sentence.empty() ? "Ace can't read this. Try again." : found.sentence);
         swap::State now;
@@ -324,31 +326,34 @@ public:
         if (r.how == How::done)
             r.tick = std::move(tick);
         // The code may bring the very piece one of them was made from. With a storage place of its own Ace can't make the look from it again: Undo says no then
-        if (swap::State on; r.how == How::done && work_ && now.find(now.active)) {
-            on.records.push_back(*now.find(now.active));
-            if (work_->with_originals(on))
-                r.lines.push_back("Your own patterns may come off. If Undo can't bring one back, My patterns can.");
-        }
+        if (r.how == How::done)
+            warn_of_patterns(now, r);
         return r;
     }
-    Reply import_code(Who who, std::string_view pasted, bool ticked) override
+    Reply import_code(Who who, std::string_view pasted, bool ticked, const CodeChoice& choice) override
     {
         if (!s_)
             return no(not_yet());
         if (const auto ours = work_ ? work_->import_code(who, pasted) : std::nullopt)
             return steps(*ours);
         const share::Found found = share::look_at(lists_->table, pasted);
+        if (found.is == share::Is::Npc) {
+            if (choice.which < 0 || choice.which >= static_cast<int>(found.npcs.size()))
+                return no("This code is not there any more. Paste it again.");
+            const auto clothes = [this, who](const std::vector<std::uint32_t>& pieces) {
+                codes::Outfit outfit;
+                outfit.character = share::to_codes(to_swap(who));
+                for (const std::uint32_t k : pieces)
+                    outfit.garments.push_back({k, swap::kBaseState});
+                return outfit_planner(std::move(outfit), false);
+            };
+            return start(s_->put_on_look(to_swap(who), found.npcs[static_cast<std::size_t>(choice.which)].pieces, choice.without, clothes));
+        }
         if (!found.usable())
             return no(found.sentence);
         if (found.is == share::Is::Body)
             return start(s_->change(to_swap(who), [lists = share_lists(), body = found.body](const swap::State& now, hash::Earlier) { return planned(share::plan_body(lists, now, body)); }, "Body code"));
-        return start(s_->change(to_swap(who), [lists = share_lists(), outfit = found.outfit, ticked](const swap::State& now, hash::Earlier kept) {
-            auto plan = share::plan_outfit(lists, now, outfit, {.unknown_too = ticked, .kept = kept});
-            auto kept_now = std::move(plan.kept);
-            auto out = planned(std::move(plan));
-            out.kept = std::move(kept_now);
-            return out;
-        }, "Outfit code"));
+        return start(s_->change(to_swap(who), outfit_planner(found.outfit, ticked), "Outfit code"));
     }
     Reply export_code(Who who, CodeKind kind) override
     {
@@ -486,6 +491,74 @@ private:
         out.will_not_stay = std::move(plan.change.will_not_stay);
         out.lines = std::move(plan.lines);
         return out;
+    }
+    actions::Planner outfit_planner(codes::Outfit outfit, bool unknown_too) const
+    {
+        return [lists = share_lists(), outfit = std::move(outfit), unknown_too](const swap::State& now, hash::Earlier kept) {
+            auto plan = share::plan_outfit(lists, now, outfit, {.unknown_too = unknown_too, .kept = kept});
+            auto kept_now = std::move(plan.kept);
+            auto out = planned(std::move(plan));
+            out.kept = std::move(kept_now);
+            return out;
+        };
+    }
+    void warn_of_patterns(const swap::State& now, Reply& r) const
+    {
+        if (!work_ || !now.find(now.active))
+            return;
+        swap::State on;
+        on.records.push_back(*now.find(now.active));
+        if (work_->with_originals(on))
+            r.lines.push_back("Your own patterns may come off. If Undo can't bring one back, My patterns can.");
+    }
+    // What is in NPC codes, a line for each piece. The head, eyes and teeth are one line, and the skin of the body is one
+    Reply npc_codes(Who who, const std::vector<share::NpcCode>& codes)
+    {
+        swap::State now;
+        if (!s_->notices().playing || !s_->read(to_swap(who), now))
+            return no("This is an NPC code. Load a save to use it.");
+        Reply r{How::done, codes.size() == 1 ? "This is an NPC code." : std::to_string(codes.size()) + " NPC codes.", {}};
+        int good = 0, clothes = 0;
+        for (const share::NpcCode& code : codes) {
+            const actions::CodeLook look = s_->read_look(to_swap(who), code.pieces);
+            CodeNpc to;
+            to.name = look.person ? std::string(look.person->name) : code.number.empty() ? "NPC code" : "NPC code " + code.number;
+            to.problem = look.problem;
+            to.free = look.free;
+            int face = -1, skin = -1;
+            for (const actions::CodePiece& p : look.pieces) {
+                int* const together = p.core ? &face : p.skin && p.why.empty() ? &skin : nullptr;
+                Saves saves = Saves::untested;
+                if (const auto row = lists_->index.find(p.kit); row >= 0)
+                    saves = promise(*lists_, lists_->index.at(static_cast<std::uint32_t>(row))).saves;
+                if (together && *together >= 0) {
+                    CodePart& with = to.parts[static_cast<std::size_t>(*together)];
+                    with.pieces.push_back(p.kit);
+                    with.places += p.place;
+                    if (saves > with.saves)
+                        with.saves = saves;
+                    continue;
+                }
+                if (together)
+                    *together = static_cast<int>(to.parts.size());
+                std::string name = p.core ? "Head, eyes and teeth" : p.skin ? "Skin of the body" : p.name;
+                if (const auto at = name.find(" (worn by "); at != std::string::npos) // whose it is says nothing here, and the line is short
+                    name.erase(at);
+                to.parts.push_back({static_cast<int>(p.part), std::move(name), {p.kit}, saves, p.place, p.why});
+                clothes += p.part == actions::CodePiece::Part::Clothes && p.why.empty();
+            }
+            std::stable_sort(to.parts.begin(), to.parts.end(), [](const CodePart& a, const CodePart& b) { return a.group < b.group; });
+            good += to.problem.empty();
+            if (code.unreadable)
+                r.lines.push_back(to.name + ": " + (code.unreadable == 1 ? "1 piece is" : std::to_string(code.unreadable) + " pieces are") + " damaged in the code and left out.");
+            r.npcs.push_back(std::move(to));
+        }
+        say("NPC codes: " + std::to_string(codes.size()) + ", usable " + std::to_string(good));
+        if (!good)
+            return no(r.npcs[0].problem);
+        if (clothes)
+            warn_of_patterns(now, r);
+        return r;
     }
     template <class Plan> static Reply preview(const Plan& plan)
     {

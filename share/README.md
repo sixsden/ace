@@ -24,6 +24,7 @@ In a CMake project: `add_subdirectory(share)` after `codes` and `hash`, link `ac
 ## How the plugin uses it
 
 1. `look_at(table, pasted)` says which code it is, with one sentence. Any thread.
+   `Is::Npc`: `Found::npcs` has the pieces of Kerosene's saved NPCs. Those are a whole look, so `actions::Session::put_on_look` puts them on.
 2. `plan_outfit`, `plan_slider`, `plan_body` or `plan_body_reset` with a fresh `swap::State`. Show `preview` and `lines`. When
    `asking` is not 0, ask the player and plan again with `unknown_too`. When `change.will_not_stay` is not empty, ask too.
 3. Hold the new pieces: a request of our own for every piece in `change.hold`, also when the game says it is loaded. A piece

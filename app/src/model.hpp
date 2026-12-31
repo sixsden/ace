@@ -196,6 +196,23 @@ enum class Feature : std::uint8_t { put_on, swap, sliders, undo, import_code, ex
 inline constexpr std::size_t kFeatures = 11;
 enum class CodeKind : std::uint8_t { outfit, car, body };
 
+// A look out of an NPC code, for the player to choose from
+struct CodePart {                               // one line with a tick: a piece, or some that only go on together
+    int group = 0;                              // 0 face, 1 hair, 2 body, 3 clothes
+    std::string name;
+    std::vector<std::uint32_t> pieces;
+    Saves saves = Saves::untested;
+    int places = 0;                             // storage places it needs
+    std::string why;                            // not empty: it can't go on
+};
+struct CodeNpc {
+    std::string name;                           // "JOH Hostess (look 4)", or "NPC code 22"
+    std::string problem;                        // not empty: nothing of it can go on
+    std::vector<CodePart> parts;
+    int free = 0;                               // storage places
+};
+struct CodeChoice { int which = 0; std::vector<std::uint32_t> without; }; // which of the codes, and the pieces the player does not want
+
 struct Reply {
     enum class How : std::uint8_t {
         done,          // it happened and was read back
@@ -210,6 +227,7 @@ struct Reply {
     std::string code; // export only: goes to the clipboard, then the text is shown
     std::vector<std::string> lines; // what else to know, a sentence each
     std::string tick; // check_code only: a box the player may tick before the code goes on
+    std::vector<CodeNpc> npcs{}; // check_code only: NPC codes, each with its pieces
 };
 
 struct CanGo {                                  // what the running game says about one piece
@@ -341,7 +359,7 @@ public:
     virtual Reply give_back(Who, bool) { return {}; } // the answer to Look::offer: yes puts the clothes back on
 
     virtual Reply check_code(Who who, std::string_view pasted) = 0;  // says what the code holds; changes nothing
-    virtual Reply import_code(Who who, std::string_view pasted, bool ticked) = 0; // after check_code said done for the same text
+    virtual Reply import_code(Who who, std::string_view pasted, bool ticked, const CodeChoice& choice) = 0; // after check_code said done for the same text
     virtual Reply export_code(Who who, CodeKind kind) = 0;
 
     virtual PatternDesk* patterns() { return nullptr; } // for the page Patterns. The same one from the start to the end; null: not connected

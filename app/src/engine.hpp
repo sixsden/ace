@@ -27,6 +27,7 @@ struct Request {
     std::string text;
     bool ticked = false;             // import_code; give_back: yes
     std::shared_ptr<const PatternOrder> order{}; // pattern
+    CodeChoice npc{};                // import_code, for NPC codes
 };
 Feature feature_of(const Request& request);
 int free_of(const Look& look); // storage places Ace may still use

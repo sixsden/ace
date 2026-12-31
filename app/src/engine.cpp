@@ -172,7 +172,7 @@ Reply Engine::run(const Request& r)
     case Op::slider: return actions_->set_slider(r.who, r.slider, r.step);
     case Op::undo: return actions_->undo();
     case Op::check_code: return actions_->check_code(r.who, r.text);
-    case Op::import_code: return actions_->import_code(r.who, r.text, r.ticked);
+    case Op::import_code: return actions_->import_code(r.who, r.text, r.ticked, r.npc);
     case Op::export_code: return actions_->export_code(r.who, r.code);
     case Op::put_on_hash: return actions_->put_on_hash(r.who, r.hash);
     case Op::take_off_hash: return actions_->take_off_hash(r.who, r.hash.hash);

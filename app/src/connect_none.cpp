@@ -23,7 +23,7 @@ class NoActions final : public Actions {
     Reply set_slider(Who, int, int) override { return no(); }
     Reply undo() override { return no(); }
     Reply check_code(Who, std::string_view) override { return no(); }
-    Reply import_code(Who, std::string_view, bool) override { return no(); }
+    Reply import_code(Who, std::string_view, bool, const CodeChoice&) override { return no(); }
     Reply export_code(Who, CodeKind) override { return no(); }
     Reply go_on(double) override { return no(); }
 };

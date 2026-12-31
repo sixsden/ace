@@ -1,12 +1,12 @@
 {
  "items": 65001,
- "file bytes": 7157350,
+ "file bytes": 7157473,
  "scans used": 1,
  "by label": {
   "Saves": 2257,
-  "Should save": 6610,
+  "Should save": 6417,
   "Saves, uses 1 of 23 places": 84,
-  "Untested": 55188,
+  "Untested": 55381,
   "Can't be saved": 862
  },
  "by reason": {
@@ -19,14 +19,15 @@
   "Saves, uses 1 of 23 places | game_test_place": 20,
   "Saves, uses 1 of 23 places | stayed_in_place": 64,
   "Should save | item_list": 3894,
-  "Should save | own_piece": 944,
+  "Should save | own_piece": 751,
   "Should save | always_loaded": 1772,
   "Untested | needs_place": 34735,
   "Untested | needs_place_masks": 8059,
   "Untested | gone_without_place": 18,
   "Untested | was_lost": 5,
   "Untested | off_after_load": 1,
-  "Untested | mark_not_loaded": 1214,
+  "Untested | own_outfit": 184,
+  "Untested | mark_not_loaded": 1223,
   "Untested | loaded_once": 9751,
   "Untested | list_not_loaded": 72,
   "Untested | list_kind_unseen": 103,
@@ -43,9 +44,9 @@
  "by tab and label": {
   "Clothing": {
    "Saves": 2029,
-   "Should save": 3138,
+   "Should save": 2954,
    "Saves, uses 1 of 23 places": 30,
-   "Untested": 29510
+   "Untested": 29694
   },
   "Hair": {
    "Saves": 43,
@@ -62,9 +63,9 @@
   },
   "Body": {
    "Saves": 145,
-   "Should save": 1326,
+   "Should save": 1324,
    "Saves, uses 1 of 23 places": 29,
-   "Untested": 12594
+   "Untested": 12596
   },
   "Nails": {
    "Saves": 2,
@@ -73,9 +74,9 @@
   },
   "Other": {
    "Saves": 10,
-   "Should save": 135,
+   "Should save": 128,
    "Saves, uses 1 of 23 places": 1,
-   "Untested": 3454,
+   "Untested": 3461,
    "Can't be saved": 34
   }
  },
@@ -164,15 +165,15 @@
   },
   "jason": {
    "Saves": 931,
-   "Should save": 2521,
+   "Should save": 2436,
    "Saves, uses 1 of 23 places": 29,
-   "Untested": 19453
+   "Untested": 19538
   },
   "lucia": {
    "Saves": 1214,
-   "Should save": 2417,
+   "Should save": 2309,
    "Saves, uses 1 of 23 places": 39,
-   "Untested": 17842
+   "Untested": 17950
   },
   "both": {
    "Saves": 107,
@@ -711,9 +712,9 @@
   "same wearer": 3
  },
  "needs a place": {
-  "no": 9349,
+  "no": 9156,
   "yes": 42966,
-  "maybe": 12686
+  "maybe": 12879
  },
  "unsorted": 364,
  "sorted here": {

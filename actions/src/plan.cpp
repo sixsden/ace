@@ -139,6 +139,9 @@ swap::Plan Session::plan_look(const State& now, const Op& op, swap::Request& q, 
     for (const Mine& m : mine_on(here_[static_cast<int>(who)], now)) kept.push_back(m.r);
     for (const auto& c : hash::for_swap(table_, kept)) q.custom.push_back(c);
 
+    // tried on, and the game did not show it: it stays out
+    for (const std::uint32_t k : not_shown_) if (!holds(screen_lists(now), k)) q.custom.insert(q.custom.begin(), {k, -1});
+
     swap::Plan l = swap::make_plan(now, q);
     const auto again = [&] { return l.status == swap::Status::Ready || l.status == swap::Status::NothingToDo; };
     if (own && who == Who::Jason && (parts & swap::kFace) && again() && live_.loaded({kHisLashes})) {
@@ -188,6 +191,10 @@ std::vector<std::uint32_t> Session::gone_later(const State& now, const State& wa
     for (const auto& k : l.will_not_stay) add(lost, k.kit);
     for (const Loss& x : losses(want)) add(lost, x.kit);
     for (const std::uint32_t k : pushed_out(now, want, l.carry)) add(lost, k);
+    int sure = 0; // what covers now for sure. Where nothing else did, everything stays as the player had it
+    const KitList on = screen_lists(now);
+    for (const Kit k : on) if (!may_go(now.who, k.id)) sure |= covers(k.id);
+    for (const Kit k : screen_lists(want)) if (const int parts = may_go(now.who, k.id); parts && (!holds(on, k.id) || !(parts & ~sure))) add(lost, k.id);
     return lost;
 }
 // The game writes a hat, glasses or headphones into place 0, 1 or 22 itself. In some saves something else is stored there, and outfits need it
@@ -326,6 +333,7 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         const State lists_only = swap::after_plan(now, by_hash.lists);
         State want = lists_only;
         for (const std::uint32_t slot : look_and_worn(want)) if (KitList* l = kits_of(want, slot)) for (Kit& k : *l) for (const Pick& o : op.picks) if (k.id == o.entry.kit) k.state = o.version;
+        (void)without_came_back(want);
         // whatever a piece turns out to be: what covered before gives way only to something that covers, or underwear goes on
         if (cover_up(want, bare(now, want, nullptr))) p.lines.push_back(kUnder);
         // and what is on without a place covers only until the next load
@@ -619,6 +627,14 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         for (std::size_t i = 0; i < now.places.size(); ++i) if (const std::uint32_t b = want.after.places[i]; b != now.places[i] && holds(p.request.carry, b)) want.after.places[i] = now.places[i];
         std::erase_if(want.will_not_stay, [&](std::uint32_t k) { return holds(p.request.carry, k); });
         std::erase_if(want.kept, [&](const auto& r) { return holds(p.request.carry, r.kit); });
+        for (const std::uint32_t k : not_shown_) if (!shown_now(k)) { // tried, and the game did not show it: it stays out. A saved outfit that has it keeps it
+            for (auto& r : want.after.records) if (const auto* had = now.find(r.slot); !had || !holds(had->kits, k)) std::erase_if(r.kits, [&](Kit x) { return x.id == k; });
+            for (std::size_t i = 0; i < now.places.size(); ++i) if (want.after.places[i] == k && now.places[i] != k) want.after.places[i] = 0;
+            std::erase_if(want.load, [&](Kit x) { return x.id == k; });
+            std::erase(want.will_not_stay, k);
+            std::erase_if(want.kept, [&](const auto& r) { return r.kit == k; });
+        }
+        (void)without_came_back(want.after);
         if (cover_up(want.after, bare(now, want.after, nullptr))) want.lines.push_back(kUnder);
         swap::Plan then; // what of it stays, in the words of a plan
         for (const std::uint32_t k : want.will_not_stay) then.will_not_stay.push_back({k, swap::Role::None, {}});
@@ -650,6 +666,13 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         p.request.before = p.has_before ? &p.before : nullptr;
         p.request.after = p.has_after ? &p.after : nullptr;
         if (!look) by_swap = swap::make_plan(now, p.request);
+        if (op.kind == Kind::Piercings && !not_shown_.empty() && by_swap.status == swap::Status::Ready) // what should cover is in the lists and not on the person: underwear goes on with this too
+            if (State want = swap::after_plan(now, by_swap); cover_up(want, bare(now, want, nullptr))) {
+                p.lines.push_back(kUnder);
+                exact(std::move(want));
+                p.request.before = &p.before; p.request.after = &p.after;
+                by_swap = swap::make_plan(now, p.request);
+            }
         p.request.before = p.request.after = nullptr;           // p may move: launch() sets them again
         if (by_swap.status == swap::Status::NothingToDo) return nothing(op.kind == Kind::Piercings ? "There are no piercings to take out." : op.kind == Kind::Undo ? (p.undone = true, "The look from before is on already.") : op.kind == Kind::OwnLook ? std::string("This is ") + name_of(now.who) + "'s own look already." : "This look is already on.");
         if (by_swap.status == swap::Status::NotEnoughRoom) return no(no_room(now, by_swap));
@@ -669,6 +692,8 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
     for (const auto& r : lists->records) {
         for (const Kit k : r.before) add(p.load, k);
         if (!person) for (const Kit k : r.after) add(p.load, k);
+        // swap::Job only asks people of its own list. What none of them has is looked for by the item list
+        else if (op.code) for (const Kit k : r.after) if (!holds(r.before, k.id) && !table_.is_own(op.who, k.id) && swap::people_with_kit(op.who, k.id).empty()) add(p.load, k);
     }
     if (op.kind != Kind::Undo && !person) for (const Kit k : lists->carry) add(p.load, k);
     const State after = swap::after_plan(now, *lists);
@@ -687,7 +712,7 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         const auto n = std::count_if(after.records.begin(), after.records.end(), [&](const auto& r) { return holds(r.kits, k); });
         p.question += (p.question.empty() ? "" : " ") + it("This hat takes", "These glasses take", "These headphones take") + " the storage place of " + name(now.who, k) + ". That will be gone from " + (n == 1 ? "1 outfit" : std::to_string(n) + " outfits") + " after the next load.";
     }
-    if (person && !op.may_be_nothing) if (p.own_off = own_that_go(now, after, p.mine); !p.own_off.empty()) // "Put back her own look" says itself that all of it goes
+    if (person && !op.may_be_nothing) if (p.own_off = own_that_go(now, after, p.mine), std::erase_if(p.own_off, [&](std::uint32_t k) { return holds(op.later, k); }); !p.own_off.empty()) // "Put back her own look" says itself that all of it goes
         p.question += std::string(p.question.empty() ? "" : " ") + "This also takes off " + names(now.who, p.own_off) + ". Undo brings " + (p.own_off.size() == 1 ? "it" : "them") + " back.";
     if (op.kind == Kind::Undo) p.wish = lists->carry;
     else for (const Kit k : lists->carry) if (const int i = under_->worn_place(k.id); i >= 0) if (const std::uint32_t old = now.places[static_cast<std::size_t>(i)]; old && old != k.id) add(p.wish, Kit{old});

@@ -34,6 +34,7 @@ public:
     // A head that somebody is known to have, and nobody on the People page: its people are held back, left out or only bring clothes. It never goes on:
     // not by its card, not by its hash, not in a code, not when the game has it ready
     bool off_limits(std::uint32_t kit) const;
+    bool bare_body(swap::Who who, std::uint32_t kit) const; // a layer of the bare body: never, whoever wears it
     static constexpr std::string_view kOffLimits = "Only people who are not on the People page have this head. Ace never puts it on.";
     // The game has it ready by itself, or somebody Ace may ask for wears it (Item::access). What only the save has stored is not in
     // this: the running game knows better, so it is asked first (Loader, Session::here)

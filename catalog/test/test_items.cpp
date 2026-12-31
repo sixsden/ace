@@ -152,7 +152,8 @@ int main(int argc, char** argv) {
         {0xf66a1dc0, Label::uses_place, Place::yes, "game_test_place"}, {0x984bb406, Label::uses_place, Place::yes, "game_test_place"}, {0x50b569b4, Label::uses_place, Place::yes, "game_test_place"},
         {0xec17d8c8, Label::uses_place, Place::yes, "game_test_place"}, {0x91b55e7a, Label::uses_place, Place::yes, "game_test_place"}, {0xb5d42292, Label::uses_place, Place::yes, "game_test_place"},
         {0x1b4b890a, Label::uses_place, Place::yes, "game_test_place"}, {0x20d3a366, Label::uses_place, Place::yes, "game_test_place"}, {0x09002d44, Label::saves, Place::no, "game_test_free"},
-        {0xcb2d9dcc, Label::saves, Place::no, "game_test_free"}, {0x02b84ee7, Label::saves, Place::no, "own_piece_tested"}, {0x00635cf8, Label::untested, Place::unknown, "off_after_load"}};
+        {0xcb2d9dcc, Label::saves, Place::no, "game_test_free"}, {0x02b84ee7, Label::saves, Place::no, "own_piece_tested"}, {0x00635cf8, Label::untested, Place::unknown, "off_after_load"},
+        {0x3efa68a5, Label::untested, Place::unknown, "mark_not_loaded"}, {0x01f714f7, Label::untested, Place::unknown, "own_outfit"}, {0xf5434f36, Label::should_save, Place::no, "own_piece"}, {0x6afb626b, Label::should_save, Place::no, "own_piece"}};
     for (const auto& g : tests) {
         const std::int64_t at = index.find(g.id);
         const Item i = index.at(static_cast<std::uint32_t>(at));

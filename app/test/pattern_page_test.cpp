@@ -178,7 +178,7 @@ void whole_way(Who x)
     expect(t.shows("1 thing on") && t.shows("Purple"), me + "the number of the piece it was made from finds it too");
     t.s->click_text("Clothing"); t.run(.3); t.s->click(300, 354); t.s->key('A', VISE_KEY_MOD_CTRL); t.s->type(hex(t.c.vest.original).c_str()); t.run(.5);
     expect(t.until("On, with your look", 5), me + "and the card of that piece says that it is on with another pattern");
-    expect(t.shows("Paste an Ace code or a SaveGarage code"), me + "the line for codes names Ace's own codes on this page too");
+    expect(t.shows("Paste an Ace, SaveGarage or NPC code"), me + "the line for codes names Ace's own codes on this page too");
     // My patterns, after a restart
     const Saved with = t.save();
     t.restart(with);

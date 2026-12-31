@@ -32,6 +32,8 @@ Windows warns about an unknown publisher, because the installer is not signed. P
 
 **People.** Take the face, hair, body or clothes of somebody else in the game. **Custom hash** is there too: paste the number of a piece, and Ace says what it is. Outfit and body codes from Save Garage work as well.
 
+**NPC codes.** Copy a line of Kerosene's saved NPCs (it starts with `npc.`), then press **Paste NPC code** on the page People. Ace shows every piece that is in it, and you tick what you want: the face, hair, body or clothes, or single pieces. Several codes can be pasted at once. One Undo takes all of it off.
+
 The menu pictures come from Ace's test program, so your character is not in them. In the game a camera shows Lucia or Jason beside the menu.
 
 | | |

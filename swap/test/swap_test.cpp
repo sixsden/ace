@@ -376,9 +376,44 @@ static void sunburn()
     CHECK(bring == 7);
 }
 
+// A look out of a code: the pieces of a person, without saying whose they are, change exactly the same things
+static void guests()
+{
+    int plain = 0, same_worn = 0, same_plan = 0;
+    std::map<std::string, int> odd;
+    for (auto& p : people()) {
+        if (p.flags & ~static_cast<uint32_t>(kPOwnSkinChoice | kPSkinUnsure | kPFaceOnly) || p.kind == PersonKind::Own) continue;
+        ++plain;
+        KitList all;
+        for (auto* l : {&p.face, &p.hair, &p.body}) for (Kit k : kits(*l)) all.push_back(k);
+        const Person& g = add_guest(p.who, p.name, all);
+        CHECK(&add_guest(p.who, p.name, all) == &g && find_person(p.who, g.id) == &g && is_guest(g) && !is_guest(p) && !g.model_key);
+        CHECK(!find_person(p.who == Who::Lucia ? Who::Jason : Who::Lucia, g.id));
+        const auto set = [](const KitList& l) { std::set<uint32_t> s; for (Kit k : l) s.insert(k.id); return s; };
+        CHECK(set(kits(g.face)) == set(kits(p.face)) && set(kits(g.hair)) == set(kits(p.hair)) && set(kits(g.body)) == set(kits(p.body)));
+        same_worn += set(kits(g.worn)) == set(kits(p.worn));
+        if (set(kits(g.worn)) != set(kits(p.worn))) {
+            for (uint32_t k : set(kits(g.worn))) if (!in(kits(p.worn), k)) ++odd[std::string("+") + kit_word(p.who, k)];
+            for (uint32_t k : set(kits(p.worn))) if (!in(kits(g.worn), k)) ++odd[std::string("-") + kit_word(p.who, k)];
+        }
+        const State now = clean(p.who);
+        const Plan a = make_plan(now, want(p.id)), b = make_plan(now, want(g.id));
+        CHECK(b.status == Status::Ready && b.person == &g);
+        CHECK(check_face(g, after_plan(now, b).find(kBaseLook)->kits, now.find(kBaseLook)->kits).ok());
+        const State x = after_plan(now, a), y = after_plan(now, b);
+        same_plan += set(x.find(kBaseLook)->kits) == set(y.find(kBaseLook)->kits);
+        Request u; u.kind = Request::Kind::Undo; u.before = &now; u.after = &y;
+        CHECK(after_plan(y, make_plan(y, u)) == now);
+    }
+    std::printf("guests: %d people as a code, the same look for %d, the same pieces worn for %d\n", plain, same_plan, same_worn);
+    for (auto& [what, n] : odd) std::printf("  worn %s: %d\n", what.c_str(), n);
+    CHECK(same_plan == plain);
+    CHECK(!find_person(Who::Lucia, "code-") && !find_person(Who::Lucia, "code-999999") && find_person(Who::Lucia, "vicki"));
+}
+
 int main()
 {
-    data(); faces(); parts_and_options(); places(); undo_places(); wearers(); sunburn();
+    data(); faces(); parts_and_options(); places(); undo_places(); wearers(); sunburn(); guests();
     std::printf("swap_test: %d checks, %d failed\n", g_checks, g_failed);
     return g_failed != 0;
 }

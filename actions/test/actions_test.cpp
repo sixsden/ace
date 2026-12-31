@@ -21,6 +21,10 @@ void kinds_more(Who w, const std::function<void(World&)>& start);
 void kinds_table();
 void notes(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& x, const std::string& his_person); // notes_test.cpp
 void nails(int part); // nails_test.cpp
+void npc_code(Who w, int part, const std::function<void(World&)>& start); // npc_test.cpp
+void npc_not_shown(int part, const std::function<void(World&)>& start);
+void npc_not_shown_else(int part, const std::function<void(World&)>& start);
+void npc_own_back(int part, const std::function<void(World&)>& start);
 void skin_rule(const std::string& file); // skin_test.cpp
 void skin_test(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& x);
 
@@ -1316,6 +1320,10 @@ int main(int argc, char** argv)
         parts.push_back({"person" + c, [=] { person(w); }}); parts.push_back({"hashes" + c, [=] { hashes(w); }}); parts.push_back({"question" + c, [=] { question(w); }});
         parts.push_back({"changes" + c, [=] { changes(w); }}); parts.push_back({"saves" + c, [=] { saves(w); }}); parts.push_back({"disk" + c, [=] { disk(w); }});
         parts.push_back({"codes" + c, [=] { codes(w, of(w)); }});
+        for (int i = 0; i < (w == Who::Lucia ? 8 : 1); ++i) parts.push_back({"npc" + c + std::to_string(i), [=] { npc_code(w, i, dressed(w)); }});
+        if (w == Who::Lucia) for (int i = 0; i < 5; ++i) parts.push_back({"npcshown" + std::to_string(i), [=] { npc_not_shown(i, dressed(w)); }});
+        if (w == Who::Lucia) for (int i = 0; i < 6; ++i) parts.push_back({"npcown" + std::to_string(i), [=] { npc_own_back(i, dressed(w)); }});
+        if (w == Who::Lucia) for (int i = 0; i < 7; ++i) parts.push_back({"npcelse" + std::to_string(i), [=] { npc_not_shown_else(i, dressed(w)); }});
         parts.push_back({"wear" + c, [=] { wear(w, of(w), a_jason); }}); parts.push_back({"bare" + c, [=] { bare_checks(w, of(w)); }});
         parts.push_back({"repair" + c, [=] { repair(w); }}); parts.push_back({"badsave" + c, [=] { bad_save(w); }}); parts.push_back({"whole" + c, [=] { whole_pieces(w); }}); parts.push_back({"faces" + c, [=] { faces(w); }});
         parts.push_back({"second" + c, [=] { second_load(w); }}); parts.push_back({"loaded" + c, [=] { only_loaded(w); }}); parts.push_back({"held" + c, [=] { held_still(w); }}); parts.push_back({"honest" + c, [=] { honest_saved(w); }});

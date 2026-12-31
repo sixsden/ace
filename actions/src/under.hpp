@@ -25,6 +25,7 @@ struct Session::Under final : hash::Game {
     std::vector<std::uint32_t> never_made[2];
     // Stored pieces that are in no outfit just now and still belong to somebody: see Session::reserved
     std::vector<std::uint32_t> reserved[2];
+    std::function<bool(const State&, const KitList*, const KitList&)> is_covered; // Session::is_covered
     bool read_state(Who w, State& s) override
     {
         if (!live.read_state(w, s)) return false;
@@ -47,6 +48,7 @@ struct Session::Under final : hash::Game {
     int prepare_body(const KitList& l) override { return live.prepare_body(l); }
     swap::Poll poll_body(int b) override { return live.poll_body(b); }
     bool put_on(int b) override { return live.put_on(b); }
+    bool covered(const State& want, const KitList* exact, const KitList& shown) override { return !is_covered || is_covered(want, exact, shown); }
     void drop_body(int b) override { live.drop_body(b); }
     bool store(Who w, int place, std::uint32_t kit) override
     {

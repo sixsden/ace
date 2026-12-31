@@ -600,7 +600,7 @@ int wmain(int argc, wchar_t** argv)
         s.click_text("Copy outfit code");
         expect(s.gets("a made-up code was copied") && std::string(s.copied()) == "DEMO-NOT-A-REAL-CODE", "copy puts the code on the clipboard, then says so");
         expect(!s.shows("Copy car code"), "no button for cars");
-        s.click_text("Paste an Ace code or a SaveGarage code");
+        s.click_text("Paste an Ace, SaveGarage or NPC code");
         s.set_clipboard("hello\r\nthere");
         s.key('V', VISE_KEY_MOD_CTRL);
         s.frames(10);
@@ -617,7 +617,7 @@ int wmain(int argc, wchar_t** argv)
         s.click(1048, 854);
         expect(s.gets("Paste a code first"), "an empty line explains itself");
         s.set_clipboard(std::string(20000, 'x').c_str());
-        s.click_text("Paste an Ace code or a SaveGarage code");
+        s.click_text("Paste an Ace, SaveGarage or NPC code");
         s.key('V', VISE_KEY_MOD_CTRL);
         s.frames(10);
         expect(soft.all_text().size() < 6000, "a huge paste is cut and only its end is drawn");
@@ -662,9 +662,58 @@ int wmain(int argc, wchar_t** argv)
         s.core.dispatch_key(VK_RETURN, true), s.frame(0, false), s.core.dispatch_key(VK_RETURN, true), s.frame(0, false); // no tick yet: nobody has counted the places
         expect(s.gets("Demo: not enough room.") && !s.shows("Change again"), "pressed before the places were counted: refused all the same");
 
+        // NPC codes: what goes on is ticked by group and by piece
+        s.close();
+        s.open();
+        s.click_text("Lucia");
+        s.click_text("People");
+        s.frames(20);
+        s.set_clipboard("");
+        s.click_text("Paste NPC code");
+        expect(s.gets("Copy an NPC code first"), "an empty clipboard is explained");
+        s.set_clipboard("npc.1=demo|look:1,=12345678:12345678\r\nnpc.7=demo|look:1,=12345678:12345678");
+        s.click_text("Paste NPC code");
+        expect(s.gets("Demo hostess") && s.shows("Next code (1 of 2)") && s.shows("Head, eyes and teeth") && s.shows("Put on"), "one press pastes the code and shows what is in it");
+        expect(s.shows("Face  2 of 2") && s.shows("Hair  1 of 1") && s.shows("Body  13 of 13") && s.shows("Clothes  10 of 10"), "how many of each group are ticked");
+        expect(s.shows("needs up to 7 storage places, 4 are free") && s.shows("1 can't go on. Body piece 3: Ace doesn't know this piece."), "the places it needs, and what can't go on");
+        s.shot(shots / "1920x1080-npc-code.png");
+        s.click_text("Head, eyes and teeth");
+        s.frames(3);
+        expect(s.shows("Face  1 of 2") && s.shows("needs up to 5 storage places"), "one piece is left out, and the places follow");
+        s.click_text("Body  13 of 13");
+        s.frames(3);
+        expect(s.shows("Body  0 of 13"), "a whole group is left out");
+        s.click_text("Body  0 of 13");
+        s.frames(3);
+        expect(s.shows("Body  13 of 13"), "and is back");
+        s.click_text("Body  13 of 13");
+        s.click_text("More");
+        s.frames(3);
+        expect(s.shows("2 of 2") && s.shows("Garment 23") && !s.shows("Hairstyle"), "the other pieces are on the next page");
+        s.click_text("Next code (1 of 2)");
+        s.frames(3);
+        expect(s.shows("NPC code 7") && s.shows("Play as Jason to use the code."), "the other code says why it can't go on");
+        s.shot(shots / "1920x1080-npc-code-refused.png");
+        s.click_text("Put on");
+        s.frames(10);
+        expect(s.shows("NPC code 7"), "and its button does nothing");
+        s.click_text("Next code (2 of 2)");
+        s.frames(3);
+        expect(s.shows("Face  1 of 2") && s.shows("Body  0 of 13"), "the ticks of the first code are as they were");
+        s.click_text("Put on");
+        expect(s.gets("Demo: code 1 is on without 17 pieces."), "only what is ticked goes on");
+        s.click_text("Custom hash");
+        s.click(300, 403), s.key('A', VISE_KEY_MOD_CTRL), s.key('V', VISE_KEY_MOD_CTRL);
+        expect(s.gets("Demo hostess"), "in the hash box it means the same");
+        s.click_text("Stop");
+        expect(s.gets("Nothing was changed."), "Stop changes nothing");
+        s.click_text("Custom hash");
+        s.click(300, 403), s.key('A', VISE_KEY_MOD_CTRL), s.key(VK_DELETE);
+        s.click(300, 819), s.key('A', VISE_KEY_MOD_CTRL), s.key(VK_DELETE);
+
         // a question that can wait
         s.click_text("Clothing");
-        s.click_text("Paste an Ace code or a SaveGarage code");
+        s.click_text("Paste an Ace, SaveGarage or NPC code");
         s.key('A', VISE_KEY_MOD_CTRL);
         s.set_clipboard("SG2-J-DEMO-OFFER");
         s.key('V', VISE_KEY_MOD_CTRL);
@@ -743,7 +792,7 @@ int wmain(int argc, wchar_t** argv)
         s.frames(10);
         s.key(VK_RETURN);
         expect(s.gets("This is a SaveGarage code, not a hash"), "a SaveGarage code in the hash box is explained");
-        s.click_text("Paste an Ace code or a SaveGarage code");
+        s.click_text("Paste an Ace, SaveGarage or NPC code");
         s.key('V', VISE_KEY_MOD_CTRL);
         s.frames(10);
         s.key(VK_RETURN);

@@ -99,6 +99,8 @@ half changed, or there was a warning before, the box is red and says "DON'T SAVE
 - Don't unload or reload Ace while it is working. VISE runs no script tick after that, so what Ace has loaded then stays with the
   game until the game closes.
 - A pasted code is shown first: what is in it, what it needs and what won't stay. Nothing changes before "Go on".
+- NPC codes (Kerosene's saved NPCs) have a card of their own: ticks for the four groups and for each piece, the storage places that are needed for
+  what is ticked, and why a piece can't go on. The code names no versions, so every piece goes on in its normal one. The head, eyes and teeth are one tick.
 - A hat, glasses or headphones that are on show "It is on" on the button. Ace can't take them off: that is done in the game's items menu, and the
   panel says so. With several versions the button is "Change version" as soon as another one is chosen.
 - What is on and stays on (eyes, teeth, hands, hair, the own head) shows "It is on" too, and the text says why it stays. Only what the page Wearing can take off sends you there.

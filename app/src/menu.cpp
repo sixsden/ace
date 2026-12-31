@@ -14,7 +14,7 @@ namespace {
 enum : Id { kWho = 1, kTab = 3, kSearch = 30, kGrid = 31, kBack = 32, kNext = 33, kPiercings = 34, kOwnLook = 35, kRedraw = 36, kUndress = 37, kPattern = 38,
             kMode = 20, kBox = 22, kCheck = 23, kMore = 24, kTick = 40, kPut = 50, kUndo = 51, kCopyHash = 52, kMatch = 53, kMatchBig = 54, kCode = 60, kCopy = 61, kSend = 65, kPart = 70, kSlot = 80, kVersion = 82,
             kAnyway = 84, kOnPage = 85, kGo = 87, kStop = 88, kCodeTick = 89, kTakeOff = 90, kCredits = 101, kKind = 110, kColour = 150, kCanGo = 151, kSaved = 152, kClear = 153, kFamily = 154, kShade = 156, kLess = 157, kPeople = 161,
-            kPalette = 170, kSlider = 400 };
+            kPalette = 170, kSlider = 400, kNpcPaste = 300, kNpcOther = 301, kNpcBack = 302, kNpcMore = 303, kNpcGroup = 304, kNpcPiece = 310 };
 constexpr const char* kTabs[] = {"Clothing", "Hair", "Tattoos", "Body", "Nails", "Other", "People", "Wearing", "Patterns", "Cars"}; // by Page
 static_assert(std::size(kTabs) == kAllPages);
 constexpr struct { const char *name, *says; } kLabels[] = {
@@ -28,6 +28,7 @@ constexpr struct { const char *name, *says; } kLabels[] = {
 constexpr const char* kParts[] = {"Face", "Hairstyle", "Hair color", "Brows", "Beard", "Make-up", "Skin tone", "Tattoo", "Clothing"}; // by HashPart
 constexpr const char* kGroups[kWearGroups] = {"Clothing", "Hair and face", "Tattoos", "Body", "Unknown"}; // by WearGroup
 constexpr int kWontStay = static_cast<int>(kWearGroups); // the last one in the row of Wearing: a filter over all groups
+constexpr const char* kNpcGroups[] = {"Face", "Hair", "Body", "Clothes"}; // by CodePart::group
 constexpr const char* kMatchBody = "Match body to head";
 constexpr const char* kNotSure = "Put it on anyway. I know it may not work.";
 constexpr Rect kMain{40, 282, 716, 498}, kSide{768, 282, 312, 498}, kShare{40, 792, 1040, 84};
@@ -481,11 +482,23 @@ void Menu::read_answers(double now)
             checked_code_ = asked.text;
             code_says_ = reply;
             code_tick_ = false;
+            npc_ = npc_page_ = 0;
+            npc_ticks_.clear();
+            for (const CodeNpc& npc : reply.npcs) {
+                npc_ticks_.emplace_back();
+                for (const CodePart& part : npc.parts)
+                    npc_ticks_.back().push_back(part.why.empty());
+            }
+            while (npc_ + 1 < static_cast<int>(reply.npcs.size()) && !reply.npcs[static_cast<std::size_t>(npc_)].problem.empty())
+                ++npc_; // the first one that can go on
+            if (!reply.npcs.empty())
+                ui_.focus = kGo, say("Tick what you want, then press Put on.", Mood::good);
+            else
             say("Press the arrow again to use it.", Mood::good);
         } else {
             if (ended && asked.op == Request::Op::import_code) {
                 checked_code_.clear();
-                if (good)
+                if (good && code_says_.npcs.size() < 2) // of several codes the next one may be wanted too
                     code_.set({});
             }
             if (ended && asked.op == Request::Op::swap && reply.text == "This look is already on.") {
@@ -515,8 +528,14 @@ void Menu::read_answers(double now)
     }
     int field = 0;
     if (std::string text; loader_.pasted(field, text)) {
+        const bool npc = std::exchange(npc_paste_, false) && field == kCode;
         if (text.empty())
-            say("There is no text to paste.", Mood::bad);
+            say(npc ? "Copy an NPC code first, then press this again." : "There is no text to paste.", Mood::bad);
+        if (!text.empty() && (npc || (field == kBox && text.find("npc.") != std::string::npos))) { // in the hash box it means the same
+            code_.set({});
+            code_.insert(text);
+            return check_code();
+        }
         if (!patterns_.pasted(field, text))
             (field == kCode ? code_ : field == kBox ? box_ : words_).insert(text);
         if (field == kSearch)
@@ -542,12 +561,21 @@ void Menu::tell(const Reply& all_of_it, Mood mood)
     if (reply.lines.empty() || ui_.p.wrap(all, 13, regular, say_room_, 3).size() < 3)
         return say(std::move(all), mood);
     info_ = reply;
+    info_bad_ = mood == Mood::bad;
     ui_.focus = kGo;
     say(reply.text, mood);
 }
 void Menu::import(bool ticked)
 {
-    send({.op = Request::Op::import_code, .who = who_, .text = code_.text, .ticked = ticked});
+    Request request{.op = Request::Op::import_code, .who = who_, .text = code_.text, .ticked = ticked};
+    if (static_cast<std::size_t>(npc_) < code_says_.npcs.size()) {
+        const auto& parts = code_says_.npcs[static_cast<std::size_t>(npc_)].parts;
+        request.npc.which = npc_;
+        for (std::size_t i = 0; i < parts.size(); ++i)
+            if (!npc_ticks_[static_cast<std::size_t>(npc_)][i])
+                request.npc.without.insert(request.npc.without.end(), parts[i].pieces.begin(), parts[i].pieces.end());
+    }
+    send(std::move(request));
 }
 void Menu::send_slider()
 {
@@ -575,7 +603,7 @@ void Menu::draw(const vise_draw_api_v1* d, double now, double dt, bool fresh)
         who_chosen_ = false;
         film_from_.reset();
         film_moved_ = film_waits_ = false;
-        code_.limit = 8000;
+        code_.limit = 16000;
         box_.limit = 1200;
         anyway_ = false;
         choice_ = {}; // everything ticked: what most people want, and no surprise from last time
@@ -897,10 +925,12 @@ void Menu::card_panel()
 {
     Painter& p = ui_.p;
     const Card what = card();
+    if (what == Card::code && !code_says_.npcs.empty())
+        return npc_card();
     const Reply& r = what == Card::question ? view_->reply : what == Card::code ? code_says_ : info_;
     const float x = kCard.x + 20, w = kCard.w - 40, buttons = kCard.bottom() - 62;
     float y = kCard.y + 34;
-    const char* title = what == Card::offer ? "After this load" : what == Card::question ? "One question first" : what == Card::code ? "What is in this code" : what == Card::credits ? "Credits" : mood_ == Mood::bad ? "This did not work" : "Good to know";
+    const char* title = what == Card::offer ? "After this load" : what == Card::question ? "One question first" : what == Card::code ? "What is in this code" : what == Card::credits ? "Credits" : info_bad_ ? "This did not work" : "Good to know";
     p.text(x, y, title, 24, bold, ink::white);
     y += 36;
     const std::string_view text = what == Card::credits ? std::string_view("Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)") : what == Card::offer ? std::string_view(look().offer) : std::string_view(r.text);
@@ -943,6 +973,109 @@ void Menu::card_panel()
             engine_.answer(go);
     } else if (go) {
         import(code_tick_);
+    } else if (stop) {
+        close_card();
+        say("Nothing was changed.", Mood::quiet);
+    }
+}
+
+// NPC codes: what goes on is ticked by group or piece by piece
+void Menu::npc_card()
+{
+    Painter& p = ui_.p;
+    constexpr int kRows = 8, kPieces = kRows * 2;
+    const int codes = static_cast<int>(code_says_.npcs.size());
+    const CodeNpc& npc = code_says_.npcs[static_cast<std::size_t>(npc_)];
+    std::vector<bool>& ticks = npc_ticks_[static_cast<std::size_t>(npc_)];
+    const float x = kCard.x + 20, w = kCard.w - 40, buttons = kCard.bottom() - 62;
+    float y = kCard.y + 34, room = w;
+    if (codes > 1) {
+        const std::string label = "Next code (" + std::to_string(npc_ + 1) + " of " + std::to_string(codes) + ")";
+        const float wide = ui_.small_width(label);
+        room -= wide + 12;
+        if (ui_.small_button(kNpcOther, {x + w - wide, y - 14, wide, 28}, label)) {
+            npc_ = (npc_ + 1) % codes;
+            npc_page_ = 0;
+            return; // drawn from the next frame on
+        }
+    }
+    p.text(x, y, p.fit(npc.name, 24, bold, room), 24, bold, ink::white);
+    y += 33;
+    int ticked = 0, places = 0, out = 0;
+    const CodePart* first_out = nullptr;
+    for (std::size_t i = 0; i < npc.parts.size(); ++i) {
+        ticked += ticks[i];
+        places += ticks[i] ? npc.parts[i].places : 0;
+        if (!npc.parts[i].why.empty() && ++out == 1)
+            first_out = &npc.parts[i];
+    }
+    const auto lines = [&](std::string_view text, Color c, int most) {
+        for (const std::string& line : p.wrap(text, 14.5f, regular, w, most)) {
+            p.text(x, y, line, 14.5f, regular, c);
+            y += 20;
+        }
+    };
+    if (!npc.problem.empty()) {
+        lines(npc.problem, ink::white, 5);
+    } else {
+        lines(places ? "What is ticked needs up to " + number(places) + (places == 1 ? " storage place, " : " storage places, ") + number(npc.free) + (npc.free == 1 ? " is" : " are") + " free." + (places > npc.free ? " Untick something to keep the rest." : "")
+                     : std::string("What is ticked needs no storage place."), places > npc.free ? ink::bad : ink::soft, 1);
+        if (first_out)
+            lines((out == 1 ? "1 can't go on. " : number(out) + " can't go on. ") + first_out->name + ": " + first_out->why, ink::quiet, 1);
+        for (const std::string& line : code_says_.lines)
+            if (codes == 1 && y < kCard.y + 110)
+                lines(line, ink::quiet, 1);
+        y += 12;
+        float at = x;
+        for (int g = 0; g < 4; ++g) {
+            int all = 0, on = 0;
+            for (std::size_t i = 0; i < npc.parts.size(); ++i)
+                if (npc.parts[i].group == g && npc.parts[i].why.empty())
+                    ++all, on += ticks[i];
+            const std::string label = std::string(kNpcGroups[g]) + (all ? "  " + std::to_string(on) + " of " + std::to_string(all) : "");
+            bool value = on > 0;
+            if (ui_.check(kNpcGroup + g, {at, y - 14, w / 4 - 8, 28}, label, value, all > 0))
+                for (std::size_t i = 0; i < npc.parts.size(); ++i)
+                    if (npc.parts[i].group == g && npc.parts[i].why.empty())
+                        ticks[i] = value;
+            at += w / 4;
+        }
+        y += 20;
+        p.fill({x, y, w, 1}, ink::edge, 0);
+        y += 18;
+        const int n = static_cast<int>(npc.parts.size()), pages = std::max(1, (n + kPieces - 1) / kPieces);
+        npc_page_ = std::clamp(npc_page_, 0, pages - 1);
+        for (int i = 0; i < kPieces && npc_page_ * kPieces + i < n; ++i) {
+            const std::size_t k = static_cast<std::size_t>(npc_page_ * kPieces + i);
+            const CodePart& part = npc.parts[k];
+            const float half = w / 2 - 12, left = x + (i < kRows ? 0 : w / 2 + 12), line = y + 26 * static_cast<float>(i % kRows);
+            const bool good = part.why.empty();
+            const char* says = !good ? "Can't go on" : part.saves == Saves::cannot ? "Can't be saved" : part.saves == Saves::again ? "Off after loading" : part.saves == Saves::untested ? "Untested" : part.saves == Saves::should ? "Should save" : "Saves";
+            const float label = p.width(says, 13, regular);
+            bool value = ticks[k];
+            if (ui_.check(kNpcPiece + i, {left, line - 13, half - label - 24, 26}, part.name, value, good))
+                ticks[k] = value;
+            p.text(left + half - label, line, says, 13, regular, ink::quiet);
+            dot(left + half - label - 11, line, good ? part.saves : Saves::no_way);
+        }
+        if (pages > 1) {
+            const std::string where = number(npc_page_ + 1) + " of " + number(pages);
+            const float next = ui_.small_width("More"), back = ui_.small_width("Back"), middle = p.width(where, 14, regular);
+            float to = x + w - next - middle - back - 12;
+            if (ui_.small_button(kNpcBack, {to, buttons + 7, back, 28}, "Back", npc_page_ > 0) || (npc_page_ > 0 && ui_.key(VK_PRIOR)))
+                --npc_page_;
+            to += back + 6;
+            p.text(to, buttons + 21, where, 14, regular, ink::quiet);
+            to += middle + 6;
+            if (ui_.small_button(kNpcMore, {to, buttons + 7, next, 28}, "More", npc_page_ + 1 < pages) || (npc_page_ + 1 < pages && ui_.key(VK_NEXT)))
+                ++npc_page_;
+            if (ui_.over(kCard) && ui_.mouse.wheel != 0)
+                npc_page_ = std::clamp(npc_page_ + (ui_.mouse.wheel > 0 ? -1 : 1), 0, pages - 1);
+        }
+    }
+    const bool go = ui_.big_button(kGo, {x, buttons, 190, 42}, "Put on", true, npc.problem.empty() && ticked > 0), stop = ui_.big_button(kStop, {x + 204, buttons, 150, 42}, "Stop", false);
+    if (go) {
+        import(false);
     } else if (stop) {
         close_card();
         say("Nothing was changed.", Mood::quiet);
@@ -1030,6 +1163,14 @@ void Menu::main_panel(double now)
                 ui_.focus = kBox; // ready to paste
                 box_.all = !box_.text.empty();
             }
+        }
+        if (people && !hash_mode_) {
+            const float wide = ui_.small_width("Paste NPC code");
+            if (ui_.small_button(kNpcPaste, {right_end - 195.f - wide, kMain.y + 57, wide, 28}, "Paste NPC code")) {
+                npc_paste_ = true;
+                loader_.paste_into(kCode);
+            }
+            right_end -= wide + 12;
         }
         right_end -= people ? 195.f : ui_.small_width("Pieces") + ui_.small_width("Sliders") + 18;
     }
@@ -2069,13 +2210,18 @@ void Menu::side_panel()
 }
 
 // ---- codes ----
+void Menu::check_code()
+{
+    close_card();
+    send({.op = Request::Op::check_code, .who = who_, .text = code_.text});
+}
 void Menu::share_panel()
 {
     Painter& p = ui_.p;
     p.fill(kShare, ink::panel, 14);
     p.edge(kShare, ink::edge, 14);
     bool changed = false, paste = false;
-    bool go = ui_.field(kCode, {kShare.x + 7, kShare.y + 5, 1026, 40}, code_, "Paste an Ace code or a SaveGarage code", 16, false, changed, paste);
+    bool go = ui_.field(kCode, {kShare.x + 7, kShare.y + 5, 1026, 40}, code_, "Paste an Ace, SaveGarage or NPC code", 16, false, changed, paste);
     if (paste)
         loader_.paste_into(kCode);
     if (changed)
@@ -2108,8 +2254,7 @@ void Menu::share_panel()
         else if (checked_code_ == code_.text)
             import(code_tick_);
         else {
-            close_card();
-            send({.op = Request::Op::check_code, .who = who_, .text = code_.text});
+            check_code();
         }
     }
 

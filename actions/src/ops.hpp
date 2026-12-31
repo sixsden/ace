@@ -5,6 +5,7 @@
 
 namespace ace::actions {
 
+constexpr const char* kLookCode = "NPC code"; // Op::what of all parts of one
 constexpr std::uint32_t kHisLashes = 0x5d08bce5; // the game puts them into every look of Jason's. swap/ doesn't know them
 
 struct Session::Op {
@@ -21,6 +22,8 @@ struct Session::Op {
     bool may_be_nothing = false;            // one of several: nothing to do is fine
     std::vector<std::uint32_t> leave;       // Undo: only a storage place had these, and the game has not loaded them. They stay away
     bool keep_all = false;                  // Undo: a piece that would give its place away could not be held. Nothing in a saved outfit gives way then
+    std::vector<std::uint32_t> later;       // of the same code: the parts after this one put these on, so they don't come off for good
+    bool code = false;                      // one part of a look out of a code. When it is on already, the next part goes on
     bool skin = false;                      // PutOn: the body pieces that match the head. Found anew each time the outfits are read
 };
 struct Session::Prepared {
@@ -63,6 +66,7 @@ struct Session::Match {
     std::optional<State> want;              // Incomplete: what it should look like
     std::vector<std::uint32_t> missing;
     std::size_t odd = 0;                    // so many of them can't have been lost by a load
+    std::vector<std::uint32_t> extra;       // Incomplete: own brows, lashes or body shape that the load has put into the look
     bool near = false;                      // nothing fits yet, but one does if the game changes the outfit and the hair back
     bool no_undo = false;                   // that save was made when Ace could not tell what was there before
     std::uint64_t look = 0;                 // Exact, Incomplete: print of the look it is

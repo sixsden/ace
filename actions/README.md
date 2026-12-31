@@ -165,6 +165,12 @@ A piece that is on without a storage place covers only until the next load, whoe
 again because the game took a place in the meantime, Ace looks at what would be left then (`cover_what_is_left()`): underwear goes on with it,
 older underwear that will be lost goes out for one that stays, or Ace refuses.
 
+A list is no proof. In a test a piece was in the outfit, nobody in the game kept it loaded, and it was off the character within a second.
+So both jobs ask `Session::is_covered()` while the look is only tried on: is every part that the outfit should cover covered on screen? If not,
+the old look comes back, nothing is written, and Ace tries once more without that piece and with underwear. Clothes that nobody brings,
+or that the game keeps no copy of, get underwear from the start (`may_go()`). For a piece that is picked alone and that nobody brings, there is no
+underwear beforehand: if the game drops it, it is missing for the two seconds of the try-on, and then the old look is back.
+
 A hat, glasses or headphones take place 0, 1 or 22. In some saves another piece is stored there that outfits need. Then Ace asks first
 and names it, and refuses if the look needs it (a head, for example), also when a code brings the hat or another saved outfit has it.
 
@@ -273,6 +279,11 @@ After a load of a save from before Ace did anything there is nothing to undo. Wh
 stored or needs no place, and it is still in another outfit or on the person, the job starts once more without a word. If it is on the person only, in no outfit any more, a note says
 that it will be gone after the next load. Undo puts the piece back into that copy. After anything else
 a note names it. A second time it is an error.
+
+**The game puts own brows and lashes back** beside those of a person or a code while a job works (seen in the real game, twice). A save with both sets loses the
+new ones on the next load. So the job starts once more, and the own ones go out with it (`without_came_back()`). If the game insists, the second try leaves them in.
+A load can also bring the own brows, lashes and body shape by itself. Ace then still knows the look (`Match::extra`), puts back what is missing, and takes these out again
+(`Keeper::goes_out()`). When nothing is missing it only knows the look and writes nothing.
 
 **"Don't save"** stays until a save without the damage was loaded, or Undo has mended it. A loading screen does not end it, and
 neither does a restart: it is in `danger.txt` and once more in `danger-2.txt`, and with both damaged Ace still says that there was a

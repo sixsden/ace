@@ -2,6 +2,8 @@
 #include "tables.hpp"
 #include <algorithm>
 #include <array>
+#include <deque>
+#include <mutex>
 #include <set>
 
 namespace ace::swap {
@@ -12,13 +14,71 @@ const Person& own_look(Who who) { return kPeople[at(who)]; }
 std::span<const Person> only_wearers() { return kWearers; }
 std::span<const Faceless> people_without_face_data() { return kFaceless; }
 
+namespace {
+// People who are in no list: a look out of a code. Added while Ace runs and never taken away, so a pointer to one stays good
+struct Guest { std::string id, name; Person person{}; KitList group[3], worn; };
+constexpr uint32_t kGuestList = 0x80000000; // in ListRef::first: guest * 4 + list
+std::mutex guests_lock;
+std::deque<Guest> guests;
+KitList guest_list(const ListRef& l)
+{
+    const std::lock_guard lock(guests_lock);
+    const uint32_t n = (l.first & ~kGuestList) / 4, which = l.first & 3;
+    return n < guests.size() ? which < 3 ? guests[n].group[which] : guests[n].worn : KitList{};
+}
+// SaveGarage's WORN_ROLES: these pieces of somebody else also go into the outfit worn, in this order
+int worn_order(Who w, uint32_t kit)
+{
+    static constexpr Role hers[] = {Role::Head, Role::Eyes, Role::Hands, Role::Feet, Role::Lashes, Role::Hair, Role::EyeCaps, Role::Teeth, Role::Overlay, Role::Decal, Role::Tattoo};
+    static constexpr Role his[] = {Role::Hair, Role::Brows, Role::Feet, Role::Hands, Role::Head, Role::Eyes, Role::BodyDecal, Role::Lashes, Role::EyeCaps, Role::Teeth, Role::Overlay, Role::Decal, Role::Tattoo};
+    const std::span<const Role> all = w == Who::Lucia ? std::span<const Role>(hers) : std::span<const Role>(his);
+    const auto at = std::find(all.begin(), all.end(), role_of(w, kit));
+    return at == all.end() || is_own(w, kit) || !flag(kit, kWorn) ? -1 : static_cast<int>(at - all.begin());
+}
+} // namespace
+
+KitList worn_with(Who who, const KitList& look)
+{
+    KitList l;
+    for (Kit k : look) if (worn_order(who, k.id) >= 0 && !has(l, k.id)) l.push_back(k);
+    std::stable_sort(l.begin(), l.end(), [&](Kit a, Kit b) { return worn_order(who, a.id) < worn_order(who, b.id); });
+    return l;
+}
+const Person& add_guest(Who who, std::string_view name, const KitList& pieces)
+{
+    Guest g;
+    std::set<uint32_t> once;
+    for (Kit k : pieces) if (const Group of = group_of(who, k.id); of >= Group::Face && of <= Group::Body && once.insert(k.id).second) g.group[static_cast<int>(of) - 1].push_back(k);
+    KitList all;
+    for (auto& l : g.group) all.insert(all.end(), l.begin(), l.end());
+    g.worn = worn_with(who, all);
+    const std::lock_guard lock(guests_lock);
+    for (Guest& x : guests) if (x.person.who == who && x.name == name && std::equal(std::begin(x.group), std::end(x.group), std::begin(g.group))) return x.person;
+    const uint32_t n = static_cast<uint32_t>(guests.size());
+    g.id = "code-" + std::to_string(n + 1); // no id of the list begins like that
+    g.name = name;
+    guests.push_back(std::move(g));
+    Guest& x = guests.back(); // from here on it stays where it is
+    Person& p = x.person;
+    p.id = x.id.c_str(); p.name = x.name.c_str(); p.model = "";
+    p.who = who; p.kind = PersonKind::Library; // no model: the game is never asked for them, only for people of the list who have the same pieces
+    const auto ref = [&](uint32_t which, const KitList& l) { return ListRef{kGuestList | (n * 4 + which), static_cast<uint32_t>(l.size())}; };
+    p.face = ref(0, x.group[0]); p.hair = ref(1, x.group[1]); p.body = ref(2, x.group[2]); p.worn = ref(3, x.worn);
+    return p;
+}
+bool is_guest(const Person& p) { return (p.worn.first & kGuestList) != 0; }
+
 const Person* find_person(Who who, std::string_view id)
 {
     for (auto& p : people()) if (p.who == who && id == p.id) return &p;
+    if (!id.starts_with("code-")) return nullptr;
+    const std::lock_guard lock(guests_lock);
+    for (const Guest& x : guests) if (x.person.who == who && x.id == id) return &x.person;
     return nullptr;
 }
 KitList kits(const ListRef& l)
 {
+    if (l.first & kGuestList) return guest_list(l);
     KitList r; r.reserve(l.count);
     for (uint32_t i = 0; i < l.count; ++i) r.push_back(unpack(kPool[l.first + i]));
     return r;

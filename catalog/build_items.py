@@ -89,6 +89,7 @@ REASONS = {
     'gone_without_place': (UNTESTED, 'Without a storage place it was gone after a reload. With one it was not tested yet.'),
     'was_lost': (UNTESTED, 'It was lost once in a reload, even with a storage place.'),
     'off_after_load': (UNTESTED, 'Tested once in the game: it was stored, but off after a restart. Then put it on again by hand.'),
+    'own_outfit': (UNTESTED, "It is in one of this character's own outfits. It may need a storage place all the same. Not tested yet."),      # see OUTFIT_ONLY
     'mark_not_loaded': (UNTESTED, "The game may not keep it in a storage place, and it may be gone after a restart. Not tested yet."),      # marked a752f342: "always there", and the game stores no copy of such a piece. But these were not there by themselves: 994 came only with a person in the scan
     'loaded_once': (UNTESTED, 'The game had it ready when we looked. It may not need a storage place. Not tested yet.'),
     'list_not_loaded': (UNTESTED, "It is in the game's own item list, but the game did not accept it when we looked."),
@@ -183,6 +184,8 @@ def tagged(e):
 MESH = re.compile(r'"\$0x41acf8eb":\{"\$data":"0x([0-9a-f]{16})"')
 STATE = re.compile(r'"\$0x3eaddcd7":\{"\$data":"0x([0-9a-f]{8})"')
 own = {w: set(CD.OWN[w]) for w in ('jason', 'lucia')}
+OWN_LOOK = own['jason'] | own['lucia']      # the character's own look. The outfits of the game add clothes to it below
+UNDERWEAR = {'f5434f36', '39d4343a', '6afb626b'}      # Ace puts these on when nothing else covers. They showed every time
 for o in OD.OUTFITS:
     if o['src'] in ('game', 'both'):
         own[o['who']].update(k for k, _ in o['kits'])
@@ -526,6 +529,11 @@ def judge(i):
         return alone('item_list' if i['kind'] in seen_kinds and h not in TOE_POLISH else 'list_kind_unseen')      # only polish of fingers was seen
     if h in LOADED and (h in own['jason'] or h in own['lucia']):
         i['who'], i['fit'], i['own'] = (h in own['jason']) + 2 * (h in own['lucia']), 2, True       # true for its owner only
+        # Being in one of the game's outfits does not keep a piece loaded: 3efa68a5 was there in the scan, because somebody nearby wore it, and
+        # a real test had it off the character within a second. So clothes that others wear too count as own only once they stayed.
+        # That piece has the mark as well: the game takes no copy of it, so a storage place is no help either
+        if not stayed and h not in OWN_LOOK | UNDERWEAR and i['carriers'] and not any('player_' in model_name.get(m, '') for m in i['carriers']):
+            return ('mark_not_loaded' if i['tag'] else 'own_outfit'), MAYBE
         reason, place = alone('own_piece')
         return ('own_piece_stayed' if stayed else reason), place
     if i['tag']:

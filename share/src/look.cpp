@@ -71,6 +71,13 @@ Found look(const hash::Table& t, std::string_view text)
 {
     Found f;
     if (std::all_of(text.begin(), text.end(), [](char c) { return static_cast<unsigned char>(c) <= ' '; })) { f.sentence = "There is nothing to read yet. Copy a code first."; return f; }
+    if (f.npcs = read_npcs(text); !f.npcs.empty()) { // before the hashes: a line of them has many
+        std::erase_if(f.npcs, [](const NpcCode& n) { return n.pieces.empty(); });
+        f.is = f.npcs.empty() ? Is::Broken : Is::Npc;
+        f.sentence = f.npcs.empty() ? "There are no pieces in this NPC code. Copy the whole line and paste it again."
+                   : f.npcs.size() == 1 ? "NPC code, " + count(static_cast<int>(f.npcs[0].pieces.size()), "piece", "pieces") + '.' : std::to_string(f.npcs.size()) + " NPC codes.";
+        return f;
+    }
     const auto found = marks(text.substr(0, std::min<std::size_t>(text.size(), 200'000)));
     Is first = Is::Nothing;
     codes::Error why = codes::Error::none;
@@ -113,7 +120,7 @@ Found look(const hash::Table& t, std::string_view text)
         f.sentence = "This is a hash, not a code. Use it in the Custom hash section.";
         return f;
     }
-    f.sentence = "There is no code in this. Ace reads codes that start with SG2- or SGBODY1-.";
+    f.sentence = "There is no code in this. Ace reads codes that start with SG2-, SGBODY1- or npc.";
     return f;
 }
 } // namespace

@@ -57,7 +57,12 @@ struct Person {
 };
 std::span<const Person> people();                      // everybody who can be picked, both characters
 std::span<const Person> only_wearers();                // grown people on no page, without any list: the game is asked for what they wear, never for a head. Nobody becomes one
-const Person* find_person(Who who, std::string_view id);
+const Person* find_person(Who who, std::string_view id); // guests too
+// Somebody who is in no list: a look out of a code. Only pieces with a Group go in, the others are no part of a look. The caller has checked
+// every one of them. The same pieces under the same name again: the same guest. Stays until the program ends. Any thread
+const Person& add_guest(Who who, std::string_view name, const KitList& pieces);
+bool is_guest(const Person& p);
+KitList worn_with(Who who, const KitList& look);       // which pieces of a look also go into the outfit worn, by SaveGarage's rule for its own lists
 const Person& own_look(Who who);                       // the look the game gives
 KitList kits(const ListRef& list);
 KitList part_kits(const Person& p, Group g);

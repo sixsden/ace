@@ -44,13 +44,26 @@ enum class Is : std::uint8_t {
     Hash,           // a hash or a line with hashes: hand the text to the Hash section
     Other,          // a Save Garage code Ace has no use for (a Studio preset)
     Broken,         // it looks like a code, but a part is missing or wrong
+    Npc,            // `npcs` is filled: lines another tool keeps for its saved NPCs
 };
+// One line of Kerosene's saved NPCs: npc.22=MODEL|look:4,=PIECE:KIND,=PIECE:KIND... or npc.90=model_name|...,?PIECE,=PIECE:KIND...
+// It names the pieces and not their versions, so each goes on in its normal one. The kind is the game's own and not needed. What "?" means
+// is not known. In all codes seen, those pieces are in the "=" list too, so they are not read
+struct NpcCode {
+    std::string number;                     // "22". Empty: the line began without it
+    std::string model;                      // "csc_mlm_dlvr2_f_00" or "0x08DF843E0D78A193". Only a hint: nothing is asked of the game by it
+    std::vector<std::uint32_t> pieces;      // each once, in the order of the line
+    int unreadable = 0;                     // pieces that are cut off or damaged. Left out, never guessed
+};
+inline constexpr std::size_t kMaxNpcCodes = 32, kMaxNpcPieces = 200;
+std::vector<NpcCode> read_npcs(std::string_view pasted) noexcept; // empty: there is none in it. A code without any piece is in the list
 struct Found {
     Is is = Is::Nothing;
     std::string sentence;                   // one, for the player. Empty only when there is no memory
     codes::Outfit outfit;
     codes::BodyShape body;
     codes::CarSummary car;
+    std::vector<NpcCode> npcs;
     codes::Error error = codes::Error::none; // Broken: why, for the log
     bool usable() const noexcept { return is == Is::Outfit || is == Is::Body; }
 };

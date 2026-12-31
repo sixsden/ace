@@ -55,7 +55,9 @@ void Session::Loader::start(Who who, const KitList& kits, const State& current, 
     sources_.clear(); loose_.clear();
     check();
     for (const Kit k : missing) sources_.push_back({k, 0});
-    const auto lost = [&](std::uint32_t k) { return (holds(losing, k) || std::find(current.places.begin(), current.places.end(), k) == current.places.end()) && hash::place_need(game.index, game.table, who, k) != hash::Need::No; };
+    // "always there" says the game's own mark, and one such piece of clothing was not: somebody is asked for it all the same
+    const auto unsure = [&](std::uint32_t k) { const std::int64_t row = game.index && game.index->ready() && !game.table.is_own(who, k) ? game.index->find(k) : -1; if (row < 0) return false; const items::Item i = game.index->at(static_cast<std::uint32_t>(row)); return i.reason == "always_loaded" && i.tab == items::Tab::clothing; };
+    const auto lost = [&](std::uint32_t k) { return (holds(losing, k) || std::find(current.places.begin(), current.places.end(), k) == current.places.end()) && (hash::place_need(game.index, game.table, who, k) != hash::Need::No || unsure(k)); };
     for (const Kit k : kits) if (!holds(missing, k.id) && !holds(loose_, k.id) && !held(k.id) && lost(k.id)) { loose_.push_back(k.id); sources_.push_back({k, 0}); }
     first_loose_ = loose_;
 }

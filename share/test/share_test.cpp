@@ -1,5 +1,6 @@
 // The rules one by one, on made-up characters.
 //   share_test.exe ace-hash.bin ace-items.bin
+#include "npc_codes.hpp"
 #include "common.hpp"
 #include "../src/internal.hpp"
 #include <chrono>
@@ -30,10 +31,43 @@ KitList clothes(const Data& d, Who who, std::size_t n, hash::Need need)
 }
 } // namespace
 
+// The lines of Kerosene's saved NPCs, whole, several, cut and damaged
+static void npc_codes(const Data& d)
+{
+    const std::string a = kNpcHostess, b = kNpcTourist;
+    const auto one = read_npcs(a), two = read_npcs(b);
+    CHECK(one.size() == 1 && one[0].number == "22" && one[0].model == "0x08DF843E0D78A193" && one[0].pieces.size() == 34 && !one[0].unreadable);
+    CHECK(two.size() == 1 && two[0].number == "90" && two[0].model == "csc_mlm_dlvr2_f_00" && two[0].pieces.size() == 26 && !two[0].unreadable);
+    CHECK(one[0].pieces.front() == 0x1b5cb616 && one[0].pieces.back() == 0xd43cf37d && two[0].pieces.front() == 0x098bb855 && two[0].pieces.back() == 0x12040710);
+    const auto f = look_at(d.table, a);
+    CHECK(f.is == Is::Npc && f.npcs.size() == 1 && f.sentence == "NPC code, 34 pieces." && !f.usable());
+    for (const char* between : {"\n", "\r\n", " ", "", "  \n\n", " and this one: ", "\n**"}) { // the box makes one line of several
+        const auto both = read_npcs("look:\n" + a + between + b + "\n");
+        CHECK(both.size() == 2 && both[0].pieces == one[0].pieces && both[1].pieces == two[0].pieces && both[1].model == two[0].model);
+    }
+    std::string low = a;
+    for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    CHECK(read_npcs(low)[0].pieces == one[0].pieces);
+    CHECK(read_npcs("`" + a + "`")[0].pieces == one[0].pieces && read_npcs("`" + a + "` try it")[0].pieces.size() == 34);
+    CHECK(read_npcs(a.substr(7))[0].pieces == one[0].pieces);               // without "npc.22="
+    CHECK(read_npcs(a.substr(0, a.size() - 3))[0].pieces.size() == 33 && read_npcs(a.substr(0, a.size() - 3))[0].unreadable == 1); // cut: not guessed
+    CHECK(read_npcs("npc.1=x|look:1,=1234567:1,=123456789:12345678,=XYZ,=,=:,=00000000:12345678,=12345678:12345678,=12345678:12345678")[0].pieces == std::vector<std::uint32_t>{0x12345678});
+    for (const char* no : {"", "npc.", "npc.=", "npc.5", "npc.x=1", "hello, =world:one", "SG2-L-abc", "0x809A989F 1b5cb616"}) CHECK(read_npcs(no).empty());
+    CHECK(look_at(d.table, "npc.5=csc_x|look:1").is == Is::Broken && look_at(d.table, "npc.5=").is != Is::Npc);
+    std::string many, long_one = "npc.1=a_b|look:1";
+    for (int i = 0; i < 100; ++i) many += "npc." + std::to_string(i) + "=abc|look:1,=12345678:12345678\n";
+    for (int i = 0; i < 5000; ++i) { char t[32]; std::snprintf(t, sizeof t, ",=%08X:12345678", 0x1000 + i); long_one += t; }
+    CHECK(read_npcs(many).size() == kMaxNpcCodes && read_npcs(long_one)[0].pieces.size() == kMaxNpcPieces);
+    for (std::size_t n = 0; n <= a.size(); ++n) (void)read_npcs(std::string_view(a).substr(0, n)); // no end is read past
+    // hashes and other codes are what they were
+    CHECK(look_at(d.table, "0x1b5cb616").is == Is::Hash && look_at(d.table, "SGBODY1-452ea98b.e136982c").is == Is::Body);
+}
+
 int main(int argc, char** argv)
 {
     Data d;
     if (!d.open(argc, argv)) return 2;
+    npc_codes(d);
     for (const Who who : {Who::Lucia, Who::Jason}) {
         const Who other = who == Who::Lucia ? Who::Jason : Who::Lucia;
         const KitList a = clothes(d, who, 6, hash::Need::No), b = clothes(d, who, 8, hash::Need::Unknown);

@@ -141,7 +141,7 @@ std::string Session::stays(Who who, std::uint32_t kit, bool mine) const
 // ---- nobody is bare ---------------------------------------------------------------------------------------------------------
 int Session::covers(std::uint32_t kit, bool guess) const
 {
-    if (among(kBare, kit) || table_.is_child(kit)) return 0;
+    if (among(kBare, kit) || table_.is_child(kit) || (!guess && holds(not_shown_, kit))) return 0;
     const items::Item i = item(kit);
     if ((i.probably && !guess) || among(kGiven, kit)) return 0; // a guess, or a piece that is always there
     if (i.name.find("Story Piece") != std::string_view::npos || i.name.find("Nudist") != std::string_view::npos) return 0;
@@ -176,6 +176,40 @@ int Session::bare(const State& before, const State& after, const std::vector<Min
     if (const int parts = need & ~is & was) return parts;
     const swap::Record *a = after.find(swap::kWornRecord), *b = before.find(swap::kWornRecord);
     return a && b && a->kits.empty() && (!b->kits.empty() || (after.active == swap::kWornRecord && before.active != swap::kWornRecord)) ? kLower : 0; // the game never keeps an empty outfit
+}
+// The game stores no copy of a piece with its mark "always there", and one of them was not there by itself (3efa68a5). Where the underwear
+// would sit on the same layer there is no room for both: those pieces stayed in every save we could compare
+int Session::may_go(Who who, std::uint32_t kit) const
+{
+    const int parts = covers(kit);
+    if (!parts || table_.is_own(who, kit)) return 0;
+    if (const items::Item i = item(kit); !holds(doubtful_, kit) && i.reason != "mark_not_loaded" && i.reason != "always_loaded") return 0;
+    const std::uint32_t layer = table_.layer(kit).id;
+    for (const Kit c : cover_of(who, parts)) if (layer && table_.layer(c.id).id == layer) return 0;
+    return parts;
+}
+// The lists are no proof. Seen in the game: a piece was in the outfit, nobody held it, and it was off the person within a second
+bool Session::is_covered(const State& want, const KitList* exact, const KitList& shown)
+{
+    KitList asked = exact ? *exact : screen_lists(want);
+    // Undo gives back what was on the person, no more: a piece that was only in the lists then must not close the way back
+    if (!ops_.empty() && ops_.front().kind == Op::Kind::Undo) if (const Step* s = history_->step(here_[static_cast<int>(want.who)].step)) std::erase_if(asked, [&](Kit k) { return !holds(s->before.body, k.id); });
+    int should = 0, is = 0;
+    for (const Kit k : asked) should |= covers(k.id);
+    for (const Kit k : shown) is |= covers(k.id);
+    const int gap = (want.who == Who::Lucia ? kLower | kChest : kLower) & should & ~is;
+    std::vector<std::uint32_t> off; // new, and not on, though the underwear covers
+    const KitList had = log_before_ ? screen_lists(*log_before_) : KitList{};
+    if (!exact) for (const Kit k : asked) if (may_go(want.who, k.id) && !holds(had, k.id) && !holds(not_shown_, k.id) && !holds(shown, k.id)) off.push_back(k.id);
+    if (!gap && off.empty()) return true;
+    for (const std::uint32_t k : off) add(not_shown_, k);
+    if (!gap) { say("not on the person: " + names(want.who, off)); return false; }
+    std::string all;
+    for (const Kit k : asked) if ((covers(k.id) & gap) && !holds(shown, k.id)) all += " " + hash::hex(k.id).substr(2);
+    say("should cover, and is not on the person:" + all);
+    // Ace's own underwear is the last thing there is: when not even that shows, no other plan helps, and nothing is written
+    for (const Kit k : asked) if ((covers(k.id) & gap) && !holds(shown, k.id) && k.id != kBriefs && k.id != kBra && k.id != kBoxers) add(not_shown_, k.id);
+    return false;
 }
 KitList Session::cover_of(Who who, int parts) const
 {

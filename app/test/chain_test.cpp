@@ -13,6 +13,8 @@
 #include "pretend.hpp"
 #undef private
 #include "ace/actions/session.hpp"
+#include "ace/share/share.hpp"
+#include "../../share/test/npc_codes.hpp"
 #include "body.hpp"
 #include "stage.hpp" // the pretend game for the camera, from preview/
 
@@ -392,7 +394,7 @@ void whole_way(Who w)
     expect(!t.shows("Copy car code"), me + "no button for cars");
     const State dressed = t.now();
     const auto paste = [&](const std::string& code) {
-        if (mouse) t.s->click_text("Paste an Ace code or a SaveGarage code"); else t.s->click(300, 819);
+        if (mouse) t.s->click_text("Paste an Ace, SaveGarage or NPC code"); else t.s->click(300, 819);
         t.s->key('A', VISE_KEY_MOD_CTRL);
         t.s->set_clipboard(code.c_str());
         t.s->key('V', VISE_KEY_MOD_CTRL);
@@ -413,7 +415,7 @@ void whole_way(Who w)
     if (!mouse) picture(t, "code");
     if (mouse) t.s->click_text("Stop"); else t.s->key(VK_ESCAPE), t.s->key(VK_ESCAPE);
     expect(!t.shows("What is in this code") && alike(t.now(), t.first), me + "Stop: nothing happens");
-    if (!t.shows("Paste an Ace code or a SaveGarage code")) t.s->click(300, 819), t.s->key('A', VISE_KEY_MOD_CTRL), t.s->key(VK_DELETE);
+    if (!t.shows("Paste an Ace, SaveGarage or NPC code")) t.s->click(300, 819), t.s->key('A', VISE_KEY_MOD_CTRL), t.s->key(VK_DELETE);
     paste(outfit);
     t.until("What is in this code", 20);
     if (mouse) t.s->click_text("Go on"); else t.s->key(VK_RETURN);
@@ -1144,6 +1146,87 @@ void warnings()
 }
 
 // ---- the game loads a save and leaves off clothes that it still has stored ------------------------------------------------------------
+// The two NPC codes the player pasted, from the clipboard to the pretend character, the save and back
+void npc_codes()
+{
+    const auto a = ace::share::read_npcs(kNpcHostess)[0].pieces, b = ace::share::read_npcs(kNpcTourist)[0].pieces;
+    const std::string both = std::string(kNpcHostess) + "\r\n" + kNpcTourist;
+    Game t("npc-codes", Who::Lucia, [&](World& g) { for (auto* l : {&a, &b}) for (uint32_t k : *l) if (!g.known(k)) g.pinned.insert(k); });
+    soft.size(1920, 1080);
+    t.open();
+    t.until("Every change shows on your character right away.", 60);
+    const std::string me = "npc codes: ";
+    const auto on = [&](uint32_t k) { return t.on(k); };
+    const auto put_on = [&](const std::string& what) {
+        t.s->click_text("Put on");
+        for (int i = 0; i < 6; ++i) { t.until("Save the game to keep it.", 60); if (!t.shows("One question first")) break; Sleep(400); t.s->frame(); t.s->click_text("Go on"); t.run(1); }
+        expect(t.until("On. Save the game to keep it."), me + what + " goes on");
+        if (t.shows("Good to know")) t.s->key(VK_RETURN);
+    };
+    t.s->click_text("People");
+    t.s->set_clipboard(both.c_str());
+    t.s->click_text("Paste NPC code");
+    expect(t.until("Next code (1 of 2)", 20) && t.shows("JOH Hostess (look 4)") && t.shows("Nothing has changed yet.") && alike(t.now(), t.first), me + "both are read, and nothing changes");
+    picture(t, "npc-code");
+    t.s->click_text("More"); t.s->frames(3);
+    picture(t, "npc-code-2");
+    t.s->click_text("Back"); t.s->frames(3);
+    put_on("the first one");
+    expect(std::all_of(a.begin(), a.end(), on), me + "with every piece of it");
+    t.save();
+    expect(t.until("Saved.", 20) && std::all_of(a.begin(), a.end(), [&](uint32_t k) { return saved_with(t.g.last_save, Who::Lucia, k); }), me + "and in the save");
+    { const std::string all = t.screen(); const auto at = all.find("Undo: "); expect(at != std::string::npos, me + "Undo says what it takes back"); t.s->click_text("Undo: NPC code"); }
+    expect(t.until("Undone.") && alike(t.now(), t.first), me + "one Undo takes it all off");
+    // the second one, without its clothes and the piercing
+    t.s->click_text("People");
+    t.s->click_text("Paste NPC code");
+    expect(t.until("Next code (1 of 2)", 20), me + "again");
+    t.s->click_text("Next code (1 of 2)"); t.s->frames(3);
+    expect(t.shows("Tourist Hipster Swim (F)"), me + "the second one");
+    picture(t, "npc-code-other");
+    t.s->click_text("Multi piercing");
+    { const std::string all = t.screen(); const auto at = all.find("Clothes  "); t.s->click_text(all.substr(at, all.find('\n', at) - at).c_str()); }
+    t.s->frames(3);
+    expect(t.shows("Clothes  0 of"), me + "clothes are off");
+    put_on("the second one");
+    const std::vector<uint32_t> out{0xda8ec39a, 0x5ccb4186, 0xbba7bea1, 0x6ea53df4, 0xf08fd066, 0x232c9932, 0xdcb7da30};
+    for (uint32_t k : b) expect(on(k) == (std::find(out.begin(), out.end(), k) == out.end()), me + hex(k) + (on(k) ? " is on" : " is off"));
+    expect(on(0x12040710) && t.on(clothes[0].shoes.at(3)), me + "her own clothes stay");
+    { const std::string all = t.screen(); const auto at = all.find("Undo: "); expect(at != std::string::npos, me + "Undo says what it takes back"); t.s->click_text("Undo: NPC code"); }
+    expect(t.until("Undone.") && alike(t.now(), t.first), me + "Undo");
+    t.done("npc codes");
+    expect(t.log().find("1B5CB616:864B03AE") == std::string::npos && t.log().find("Users") == std::string::npos, me + "the code is not in the log");
+}
+// Seen in the real game: an autosave between the two steps of a code. Its note came after the card with the advice, and the headline turned into "This did not work"
+void npc_headline()
+{
+    const auto b = ace::share::read_npcs(kNpcTourist)[0].pieces;
+    Game t("npc-headline", Who::Lucia, [&](World& g) { for (uint32_t k : b) if (!g.known(k)) g.pinned.insert(k); });
+    soft.size(1920, 1080);
+    t.open();
+    t.until("Every change shows on your character right away.", 60);
+    const std::string me = "npc headline: ";
+    t.s->set_clipboard(kNpcTourist);
+    t.s->click_text("People");
+    t.s->click_text("Paste NPC code");
+    expect(t.until("Tick what you want, then press Put on.", 20), me + "read");
+    t.s->click_text("Put on");
+    bool card = false, note = false, wrong = false;
+    double next = 1, stop = -1;
+    for (double at = 0; at < 200 && (stop < 0 || at < stop); at += .165) {
+        t.run(.165);
+        if (t.shows("One question first")) { Sleep(400); t.s->frame(); t.s->click_text("Go on"); }
+        if (stop < 0 && at > next) { t.g.start_save(); next = at + 1; } // one of them falls between the steps
+        card = card || t.shows("Good to know");
+        note = note || t.shows("The game saved in the middle of this change.");
+        wrong = wrong || t.shows("This did not work");
+        if (stop < 0 && card) stop = at + 5;
+    }
+    expect(card && note, me + "the advice" + (card ? "" : " is not there") + ", and the note about the save" + (note ? "" : " is not there"));
+    expect(!wrong && t.shows("Good to know"), me + "the headline stays what it was");
+    t.s->key(VK_RETURN);
+    t.done("npc headline");
+}
 void offer(bool mouse)
 {
     const std::string me = mouse ? "offer, by mouse: " : "offer, by keyboard: ";
@@ -2331,6 +2414,8 @@ int wmain(int argc, wchar_t** argv)
     part(L"wearing-jason", [] { wearing(Who::Jason); });
     part(L"broken", [] { over_a_broken_one(false); over_a_broken_one(true); });
     part(L"warnings", warnings);
+    part(L"npc-codes", npc_codes);
+    part(L"npc-headline", npc_headline);
     part(L"offer", [] { offer(false); offer(true); lost_face(); });
     part(L"ready", ready_or_not);
     part(L"pages", new_pages);

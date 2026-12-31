@@ -127,6 +127,10 @@ HashAnswer check_hash(const Lists& lists, const HashQuestion& q)
         a.says = "Paste a hash first.";
         return a;
     }
+    if (typed.size() > 4 && (typed[0] | 32) == 'n' && (typed[1] | 32) == 'p' && (typed[2] | 32) == 'c' && typed[3] == '.') {
+        a.says = "This is an NPC code, not a hash. Press People, then Paste NPC code.";
+        return a;
+    }
     // "SG2-..." reads as a name the game could hash, but nobody means that
     const auto is_digit = [&](std::size_t i) { return i < typed.size() && typed[i] >= '0' && typed[i] <= '9'; };
     if (typed.size() > 3 && (typed[0] | 32) == 's' && (typed[1] | 32) == 'g') {

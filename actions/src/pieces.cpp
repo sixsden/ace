@@ -65,6 +65,7 @@ bool Pieces::offered(const swap::Person& p) const { return std::find(never_.begi
 const swap::Person* Pieces::of_model(std::uint64_t model) const { const auto i = by_model_.find(model); return i == by_model_.end() ? nullptr : i->second; }
 const swap::Person* Pieces::to_ask(std::uint64_t model, const items::Item& piece) const { return piece.kind_name == "Heads" && std::binary_search(no_page_.begin(), no_page_.end(), model) ? nullptr : of_model(model); }
 bool Pieces::off_limits(std::uint32_t kit) const { return std::binary_search(off_limits_.begin(), off_limits_.end(), kit); }
+bool Pieces::bare_body(Who who, std::uint32_t kit) const { return table_.is_bare(who, kit) || (!table_.is_own(who, kit) && among(kNeverLayers, table_.layer(kit).id)); }
 bool Pieces::can_load(std::uint32_t kit) const
 {
     if (table_.is_child(kit)) return false;

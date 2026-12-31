@@ -118,7 +118,7 @@ The first rule that fits decides. "Untested" is the answer whenever nothing bett
 | Saves | `own_piece_stayed` | 124 | This character's own piece. It stayed through a reload without a storage place |
 | Saves | `own_piece_tested` | 1 | This character's own piece. Tested in the game: still worn after saving and restarting |
 | Should save | `item_list` | 3,894 | Pieces of this kind stay in the save. This one was not tested yet |
-| Should save | `own_piece` | 944 | This character's own pieces stay in the save. This one was not tested yet |
+| Should save | `own_piece` | 751 | This character's own pieces stay in the save. This one was not tested yet |
 | Should save | `always_loaded` | 1,772 | Pieces the game always keeps ready stay in the save. This one was not tested yet |
 | Saves, uses 1 of 23 places | `game_test_place` | 20 | Tested in the game: with a storage place it was still there after saving and restarting |
 | Saves, uses 1 of 23 places | `stayed_in_place` | 64 | It stayed in a real save while it had a storage place |
@@ -127,7 +127,8 @@ The first rule that fits decides. "Untested" is the answer whenever nothing bett
 | Untested | `gone_without_place` | 18 | Without a storage place it was gone after a reload. With one it was not tested yet |
 | Untested | `was_lost` | 5 | It was lost once in a reload, even with a storage place |
 | Untested | `off_after_load` | 1 | Tested once in the game: it was stored, but off after a restart. Then put it on again by hand |
-| Untested | `mark_not_loaded` | 1,214 | The game may not keep it in a storage place, and it may be gone after a restart. Not tested yet |
+| Untested | `own_outfit` | 184 | It is in one of this character's own outfits. It may need a storage place all the same. Not tested yet |
+| Untested | `mark_not_loaded` | 1,223 | The game may not keep it in a storage place, and it may be gone after a restart. Not tested yet |
 | Untested | `loaded_once` | 9,751 | The game had it ready when we looked. It may not need a storage place. Not tested yet |
 | Untested | `list_not_loaded` | 72 | It is in the game's own item list, but the game did not accept it when we looked |
 | Untested | `list_kind_unseen` | 103 | It is in the game's own item list, but no piece of this kind was seen in a save yet |
@@ -147,25 +148,27 @@ Most `seen_in_save` pieces are there because a PS5 kept them in the wardrobe. Th
 A save pair proves something only for a record that got nothing new in between, and only for pieces whose place did not change.
 `body_hair` is a decision, not evidence: Ace puts body hair on as a piece of the outfit, and nobody has watched one of these stay that way. Six of the 62 were seen staying
 in another way, and still say "Untested".
+`own_outfit` came from a test too. `3efa68a5` is in one of Lucia's outfits and was loaded in the scan, so it counted as her own. In the game it was off her within a second,
+because Ace had asked nobody to keep it loaded. It has the mark `a752f342` too, so it is under `mark_not_loaded` now, as are the others like it. So a piece that others wear as well counts as own only when it is part of the character's own look, or has stayed through a load.
 A new game test goes into `GAME_TEST` in `build_items.py`.
 `off_after_load` is one tattoo, `00635cf8`: saved in place 2, complete, and off after a restart without Ace, while the 17 other stored pieces of that look were on.
-It is the only one of them with the mark `a752f342` and the only tattoo with a template. That may be the reason, but one piece is no rule, so the other 1,214 with the mark
+It is the only one of them with the mark `a752f342` and the only tattoo with a template. That may be the reason, but one piece is no rule, so the others with the mark
 keep their own text. The next test of one of them would tell.
 
 ## Counts
 | Tab | Items | Saves | Should save | Uses a place | Untested | Can't |
 |---|---:|---:|---:|---:|---:|---:|
-| Clothing | 34,707 | 2,029 | 3,138 | 29 | 29,511 | 0 |
+| Clothing | 34,707 | 2,029 | 2,954 | 29 | 29,695 | 0 |
 | Hair | 6,854 | 43 | 772 | 9 | 5,202 | 828 |
 | Tattoos | 5,275 | 28 | 1,239 | 12 | 3,996 | 0 |
-| Body | 14,531 | 147 | 1,436 | 32 | 12,916 | 0 |
-| Other | 3,634 | 10 | 135 | 1 | 3,454 | 34 |
-| **All** | **65,001** | **2,257** | **6,720** | **83** | **55,079** | **862** |
+| Body | 14,531 | 147 | 1,434 | 32 | 12,918 | 0 |
+| Other | 3,634 | 10 | 128 | 1 | 3,461 | 34 |
+| **All** | **65,001** | **2,257** | **6,527** | **83** | **55,272** | **862** |
 
 | Character | Items | Saves | Should save | Uses a place | Untested | Can't |
 |---|---:|---:|---:|---:|---:|---:|
-| Jason | 22,934 | 931 | 2,521 | 28 | 19,454 | 0 |
-| Lucia | 21,491 | 1,214 | 2,527 | 39 | 17,711 | 0 |
+| Jason | 22,934 | 931 | 2,436 | 28 | 19,539 | 0 |
+| Lucia | 21,491 | 1,214 | 2,419 | 39 | 17,819 | 0 |
 | Both | 13,094 | 107 | 1,630 | 16 | 11,341 | 0 |
 | Not known | 7,482 | 5 | 42 | 0 | 6,573 | 862 |
 

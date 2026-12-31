@@ -184,6 +184,7 @@ Def World::written(Who w, int place)
 }
 bool World::draws(uint32_t k)
 {
+    if (undrawn.contains(k)) return false;
     if (!templates || !from_save.contains(k)) return true;
     const Def& d = from_save.at(k);
     const Ver* v = d.find(kBase);
@@ -623,7 +624,7 @@ bool World::answer(Call& c)
         models_asked.insert(c.args[0]);
         const int i = static_cast<int>(u(1)) - 0xA000;
         if (who_can.empty()) oops("asked for a model Ace does not know");
-        if (who_can.empty() || i < 0 || i >= outfit_count || i == 1) return handle(0, 0); // the second one is always refused
+        if (who_can.empty() || ((i < 0 || i >= outfit_count || i == 1) && !more_outfits.contains(u(1)))) return handle(0, 0); // the second one is always refused
         const uint64_t id = (c.args[0] ^ (uint64_t{u(1)} << 20)) | 1;
         Request& r = requests[id & ~kAppearanceBit];
         if (!r.users++) {

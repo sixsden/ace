@@ -124,6 +124,23 @@ struct Can {
 };
 constexpr std::string_view kAgain = "After loading, put it on again in the items menu."; // the game takes these off at every load, and keeps them there
 inline constexpr const char* kMatchBody = "Match body to head";
+// A look out of a code of another tool: only a list of pieces. What each one is for, and if Ace can put it on
+struct CodePiece {
+    enum class Part : std::uint8_t { Face, Hair, Body, Clothes } part = Part::Body;
+    std::uint32_t kit = 0;
+    std::string name;
+    std::string why;                    // not empty: it can't go on, and why
+    bool core = false;                  // the head, eyes, eye caps and teeth: only all together
+    bool skin = false;                  // the upper and the lower body
+    std::string_view label;             // hash::save_label
+    bool place = false;                 // it needs a storage place, and has none yet
+};
+struct CodeLook {
+    std::string problem;                // not empty: nothing of it can go on
+    const swap::Person* person = nullptr; // whose head it is
+    std::vector<CodePiece> pieces;
+    int places = 0, free = 0;           // places all of it would need, and free now
+};
 struct Places { bool known = false; int more = 0, free = 0; std::string problem; }; // more: places it would use on top
 // "Match body to head": the same body in the skin of the head. Only Ready has something to put on
 struct SkinMatch {
@@ -160,6 +177,10 @@ public:
     Reply own_look(Who who);                            // takes every piece Ace put on off too
     Reply piercings_out(Who who);
     Reply change(Who who, Planner planner, std::string what); // what: "Outfit code", for Undo
+    // The pieces of a look out of a code (code_look.cpp). One step for Undo, whatever is in it. The face, the hair and the body go on as those of a
+    // person do, clothes that cover her or him take the place of all clothes (share/ plans that: `clothes`), and what is left goes on piece by piece
+    CodeLook read_look(Who who, const std::vector<std::uint32_t>& pieces);
+    Reply put_on_look(Who who, const std::vector<std::uint32_t>& pieces, const std::vector<std::uint32_t>& without, const std::function<Planner(const std::vector<std::uint32_t>&)>& clothes);
     // Any pieces that are on, whoever put them there. Where one was Ace's, what was there before comes back. Never the head, the
     // body, or underwear: where nothing else covers her or him, underwear goes on. Saved outfits are not touched
     Reply remove(Who who, std::vector<std::uint32_t> kits);
@@ -241,6 +262,7 @@ private:
                     std::vector<std::uint32_t> back;        // what the Keepers so far have found missing: the next one looks at the person for these
                     std::vector<std::uint32_t> placeless;   // the player wanted these too, but their place was empty by then
                     std::vector<std::uint32_t> gone;        // left out of the outfits: never stored and not loaded, and the game takes no outfit with one of these
+                    std::vector<std::uint32_t> out;         // the load has put these own pieces into the look: they go out again
                     bool wrote = false, held_up = false; }; // one of them has written into the outfits. held_up: the character has not been free for too long
     struct Offer { State want; std::vector<std::uint32_t> kits; };
     std::optional<State> log_before_;       // the look when the running action began to work, for the log
@@ -277,6 +299,8 @@ private:
     bool can_bring(Who who, std::uint32_t kit) const;   // Ace knows a way to have it loaded again
     std::string stays(Who who, std::uint32_t kit, bool mine) const; // why it can't be taken off. Empty: it can
     int covers(std::uint32_t kit, bool guess = false) const; // guess: a piece whose kind is only a guess counts too
+    int may_go(Who who, std::uint32_t kit) const;     // what it covers, when nothing says that it is still there after a load
+    bool is_covered(const State& want, const KitList* exact, const KitList& shown); // what the jobs ask before they write. Fills not_shown_
     bool cover_up(State& s, int bare) const;
     KitList cover_of(Who who, int bare) const;          // the underwear cover_up() puts on
     int bare(const State& before, const State& after, const std::vector<Mine>* mine) const;
@@ -313,7 +337,7 @@ private:
     std::string why_blind(const State& s) const;
     void say_done(const Op& done, const State& s, const std::vector<std::uint32_t>& only_on);
     bool only_slipped(const State& was, const State& is); // fills slipped_
-    bool only_own_back(const State& was, const State& is) const; // the game has put the character's own brows or lashes back into the look, and nothing else is different
+    bool only_own_back(const State& was, const State& is, std::vector<std::uint32_t>* which = nullptr) const; // the game has put the character's own brows or lashes back into the look, and nothing else is different
     void let_go_of_unused();
     void to_step_before(Who who, int step);
     void step_save(std::int64_t now);
@@ -375,7 +399,13 @@ private:
     std::size_t logged_ = 0;
     struct Slip { std::uint32_t outfit, kit; };
     std::vector<Slip> slipped_;                         // the game took these out of one copy of the look while Ace worked. Not empty: this is the one quiet new try
-    bool own_back_ = false;                             // that was seen in this action: one quiet new try, no more
+    int own_back_ = 0;                                  // so often that was seen in this action: two quiet new tries, no more. The second one leaves them in
+    std::vector<std::uint32_t> came_back_;              // those own brows and lashes. A save with two of a kind keeps the own ones on the next load, so they go out again
+    std::optional<State> wrote_last_;                   // what the last job of this action has written: between two jobs the game can put them back too
+    bool without_came_back(State& want) const;          // takes them out of the look, where it has others of the kind
+    std::vector<std::uint32_t> not_shown_;              // clothes that should have covered, and were not on the person when this action tried them on
+    std::vector<std::uint32_t> doubtful_;               // clothes that cover, and nobody was found who keeps them loaded: underwear goes on with them
+    std::size_t told_not_shown_ = 0;                    // so many of them had a new try already
     int planned_again_ = 0;                             // the game took a place while Ace worked: so many new plans
     int step_ = 0, ticket_ = 0, merge_ = 0, action_loads_ = 0;
     bool no_disk_ = false;

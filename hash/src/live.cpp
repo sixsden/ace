@@ -366,6 +366,7 @@ void Job::dress(std::int64_t now)
         log_.push_back("asked for and not there:" + (gone.empty() ? std::string(" nothing") : gone) + "; requests held: " + std::to_string(held_.size() + older_.size()));
         return fail("The game didn't show it.");
     }
+    if (!game_.covered(want_, nullptr, found)) return fail("The game didn't show some of the clothes.");
     seen_on_ = std::move(found);
     phase_ = Phase::Write;
     since_ = now;

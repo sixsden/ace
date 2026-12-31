@@ -250,6 +250,7 @@ struct Session {
         for (std::size_t i = 0; i < all.size(); ++i) {
             const auto& a = all[i];
             const float ax0 = std::max(a.x, a.clip[0]), ax1 = std::min(a.x + a.w, a.clip[2]), ay0 = a.y + a.h * .2f, ay1 = a.y + a.h * .8f;
+            if (a.s.size() > 190) continue; // a long code in its line: drawn around the caret, and the line cuts it off on purpose
             if (a.x < 0 || a.y < 0 || a.x + a.w > static_cast<float>(soft.w) + .5f || a.y + a.h > static_cast<float>(soft.h) + .5f)
                 ++bad, std::printf("     %s: outside the screen: %s\n", where.c_str(), a.s.c_str());
             for (std::size_t j = i + 1; j < all.size(); ++j) {
