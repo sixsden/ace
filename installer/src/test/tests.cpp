@@ -369,6 +369,42 @@ static void test_ports()
             CHECK(!f.next.empty() && (std::wstring_view(n) != L"the game" || std::string(f.what()).find("game itself") != std::string::npos));
         }
 
+    // Tequila 1.0.0 as its ZIP unpacks. A native start makes a second tequila.exe in native: that is still the same port.
+    const std::wstring teq = base / L"tequila-win64";
+    for (const wchar_t* f : {L"tequila.exe", L"tequila-launcher.exe", L"native\\tequila-native.exe"})
+        put(teq / f, exe);
+    put(teq / L"native\\tequila_native.dll", "x");
+    for (const bool made : {false, true}) {
+        if (made)
+            put(teq / L"native\\tequila.exe", exe);
+        for (const std::wstring& f : {teq, teq / L"native"}) {
+            const std::vector<Port> q = ports_in(f);
+            CHECK(q.size() == 1 && q[0].name == "Tequila" && same(q[0].folder, teq) && same(q[0].root, teq) && same(q[0].exe, L"tequila.exe") && q[0].notes.empty());
+        }
+        CHECK(same(port_by_hand(teq / L"native").folder, teq));
+    }
+    CHECK(same(port_by_hand(teq / L"native\\tequila.exe").folder, teq));
+    {
+        Places t;
+        t.data = base / L"teq data";
+        t.local = base / L"teq local";
+        t.roaming = base / L"teq roaming";
+        t.user = base / L"teq user";
+        t.running = false;
+        for (const wchar_t* at : {L"tequila.exe", L"native\\tequila.exe"}) { // as its launcher writes it down
+            put(t.roaming / L"app.tequila.launcher\\launcher-config.json",
+                Json::make().set("paths", Json::make().set("gameDir", narrow(shelf / L"the game")).set("larpExe", narrow(teq / at))).dump());
+            const std::vector<Port> q = find_ports(t);
+            CHECK(q.size() == 1 && same(q[0].folder, teq) && q[0].found_by == "Tequila's settings");
+        }
+        t.shelves = {teq}; // the folder itself and native as its child: found once
+        CHECK(find_ports(t).size() == 1);
+    }
+    put(teq / L"native\\vise_core.dll", "x"); // Tequila's own switch puts VISE in both folders
+    CHECK(ports_in(teq)[0].notes.empty());
+    put(teq / L"native\\xinput1_4.dll", "x");
+    CHECK(ports_in(teq)[0].notes.size() == 1 && ports_in(teq)[0].supported && same(ports_in(teq / L"native")[0].folder, teq));
+
     // launchers' own settings, Bogdy's versions, one place found in several ways, folders added by hand, a junction
     Places p;
     p.data = base / L"data";

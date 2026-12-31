@@ -15,7 +15,7 @@
 
 namespace {
 using namespace ace;
-constexpr const char* kVersion = "0.1.2";
+constexpr const char* kVersion = "0.1.3";
 
 struct Settings {
     std::uint32_t key = VK_HOME;

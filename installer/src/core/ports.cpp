@@ -155,8 +155,13 @@ bool port_at(const Look& f, Port& p)
         p.notes.push_back("This port does not load VISE the usual way. Ace can't be installed here.");
         return is(like(e, L"coroq*") ? "Coroq" : "Kelvaroq", "unsupported", L"", e);
     }
-    if (const std::wstring e = f.program({L"tequila.exe", L"tequila*.exe"}); !e.empty())
+    if (const std::wstring e = f.program({L"tequila.exe", L"tequila*.exe"}); !e.empty()) {
+        // The native version loads the VISE beside tequila.exe, unless native has one of its own: Tequila's own switch puts it in both.
+        if (f.file(L"native\\xinput1_4.dll") && f.file(L"native\\vise_core.dll"))
+            p.notes.push_back("Tequila put a second VISE in its native folder. With the Native PC renderer on, the game uses that one and does not load Ace. "
+                "To use Ace there, turn VISE off in Tequila under Mods and put it in with this installer.");
         return is("Tequila", "tequila", L"", e);
+    }
     if (f.file(L"vodka-continued.exe")) {
         p.notes.push_back(kUntriedEngine);
         return is("Vodka Continued", "vodka-continued", L"", L"vodka-continued.exe");
@@ -236,6 +241,12 @@ bool port_at(const Look& f, Port& p)
     return false;
 }
 
+// Tequila makes a second tequila.exe in its folder native and runs that one. It is a part of Tequila, not a port.
+bool tequilas_native(const std::wstring& at)
+{
+    return same(leaf_of(at), L"native") && (disk::is_file(at / L"tequila-native.exe") || disk::is_file(at / L"tequila_native.dll")) && disk::is_file(parent_of(at) / L"tequila.exe");
+}
+
 // VISE itself shows the right folder, whatever the port is called.
 bool port_with_vise(const Look& f, Port& p)
 {
@@ -311,6 +322,8 @@ std::vector<Port> ports_in(const std::wstring& folder)
     const std::wstring at = real_path(folder);
     if (at.empty() || !disk::is_folder(at))
         return out;
+    if (tequilas_native(at))
+        return ports_in(parent_of(at));
     const Look f(at);
     Port p;
     if (port_at(f, p) || port_with_vise(f, p)) {
