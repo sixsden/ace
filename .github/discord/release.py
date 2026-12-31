@@ -2,7 +2,7 @@
 """Posts a release of Ace in the Discord channel #updates.
 
     release.py release.json              post it; the webhook link comes from DISCORD_UPDATES
-    release.py release.json --dry DIR    only write payload.json and the picture to DIR
+    release.py release.json --dry DIR    only write payload.json and the picture to DIR, and check the link if there is one
 
 release.json is a release as GitHub's API gives it, or the event of a published one.
 Only the standard library, and the link is never printed.
@@ -11,7 +11,7 @@ import base64, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, u
 
 HERE = pathlib.Path(__file__).resolve().parent
 RED = 0xFF2A33
-ICON = "https://raw.githubusercontent.com/sixsden/ace/main/.github/discord/icon.png"
+AGENT = "ace-release-post/1.0"
 LIMIT = 3500  # Discord takes 4096 in a description and 6000 in all
 
 
@@ -48,7 +48,7 @@ def payload(release, picture):
     embeds = [main]
     if picture:
         embeds.insert(0, {"color": RED, "image": {"url": "attachment://ace-release.png"}})
-    return {"username": "ace", "avatar_url": ICON, "embeds": embeds, "allowed_mentions": {"parse": []},
+    return {"username": "ace", "embeds": embeds, "allowed_mentions": {"parse": []},
             "attachments": [{"id": 0, "filename": "ace-release.png"}] if picture else []}
 
 
@@ -76,6 +76,23 @@ def draw(tag):
     return base64.b64decode(found[1])
 
 
+def dress(link):
+    """Gives a new webhook the name and the spade. A post without them is better than no post."""
+    head = {"Content-Type": "application/json", "User-Agent": AGENT}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(link, headers=head), timeout=30) as answer:
+            if json.load(answer).get("avatar"):
+                print("The webhook works and has its picture.")
+                return
+        icon = "data:image/png;base64," + base64.b64encode((HERE / "icon.png").read_bytes()).decode()
+        ask = urllib.request.Request(link, data=json.dumps({"name": "ace", "avatar": icon}).encode(), method="PATCH", headers=head)
+        with urllib.request.urlopen(ask, timeout=30) as answer:
+            done = json.load(answer).get("avatar")
+        print("The webhook works and got its picture." if done else "::warning::The webhook did not take its picture.")
+    except (OSError, ValueError) as e:  # HTTPError is an OSError; its text has no link
+        print(f"::warning::The webhook could not be checked ({type(e).__name__} {getattr(e, 'code', '')}).")
+
+
 def send(link, body, picture):
     edge = uuid.uuid4().hex
     data = (f'--{edge}\r\nContent-Disposition: form-data; name="payload_json"\r\n'
@@ -86,7 +103,7 @@ def send(link, body, picture):
     data += f"--{edge}--\r\n".encode()
     for attempt in range(4):
         ask = urllib.request.Request(link + "?wait=true", data=data, method="POST", headers={
-            "Content-Type": f"multipart/form-data; boundary={edge}", "User-Agent": "ace-release-post/1.0"})
+            "Content-Type": f"multipart/form-data; boundary={edge}", "User-Agent": AGENT})
         try:
             with urllib.request.urlopen(ask, timeout=30) as answer:
                 return json.load(answer)
@@ -111,16 +128,17 @@ def main():
     release = json.loads(pathlib.Path(args[0]).read_text(encoding="utf-8"))
     release = release.get("release", release)
     link = os.environ.get("DISCORD_UPDATES", "").strip()
-    if not dry:
-        if release.get("draft"):
-            sys.exit("::error::This release is still a draft.")
-        if not link:
-            print("::notice::There is no secret DISCORD_UPDATES yet, so nothing was posted.")
-            return
+    if not dry and release.get("draft"):
+        sys.exit("::error::This release is still a draft.")
+    if not dry and not link:
+        print("::notice::There is no secret DISCORD_UPDATES yet, so nothing was posted.")
+        return
+    if link:
         found = re.fullmatch(r"https://(?:\w+\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/(\d+)/([\w-]+)", link)
         if not found:
             sys.exit("::error::The secret DISCORD_UPDATES is not a Discord webhook link.")
         link = f"https://discord.com/api/webhooks/{found[1]}/{found[2]}"
+        dress(link)
     picture = draw(release["tag_name"])
     body = payload(release, picture)
     if dry:

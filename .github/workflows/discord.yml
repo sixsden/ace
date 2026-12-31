@@ -53,6 +53,8 @@ jobs:
 
       - name: Only draw it
         if: github.event_name == 'workflow_dispatch' && !inputs.post
+        env:
+          DISCORD_UPDATES: ${{ secrets.DISCORD_UPDATES }}
         run: python3 .github/discord/release.py "$RUNNER_TEMP/release.json" --dry "$RUNNER_TEMP/post"
 
       - name: Keep the drawing
