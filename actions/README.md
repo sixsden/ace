@@ -310,8 +310,11 @@ stop, because a save in that moment would lose the piece. Until then `wait` says
 
 - After 60 more steps with a character, or once Ace could not tell a save apart, Ace may call nothing in that save its own.
   "Take off" on Wearing still works there. Undo does not go back over it, and a piece the load lost there is not put back.
-- After a person is taken off, their pieces keep their places so that Undo works. Clothes that find no empty place use them.
-  A second "own look" gives them back too. The same goes for a stored face, hair or body piece that no outfit of either character
+- The own look gives the places of the person who was on back at once (`left_behind()`), and Undo loads and stores their pieces again. It also puts the
+  character's own build back (`own_build()`), the one piece on the layer `1e047664` that the game gives the body its proportions with. Save Garage's list
+  of the own look has none. Which one a character has changes with the story, so it is taken from the looks Ace remembers, outfit by outfit, and else it is
+  the one most saves have. The ones seen in untouched saves are in no storage place there, so they count as kept. `Look::own_open`: the own face is on, but one of the two is still to be done, as after Ace 0.1.5 and older.
+- After another person is put on, the pieces of the one before keep their places so that Undo works. Clothes that find no empty place use them. The same goes for a stored face, hair or body piece that no outfit of either character
   uses, whoever stored it, but only if Ace can load it again for Undo. Clothes that somebody else stored are never touched.
 - Shoes and other clothes whose slot is not known don't push each other out, as in Save Garage. The slot is known only for pieces of
   the game's own item list, and for those Ace has put on itself.

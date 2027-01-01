@@ -265,3 +265,120 @@ void tone_test(Who w, int part, const std::function<void(World&)>& start, const 
     }
     r.nothing_left("at the end");
 }
+
+// Seen in the real game (1 Jan): a person had been on, and the own look came back without the build, so the body was not hers, and with 8 of the person's pieces
+// still stored: 6 places free instead of 14. The menu would not put the own look back a second time either
+void own_build(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& own)
+{
+    enum { Plain, Restart, OldSave, FromHistory, NotReady, OtherSave, FromCode, PutOn, NotRead, StoredByOthers };
+    const uint32_t usual = w == Who::Lucia ? 0xe3213548u : 0x01b58f25u, hers = w == Who::Lucia ? 0x595dfcfcu : 0xd6304f1eu, second = w == Who::Lucia ? 0x9d40f390u : 0x3d95302fu;
+    const auto is_build = [&](Kit k) { return k.id == usual || k.id == hers || k.id == second; };
+    const auto without = [&](World& g) { for (const auto& x : g.state(w).records) if (x.readable) std::erase_if(g.record(w, x.slot), is_build); std::erase_if(g.bodies[at(w)], is_build); };
+    Rig r("own-build-" + std::string(w == Who::Lucia ? "lucia" : "jason") + std::to_string(part), [&](World& g) {
+        start(g);
+        without(g);
+        if (part != NotReady) for (const uint32_t k : {usual, hers, second}) g.pinned.insert(k);
+        if (part == OldSave || part == NotReady) return;
+        uint32_t k = hers; // not the same one in every outfit: seen in a real save
+        for (const uint32_t slot : look_records(g.state(w))) { g.record(w, slot).push_back({k}); k = second; }
+        g.bodies[at(w)].push_back({g.record(w, kBaseLook).back()});
+    });
+    r.settle(); r.run(1'000);
+    const auto me = [&]() -> const ace::actions::Look& { r.run(700); return r.s->status().look[at(w)]; };
+    const auto stored = [](const State& s) { std::multiset<uint32_t> l; for (const uint32_t k : s.places) if (k) l.insert(k); return l; };
+    const State first = r.now();
+    const Person* p = somebody(r, w, [&](const Person& x, uint32_t) { int n = 0; for (const auto* l : {&x.face, &x.hair, &x.body}) for (const Kit k : kits(*l)) n += needs_place(w, k.id); return x.body.count && n >= 3; });
+    if (!p) return r.expect(false, "there is such a person");
+    if (part == Plain || part == NotReady) {
+        r.expect(!me().own_open, "nothing to put back at first");
+        r.expect(r.s->own_look(w).how == How::Working && r.finish() == How::Failed && r.s->reply().text.find("own look already") != std::string::npos, "and nothing is done then: " + r.s->reply().text);
+        r.alike_now(first, "nothing has changed");
+    }
+    if (part == OldSave) { // as Ace 0.1.5 left it, and no files that know of it
+        int i = 11;
+        for (const auto* l : {&p->face, &p->hair, &p->body}) for (const Kit k : kits(*l)) if (i > 5 && needs_place(w, k.id) && std::none_of(first.places.begin(), first.places.end(), [&](uint32_t x) { return x == k.id; }) && !r.g.chars[at(w)].places[i]) r.g.chars[at(w)].places[i--] = k.id;
+        if (w == Who::Lucia) { r.expect(group_of(w, 0xa5c67adc) == Group::None, "make-up of no known group"); r.g.chars[at(w)].places[15] = 0xa5c67adc; } // seen in the real save
+        r.g.sync_places();
+        r.expect(i < 11, "some are stored");
+        r.expect(me().own_open, "the menu offers the own look");
+        r.does(r.s->own_look(w), "own look over an old one");
+        for (const uint32_t slot : look_records(r.now())) r.expect(has(r.now().find(slot)->kits, usual), "the usual build, in " + text(slot));
+        r.expect(r.now().places == first.places, "the places are free again");
+        r.expect(!me().own_open, "and that was all");
+        return r.nothing_left("old save");
+    }
+    if (part == NotRead) { // nothing Ace remembers, and an outfit without a list: what is stored may be in it, so the menu offers nothing that would not work
+        for (const uint32_t slot : look_records(first)) r.expect(has(first.find(slot)->kits, hers) || has(first.find(slot)->kits, second), "the build is on");
+        r.g.chars[at(w)].places[15] = 0x58be41ae; r.g.sync_places();
+        r.expect(me().own_open, "a leftover, and all can be read: offered");
+        r.g.chars[at(w)].records[0xfefd631d] = -1;
+        r.expect(!r.now().find(0xfefd631d)->readable, "now one can't be read");
+        r.expect(!me().own_open, "not offered");
+        return;
+    }
+    if (part == StoredByOthers) { // Ace has stored this one in another save. In this save somebody else did, and it was only put on: the place is not Ace's to give
+        const uint32_t k = own.shirts[0];
+        r.save(); const Saved clean = r.g.last_save;
+        r.does(r.s->put_on(w, r.s->pick(w, k)), "a shirt");
+        r.expect(stored(r.now()).count(k) == 1, "which Ace stores");
+        r.save(); r.load(clean, true);
+        r.g.chars[at(w)].places[15] = k; r.g.sync_places(); r.run(1'000);
+        r.does(r.s->put_on(w, r.s->pick(w, k)), "the same shirt, already stored");
+        r.does(r.s->own_look(w), "own look");
+        r.expect(r.now().places[15] == k, "it stays stored");
+        return;
+    }
+    if (part == PutOn) { // a build that the player has put on with Ace is not the character's own
+        const uint32_t other = w == Who::Lucia ? 0xd3dd051d : usual;
+        r.g.pinned.insert(other);
+        const Reply y = r.s->put_on(w, r.s->pick(w, other));
+        r.expect(y.how == How::Working, "another build starts: " + y.text);
+        if (y.how != How::Working) return;
+        r.finish(); if (r.s->reply().how == How::Asking) { r.s->answer(true); r.finish(); }
+        r.expect(has(r.now().find(kBaseLook)->kits, other), "another build is on: " + r.s->reply().text);
+    }
+    if (!become(r, w, p)) return;
+    if (part == FromCode) { // Kat's, as a code can bring it, and one of the character's own kind beside it
+        r.g.pinned.insert(0xf8be3faf);
+        for (const uint32_t slot : look_records(r.now())) { r.g.record(w, slot).push_back({0xf8be3faf}); r.g.record(w, slot).push_back({usual}); }
+        r.run(1'000);
+    }
+    const State on = r.now();
+    if (part != FromCode) for (const uint32_t slot : look_records(on)) r.expect(std::none_of(on.find(slot)->kits.begin(), on.find(slot)->kits.end(), is_build), "the person has a body of their own");
+    r.expect(stored(on).size() > stored(first).size(), "and needs places");
+    if (part == Restart) { r.save(); r.load(r.g.last_save, true); }
+    r.does(r.s->own_look(w), "own look");
+    const State back = r.now();
+    for (const uint32_t slot : look_records(first)) r.expect(same_set(back.find(slot)->kits, first.find(slot)->kits), "exactly the own look, with the build of this outfit: " + text(slot));
+    r.expect(stored(back) == stored(first), "no place is taken that was free before");
+    r.expect(!me().own_open && me().free_places == static_cast<int>(20 - [&] { int n = 0; for (int i = 0; i < kPlaces; ++i) n += i != 0 && i != 1 && i != 22 && first.places[i]; return n; }()), "the menu counts them as free");
+    if (part == NotReady) return r.nothing_left("not ready");
+    if (part == FromCode || part == PutOn) return;
+    if (part == OtherSave) { // a save without the build that Ace has no steps of: the build of the base look in the saves it knows, not the usual one
+        r.save();
+        without(r.g); r.g.sync_places();
+        r.load(r.g.save(), true);
+        r.expect(me().own_open, "the menu offers the own look in the other save");
+        r.does(r.s->own_look(w), "own look in the other save");
+        for (const uint32_t slot : look_records(first)) { const State s = r.now(); const auto& l = s.find(slot)->kits; r.expect(!has(l, usual) && std::count_if(l.begin(), l.end(), is_build) == 1, "one build, and the character's own: " + text(slot)); }
+        for (const Kit k : first.find(kBaseLook)->kits) if (is_build(k)) r.expect(has(r.now().find(kBaseLook)->kits, k.id), "the one of the base look: " + text(k.id));
+        r.expect(r.s->reply().text.find("may be gone") == std::string::npos, "and no warning: the game keeps it itself. " + r.s->reply().text);
+        r.expect(!me().own_open, "and that was all");
+        return;
+    }
+    if (part == FromHistory) { // the build is lost: Ace knows which one it was
+        without(r.g); r.run(1'000);
+        r.expect(me().own_open, "the menu offers the own look again");
+        r.does(r.s->own_look(w), "own look once more");
+        for (const uint32_t slot : look_records(first)) r.expect(same_set(r.now().find(slot)->kits, first.find(slot)->kits), "the same build as before: " + text(slot));
+        return r.nothing_left("history");
+    }
+    r.does(r.s->undo(w), "undo");
+    for (const auto& x : on.records) r.expect(same_set(r.now().find(x.slot)->kits, x.kits), "the person again: " + text(x.slot));
+    r.expect(stored(r.now()) == stored(on), "with all their places");
+    r.save(); r.load(r.g.last_save, true);
+    for (const auto& x : on.records) r.expect(same_set(r.now().find(x.slot)->kits, x.kits), "also after a restart: " + text(x.slot));
+    r.does(r.s->own_look(w), "own look after that");
+    r.expect(stored(r.now()) == stored(first), "and the places are free again");
+    r.nothing_left("own build");
+}

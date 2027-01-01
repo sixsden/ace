@@ -59,6 +59,7 @@ struct Work {
     std::vector<uint32_t> hair_rows;
     std::vector<CustomHash> custom;
     std::vector<uint32_t> game_keeps;   // Request::game_keeps
+    std::vector<uint32_t> give_back;    // Request::give_back
     KitList must_carry;                 // Request::carry
     KitList shown;                      // the outfit that is on, as it is now
     bool point_to_worn = false, copied_outfit = false;
@@ -186,6 +187,11 @@ struct Work {
             plan.will_not_stay.push_back({k, role_of(w, k), kit_word(w, k)});
         }
         for (int i : spare) if (plan.places[i] == now.places[i]) { plan.free.push_back({i, now.places[i]}); plan.places[i] = 0; }
+        const auto needed = [&](uint32_t k) { // by an outfit of either character, as they will be
+            return std::find(now.other_uses.begin(), now.other_uses.end(), k) != now.other_uses.end()
+                || std::any_of(now.records.begin(), now.records.end(), [&](const Record& r) { const PlannedRecord* p = plan.find(r.slot); return has(p ? p->after : r.kits, k); });
+        };
+        if (all_read) for (int i : kOrder) if (const uint32_t k = now.places[i]; k && plan.places[i] == k && std::find(give_back.begin(), give_back.end(), k) != give_back.end() && !needed(k)) { plan.free.push_back({i, k}); plan.places[i] = 0; }
         if (std::any_of(plan.store.begin(), plan.store.end(), [&](const Placed& s) { return std::find(last.begin(), last.end(), s.place) != last.end(); }))
             warn("There was too little room, so a piece of the old look had to give up its place. Undo has to load it again.");
         if (std::any_of(plan.store.begin(), plan.store.end(), [](const Placed& s) { return s.place == 2 || s.place == 3 || s.place == 12; }))
@@ -491,6 +497,8 @@ Plan make_plan(const State& now, const Request& r)
     }
 
     for (Kit k : r.look_too) for (auto& [slot, list] : w.looks) if (w.ready.insert(k.id); !has(list, k.id)) list.push_back(k);
+    for (const auto& [slot, k] : r.look_back) if (const auto at = w.looks.find(slot); at != w.looks.end()) if (w.ready.insert(k.id); !has(at->second, k.id)) at->second.push_back(k);
+    w.give_back = r.give_back;
     for (Kit k : r.worn_too) if (w.ready.insert(k.id); !has(w.worn, k.id)) { w.worn.push_back(k); w.point_to_worn = w.point_to_worn || w.copied_outfit; }
 
     if (r.no_sunburn && !own) {

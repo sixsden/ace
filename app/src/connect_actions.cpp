@@ -626,6 +626,7 @@ private:
         to.note = from.note;
         to.offer = from.offer;
         to.own_face = from.own_face;
+        to.own_open = from.own_open;
         to.sunburn = from.sunburn;
         if (from.person) {
             to.person = item_id(*from.person);

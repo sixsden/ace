@@ -17,6 +17,7 @@
 #include "ace/hash/live.hpp"
 #include "ace/live/live.hpp"
 #include "items.hpp"
+#include <span>
 
 namespace ace::actions {
 
@@ -66,6 +67,7 @@ struct Look {
     const swap::Person* person = nullptr; // whose face it is. nullptr: the own one, or one Ace can't name
     bool face_only = false;             // that person's face with other hair than theirs
     bool own_face = false;
+    bool own_open = false;              // the own face is on, and own_look() still has something to do: the build is missing, or places can be given back
     bool sunburn = false;               // a layer of sunburn is on, own or of somebody else
     std::array<std::uint32_t, swap::kPlaces> places{}; // what is stored, 0 = empty
     int free_places = 0;                // places Ace may still use: never 0, 1 and 22
@@ -292,6 +294,10 @@ private:
     void finish(How how, std::string text, std::vector<std::string> lines = {});
     std::vector<std::uint32_t> reserved(const State& now) const;
     bool give_up_leftovers(State& s) const;
+    std::vector<std::pair<std::uint32_t, Kit>> own_build(const State& now) const; // an outfit of the look, and the build that belongs into it
+    static std::span<const std::uint32_t> seen_builds(Who who); // the builds the game gives this character
+    bool of_a_look(Who who, std::uint32_t kit) const;
+    std::vector<std::uint32_t> left_behind(const State& now, const State& then) const; // stored, and in no outfit of then: the own look gives these places back
     int room(const State& s) const;
     std::string with_names(Who who, std::string text) const;
     std::string no_place_now(Who who, const std::vector<std::uint32_t>& kits) const;

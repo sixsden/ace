@@ -26,6 +26,7 @@ void npc_code(Who w, int part, const std::function<void(World&)>& start); // npc
 void npc_not_shown(int part, const std::function<void(World&)>& start);
 void npc_not_shown_else(int part, const std::function<void(World&)>& start);
 void npc_own_back(int part, const std::function<void(World&)>& start);
+void own_build(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& x); // tone_test.cpp
 void skin_rule(const std::string& file); // skin_test.cpp
 void skin_test(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& x);
 
@@ -252,17 +253,10 @@ void person(Who w)
     r.does(r.s->undo(w), "undo of the own look");
     r.expect(r.shows(x.shoes[1]), "one Undo takes back both halves");
     r.does(r.s->own_look(w), "own look again");
-    // the places the person had are kept for Undo until something needs them: clothes that find no other room do
-    const State full = r.now();
-    std::vector<uint32_t> fill;
-    for (int i = 2; i < 22; ++i) if (auto& f = r.g.chars[static_cast<int>(w)].places[i]; !f) { f = 0x71007100u + static_cast<uint32_t>(i) * 0x10001u; r.foreign[static_cast<int>(w)].insert(f); fill.push_back(f); }
+    // the places the person had are free at once, and Undo fills them again
+    r.expect(r.now().places == first.places, "no place is taken that was free before the person");
     r.run(700);
-    r.does(r.s->put_on(w, r.s->pick(w, x.watches[2])), "a watch, with no empty place left");
-    r.expect(in(r.now().places, x.watches[2]) && r.s->reply().text.find("can't be saved") == std::string::npos, "it got a place an earlier look had");
-    r.does(r.s->undo(w), "undo of that");
-    for (auto& f : r.g.chars[static_cast<int>(w)].places) if (std::find(fill.begin(), fill.end(), f) != fill.end()) { r.foreign[static_cast<int>(w)].erase(f); f = 0; }
-    r.alike_now(full, "as before the watch");
-    r.does(r.s->own_look(w), "own look a third time gives the places back");
+    r.expect(!r.s->status().look[static_cast<int>(w)].own_open, "the menu knows that nothing is left to do");
     r.expect(r.s->own_look(w).how == How::Working && r.finish() == How::Failed && r.s->reply().text.find("own look already") != std::string::npos, "and then there is nothing to do");
     r.refuses(r.s->become(w, w == Who::Lucia ? a_jason : kNine), "only fits", "a person of the other one");
     r.refuses(r.s->become(w, "nobody"), "not in Ace's list", "a person nobody knows");
@@ -1323,6 +1317,7 @@ int main(int argc, char** argv)
         parts.push_back({"codes" + c, [=] { codes(w, of(w)); }});
         for (int i = 0; i < (w == Who::Lucia ? 8 : 1); ++i) parts.push_back({"npc" + c + std::to_string(i), [=] { npc_code(w, i, dressed(w)); }});
         if (w == Who::Lucia) for (int i = 0; i < 5; ++i) parts.push_back({"npcshown" + std::to_string(i), [=] { npc_not_shown(i, dressed(w)); }});
+        for (int i = 0; i < 10; ++i) parts.push_back({"ownbuild" + c + std::to_string(i), [=] { own_build(w, i, dressed(w), of(w)); }});
         if (w == Who::Lucia) for (int i = 0; i < 6; ++i) parts.push_back({"npcown" + std::to_string(i), [=] { npc_own_back(i, dressed(w)); }});
         if (w == Who::Lucia) for (int i = 0; i < 7; ++i) parts.push_back({"npcelse" + std::to_string(i), [=] { npc_not_shown_else(i, dressed(w)); }});
         parts.push_back({"wear" + c, [=] { wear(w, of(w), a_jason); }}); parts.push_back({"bare" + c, [=] { bare_checks(w, of(w)); }});

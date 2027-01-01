@@ -61,6 +61,16 @@ State Session::without(const State& now, const std::vector<Mine>& mine, const St
     return s;
 }
 
+// The face, hair or body of somebody, and never clothes. Make-up, body hair and skin details can be of no group.
+// Ace's steps do not tell for long who stored a piece: old ones are deleted
+bool Session::of_a_look(Who who, std::uint32_t kit) const
+{
+    const swap::Group g = swap::group_of(who, kit);
+    if (g != swap::Group::None) return g != swap::Group::Clothes;
+    const Sort s = sort_of(who, kit);
+    return s == Sort::MakeUp || s == Sort::Skin || s == Sort::BodyHair || s == Sort::Fixed;
+}
+
 // What must keep its place, also when no outfit has it (any more): what Ace's pieces have replaced and will come back, and clothes
 // that somebody else has stored. Both planners would take such a place as "used by nobody".
 std::vector<std::uint32_t> Session::reserved(const State& now) const
@@ -74,7 +84,7 @@ std::vector<std::uint32_t> Session::reserved(const State& now) const
         const swap::Group g = swap::group_of(now.who, k);
         const bool by_ace = std::any_of(history_->steps.begin(), history_->steps.end(), [&](const auto& x) { return x.second.who == now.who && holds_place(x.second.own_end(), k) && !holds_place(x.second.before.state, k); });
         const Repair& r = repair_[static_cast<int>(now.who)];
-        if ((r.want && holds(r.of, k)) || (here.has_base && !on(now, k) && on(here.base, k)) || (!by_ace && (g == swap::Group::None || g == swap::Group::Clothes))) add(l, k);
+        if ((r.want && holds(r.of, k)) || (here.has_base && !on(now, k) && on(here.base, k)) || (!by_ace && (g == swap::Group::None || g == swap::Group::Clothes) && !of_a_look(now.who, k))) add(l, k);
     }
     return l;
 }
@@ -96,6 +106,79 @@ bool Session::give_up_leftovers(State& s) const
         any = true;
     }
     return any;
+}
+
+// The build: the one piece the game gives a character's body its proportions with. Every save has one of these, and which one changes with the story.
+// A person's body takes its place. Save Garage's list of the own look has none, so the own look came back without it: the body was not hers any more.
+namespace {
+constexpr std::uint32_t kBuilds[] = { // the game's layer 1e047664, without what belongs to somebody else: Vicki 4f23a9d1, Kat c91ce06d, the bachelor ac77002e
+    0x01b58f25, 0x0493f95d, 0x154286cd, 0x22a15897, 0x29a6278b, 0x3d95302f, 0x4515b980, 0x4eec8703, 0x595dfcfc, 0x60b2aa8f, 0x7a9cf563,
+    0x8595c4c1, 0x9d40f390, 0xbe097ca3, 0xbe8672b5, 0xc7ac1e45, 0xd3dd051d, 0xd6304f1e, 0xd88fe72d, 0xe3213548, 0xf8be3faf};
+const swap::Kit* build_in(const swap::Record* r, std::span<const std::uint32_t> of)
+{
+    if (r && r->readable) for (const Kit& k : r->kits) if (std::find(of.begin(), of.end(), k.id) != of.end()) return &k;
+    return nullptr;
+}
+}
+// Seen in saves that no tool had touched: in the outfits, and in no storage place. The first one is in most of them
+std::span<const std::uint32_t> Session::seen_builds(Who who)
+{
+    static constexpr std::uint32_t hers[] = {0xe3213548, 0x9d40f390, 0x595dfcfc, 0xd3dd051d, 0x60b2aa8f}, his[] = {0x01b58f25, 0xd6304f1e, 0x3d95302f};
+    return who == Who::Lucia ? std::span<const std::uint32_t>(hers) : his;
+}
+std::vector<std::pair<std::uint32_t, Kit>> Session::own_build(const State& now) const
+{
+    const Who who = now.who;
+    const Here& here = here_[static_cast<int>(who)];
+    const auto own_head = [&](const swap::Record* r) { return r && std::any_of(r->kits.begin(), r->kits.end(), [&](Kit k) { return swap::role_of(who, k.id) == swap::Role::Head && swap::is_own(who, k.id); }); };
+    const auto ready = [&](const Kit* k) { return k && live_.loaded({k->id}); };
+    struct Seen { const State* s; const std::vector<Mine>* mine; bool untouched; }; // mine: what Ace had put on then. untouched: by Ace, so every build in it is the game's
+    // One that Ace put on, or that came with somebody's body out of a code, is not the character's own
+    const auto its_own = [&](const swap::Record* r, const Seen& x) -> const Kit* {
+        const Kit* k = own_head(r) ? build_in(r, x.untouched ? std::span<const std::uint32_t>(kBuilds) : seen_builds(who)) : nullptr;
+        return k && ready(k) && (!x.mine || std::none_of(x.mine->begin(), x.mine->end(), [&](const Mine& m) { return m.r.kit == k->id; })) ? k : nullptr;
+    };
+    std::vector<Seen> looks, others; // the newest first: what led to this look, and all that Ace remembers of this character, from other saves too
+    const auto both = [&](const Step& x, std::vector<Seen>& l) { l.push_back({&x.own_end(), &x.mine, false}); l.push_back({&x.before.state, &x.mine_before, !x.parent}); };
+    for (const Step* x = history_->step(here.step); x; x = history_->step(x->parent)) if (x->who == who) both(*x, looks);
+    for (auto x = history_->steps.rbegin(); x != history_->steps.rend(); ++x) if (x->second.who == who) both(x->second, others);
+    for (auto m = history_->marks.rbegin(); m != history_->marks.rend(); ++m) if (m->who == who) {
+        const Step* x = history_->step(m->step);
+        others.push_back({&m->seen, x ? &x->mine : nullptr, !m->step});
+    }
+    std::vector<std::pair<std::uint32_t, Kit>> out;
+    for (const std::uint32_t slot : swap::look_records(now)) {
+        const swap::Record* is = now.find(slot);
+        const Kit* k = its_own(is, {&now, &here.mine, !here.step});
+        for (const bool same : {true, false}) for (const Seen& x : looks) {
+            if (k) break;
+            for (const auto& r : x.s->records) if ((!same || r.slot == slot) && !k) k = its_own(&r, x);
+        }
+        for (const Seen& x : others) if (!k) k = its_own(x.s->find(swap::kBaseLook), x); // of another save: the one of the base look, for every outfit
+        if (!k) k = build_in(is, seen_builds(who)); // beside a person's: the game puts it back at a load
+        const Kit usual{seen_builds(who).front()};
+        if (!ready(k)) k = ready(&usual) ? &usual : nullptr;
+        if (k) out.emplace_back(slot, *k);
+    }
+    return out;
+}
+std::vector<std::uint32_t> Session::left_behind(const State& now, const State& then) const
+{
+    std::vector<std::uint32_t> l;
+    const Here& here = here_[static_cast<int>(now.who)];
+    // An outfit that can't be read may need any of them. One that was never made is empty: Under::read_state()
+    for (const auto& r : now.records) if (!r.readable) if (const auto* b = here.has_base ? here.base.find(r.slot) : nullptr; !b || (b->readable && !b->kits.empty())) return l;
+    const auto stored_by_ace = [&](std::uint32_t k) { // on the way to this look. Put on alone is not enough: somebody else may have stored it
+        for (const Step* x = history_->step(here.step); x; x = history_->step(x->parent)) if (x->who == now.who && holds_place(x->own_end(), k) && !holds_place(x->before.state, k)) return true;
+        return false;
+    };
+    const auto keep = reserved(now);
+    for (std::size_t i = 0; i < now.places.size(); ++i) {
+        const std::uint32_t k = now.places[i];
+        if (!k || worn_place(static_cast<int>(i)) || in_outfits(then, k) || holds(now.other_uses, k) || holds(keep, k) || table_.is_made(k)) continue; // a made piece is nowhere else
+        if (under_->worn_place(k) < 0 && (of_a_look(now.who, k) || stored_by_ace(k)) && can_bring(now.who, k) && !other_needs(now.who, k)) add(l, k);
+    }
+    return l;
 }
 
 // A person or the own look. swap/ only takes out what it knows. A piece of another tool, or one of Ace's own when its files are gone,
@@ -148,6 +231,8 @@ swap::Plan Session::plan_look(const State& now, const Op& op, swap::Request& q, 
         if (live_.loaded({m.r.kit})) q.look_too.push_back({m.r.kit, m.version});
     }
 
+    if (own && (parts & swap::kBody)) q.look_back = own_build(now);
+
     // tried on, and the game did not show it: it stays out
     for (const std::uint32_t k : not_shown_) if (!holds(screen_lists(now), k)) q.custom.insert(q.custom.begin(), {k, -1});
 
@@ -191,6 +276,8 @@ swap::Plan Session::plan_look(const State& now, const Op& op, swap::Request& q, 
             l = swap::make_plan(now, q);
         }
     }
+    // Nobody is on any more: what they had stored gives its place back at once. It used to wait there for Undo, and the menu showed a full storage
+    if (own && again()) if (q.give_back = left_behind(now, swap::after_plan(now, l)); !q.give_back.empty()) l = swap::make_plan(now, q);
     return l;
 }
 // The pieces that a load takes off after this: those without a storage place, from earlier too and whoever put them on, and what a new hat pushes out

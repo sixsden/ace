@@ -120,6 +120,8 @@ struct Request {
                                           // clothes only with the own look. Without this list Ace leaves pieces it does not know in
     KitList look_too, worn_too;           // a person or the own look: these go into every outfit of the look, and into the outfit worn, as
                                           // well. Only for pieces the game always has ready itself: they get no place
+    std::vector<std::pair<uint32_t, Kit>> look_back; // the own look: this piece goes back into this one outfit of the look (its slot). No place either
+    std::vector<uint32_t> give_back;      // the own look: stored pieces that give their place back at once, if no outfit has them afterwards. Undo loads them again
     std::vector<uint32_t> game_keeps;     // hats, glasses and headphones: they go on the person, never into an outfit or a place (Plan::carry)
     KitList carry;                        // Undo to any state: these go on the person as well, in the same way
     std::vector<uint32_t> take_off;       // Undo: hats, glasses and headphones that only come off the person. The items menu had them before too

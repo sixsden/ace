@@ -2130,6 +2130,12 @@ void Session::fill(Look& look, Who who, const State& s) const
     look.places = s.places;
     for (std::size_t i = 0; i < s.places.size(); ++i) look.free_places += !s.places[i] && !worn_place(static_cast<int>(i));
     look.person = person_of(who, s, look.own_face);
+    if (look.own_face && !look.person) {
+        for (const auto& [slot, k] : own_build(s)) look.own_open = look.own_open || !holds(s.find(slot)->kits, k.id);
+        State with = s; // what the other character has on counts as used
+        if (const int o = 1 - static_cast<int>(who); seen_ok_[o]) for (const auto& r : seen_[o].records) for (const Kit k : r.kits) with.other_uses.push_back(k.id);
+        look.own_open = look.own_open || !left_behind(with, with).empty();
+    }
     const auto burnt = [&](std::uint32_t slot) { const swap::Record* r = s.find(slot); return r && std::any_of(r->kits.begin(), r->kits.end(), [](Kit k) { return swap::is_sunburn(k.id); }); };
     const auto looks = swap::look_records(s);
     look.sunburn = burnt(swap::kWornRecord) || burnt(s.active) || std::any_of(looks.begin(), looks.end(), burnt);

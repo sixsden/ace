@@ -291,6 +291,7 @@ struct Look {
     bool face_only = false;                     // of that person: the hair is not theirs
     bool sunburn = false;                       // a layer of sunburn is on
     bool own_face = true;                       // no person: is the face the character's own, or one Ace can't name?
+    bool own_open = false;                      // the own face is on, but "Put back the own look" still has something to do
     std::array<bool, kPlaces> places{};         // which storage places are in use
     int free_places = -1;                       // how many Ace may still use, -1: every empty one
     std::vector<ItemId> stored;                 // pieces that have a storage place already. Not the hat, glasses and headphones: the game fills those places itself

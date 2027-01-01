@@ -1734,7 +1734,7 @@ void Menu::look_row(Rect at)
         x -= 8;
         return used;
     };
-    if (button(kOwnLook, back, !now.hashes.empty() || !now.worn.empty() || !now.own_face))
+    if (button(kOwnLook, back, !now.hashes.empty() || !now.worn.empty() || !now.own_face || now.own_open))
         send({.op = Request::Op::own_look, .who = who_});
     if (button(kPiercings, "Take piercings out", !now.worn.empty() || !now.hashes.empty()))
         send({.op = Request::Op::piercings_out, .who = who_});

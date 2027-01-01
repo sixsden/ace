@@ -380,7 +380,7 @@ Keeps Session::without_place(Who who, std::uint32_t kit) const
 {
     const int w = static_cast<int>(who);
     if (const items::Item i = item(kit); i.id && i.label == items::Label::cannot) return Keeps::No;
-    if (holds(own_of(who), kit) || kit == kHerNails || among(kGiven, kit) || holds(needs_none_[w], kit)) return Keeps::Yes;
+    if (holds(own_of(who), kit) || kit == kHerNails || among(kGiven, kit) || among(seen_builds(who), kit) || holds(needs_none_[w], kit)) return Keeps::Yes;
     if (lent_[w].contains(kit) && on_other(who, kit)) return Keeps::Yes;
     if (item(kit).reason == "salon_polish") return Keeps::NotKnown; // no place would hold it better, and nobody has seen it stay without the salon's own row
     const hash::Need need = hash::place_need(index_, table_, who, kit);
