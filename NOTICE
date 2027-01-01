@@ -14,7 +14,7 @@ WHERE EACH FOLDER COMES FROM
   patterns/                      Ace's own code and scan; for some pieces data of Save Garage
   indexer/                       Ace's own code. Its lists of people and pieces use the same sources as catalog/
   actions/                       Ace's own code. src/skin_data.inc: the own pieces of Lucia and Jason in it are from Save Garage
-  app/                           Ace's own code. src/sliders.inc is from Save Garage; test/demo-items.tsv has names from the sources of catalog/
+  app/                           Ace's own code. src/sliders.inc is from Save Garage, src/skin_tones.inc from Save Garage 1.70.0; test/demo-items.tsv has names from the sources of catalog/
   facetest/, live/, maker/       Ace's own code. facetest/ uses swap/. live/ and maker/ follow notes on VISE's plugin interface
   preview/                       Ace's own code. The places and colors of the lamps are from VANTA / Modmee Character Editor 11.20 (GPL-3.0)
   installer/                     Ace's own code. Notices for WebView2, VISE and the two fonts (Open Font License): installer/src/licenses/

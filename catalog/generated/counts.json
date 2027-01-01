@@ -13,14 +13,14 @@
   "Saves | game_test_free": 3,
   "Saves | seen_in_save": 1928,
   "Saves | stayed_twice": 74,
-  "Saves | stayed_once": 127,
-  "Saves | own_piece_stayed": 124,
+  "Saves | stayed_once": 129,
+  "Saves | own_piece_stayed": 122,
   "Saves | own_piece_tested": 1,
   "Saves, uses 1 of 23 places | game_test_place": 20,
   "Saves, uses 1 of 23 places | stayed_in_place": 64,
   "Should save | item_list": 3894,
-  "Should save | own_piece": 751,
-  "Should save | always_loaded": 1772,
+  "Should save | own_piece": 748,
+  "Should save | always_loaded": 1775,
   "Untested | needs_place": 34735,
   "Untested | needs_place_masks": 8059,
   "Untested | gone_without_place": 18,
@@ -148,11 +148,11 @@
   "Animal parts": 2641
  },
  "by character": {
-  "jason (made for)": 22710,
+  "jason (made for)": 22706,
   "jason (tag)": 224,
-  "lucia (made for)": 21281,
+  "lucia (made for)": 21280,
   "lucia (tag)": 231,
-  "both (made for)": 13033,
+  "both (made for)": 13038,
   "both (tag)": 61,
   "unknown": 7461
  },
@@ -164,20 +164,20 @@
    "Can't be saved": 862
   },
   "jason": {
-   "Saves": 931,
-   "Should save": 2436,
+   "Saves": 929,
+   "Should save": 2434,
    "Saves, uses 1 of 23 places": 29,
    "Untested": 19538
   },
   "lucia": {
    "Saves": 1214,
-   "Should save": 2309,
+   "Should save": 2308,
    "Saves, uses 1 of 23 places": 39,
    "Untested": 17950
   },
   "both": {
-   "Saves": 107,
-   "Should save": 1630,
+   "Saves": 109,
+   "Should save": 1633,
    "Saves, uses 1 of 23 places": 16,
    "Untested": 11341
   }
@@ -419,9 +419,7 @@
    "both": 2
   },
   "Skin tones": {
-   "jason": 4,
-   "lucia": 1,
-   "both": 122
+   "both": 127
   },
   "Skin details": {
    "jason": 255,

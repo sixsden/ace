@@ -32,7 +32,7 @@ MISTAKES = [ # name, file, what stands there, what stands there instead
     ('a load in between is not noticed', 'maker.cpp', 'if (live_.loads() != loads_) { copier_->forget(); (void)write_book({}); return finish', 'if (false) { copier_->forget(); return finish'),
     ('it does not wait for the Session', 'maker.cpp', 'live_.saving() || (options_.wait && options_.wait()))', 'live_.saving())'),
     ('no word after a stop in the middle', 'maker.cpp', '(void)write_book(running);', ''),
-    ('a line of the file is believed', 'maker.cpp', 'if (in && id && id == id_of(c) &&', 'if (in && id &&'),
+    ('a line of the file is believed', 'maker.cpp', 'if (read && !in.fail() && id && id == id_of(c) &&', 'if (in && id &&'),
     ('people are not let go', 'maker.cpp', 'try { live_.release(l.request); } catch (...) {}', '{}'),
     ('the three numbers do not count', 'piece_id.cpp', 'c.palette ? c.numbers : std::array', 'false ? c.numbers : std::array'),
     ('a made piece counts as one of the game', 'menu.cpp', '.id != id) return false;', '.id != id) return true;'),
@@ -52,6 +52,14 @@ MISTAKES = [ # name, file, what stands there, what stands there instead
     ('a load between the steps is not noticed', 'steps.cpp', 'if (session_.game().loads() != loads_) {', 'if (false) {'),
     ('Undo does not make the piece again', 'steps.cpp', 'for (const uint32_t k : session_.undo_needs(who)) if', 'for (const uint32_t k : std::vector<uint32_t>{}) if'),
     ('the marked list is not used', 'menu.cpp', 'if (std::find(std::begin(kNot), std::end(kNot), c.original) != std::end(kNot))', 'if (false)'),
+    ('eyes: only the versions of the pair itself change', 'copier.cpp', 'for (auto* l : {&want.versions, &more}) for (auto& v : *l) if (v.files[1])', 'for (auto* l : {&want.versions}) for (auto& v : *l) if (v.files[1])'),
+    ('eyes: only 44e21c90 changes', 'copier.cpp', 'if (v.files[1]) v.files[1] = c.picture;', 'if (v.files[1] && v.id == kEyesBase) v.files[1] = c.picture;'),
+    ('eyes: the iris they have is made again', 'copier.cpp', 'if (now->files[1] == c.picture) return kSameEyes;', ''),
+    ('eyes: made without whole copies', 'copier.cpp', 'if (c.picture && !out.whole()) return', 'if (false) return'),
+    ('eyes: the file does not say the iris', 'maker.cpp', 'c.picture ? " " + hex(c.picture, 16) : ""', 'false ? " " + hex(c.picture, 16) : ""'),
+    ('eyes: not found out from the iris in the place', 'maker.cpp', 'if (iris(picture)) {', 'if (false) {'),
+    ('eyes: any piece takes an iris', 'menu.cpp', 'if (i.kind_name != kEyesKind || i.animal || table.layer(c.original).id != kEyes) return', 'if (false) return'),
+    ('eyes: any number is an iris', 'menu.cpp', 'if (!iris(c.picture)) return', 'if (false) return'),
 ]
 
 

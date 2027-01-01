@@ -2,6 +2,7 @@
 // single step, a stop in the middle, restart and load. The pretend game writes down everything Ace must never do (World::mistakes): a write into
 // the game's list of pieces or into a template is one of them.
 #include "check.hpp"
+#include "ace/maker/irises.hpp"
 #include "piece_id.hpp"
 #include "pretend.hpp"
 #include "text.hpp"
@@ -21,7 +22,7 @@ const Choice kVestP{kOlive, kPurple}, kGlovesP{kBlackGloves, kPurple}, kPantsP{k
 const std::vector<Choice> kAll{kVestP, kGlovesP, kPantsP, kNavy};
 const Who kBoth[]{Who::Jason, Who::Lucia};
 std::string of(Who w) { return w == Who::Jason ? "Jason" : "Lucia"; }
-World::Makes makes_of(const Choice& c) { return {c.original, id_of(c), c.pattern, c.palette, c.numbers, true, 0}; }
+World::Makes makes_of(const Choice& c) { return {c.original, id_of(c), c.pattern, c.palette, c.numbers, true, 0, c.picture}; }
 const ace::swap::Person* person(uint64_t model) { for (auto& p : ace::swap::people()) if (p.model_key == model) return &p; return nullptr; }
 
 struct Setup { Who who = Who::Jason; bool whole = false, resident = true, wearers = false; std::function<void(World&)> also; };
@@ -108,6 +109,17 @@ void ids()
     c = kVestP; c.numbers = {1, 2, 3};
     expect(id_of(c) == id_of(kVestP), "numbers without a palette do not");
     expect(!id_of({kOlive}) && !id_of({0, kPurple}), "no choice, no number");
+    // eyes with another iris. These numbers are in saves too, and never change again
+    const auto eyes = [](uint32_t of, uint64_t picture) { return id_of({.original = of, .picture = picture}); };
+    expect(eyes(0xb70bb068, 0xf4840ef42714d070) == 0x3386f1f4 && eyes(0x9b098d4e, 0xf4840ef42714d070) == 0x412a1070 && eyes(0x90355d25, 0x307eedd0f1687fbc) == 0x4468b66e && eyes(0x9342c964, 0x047a0ccd9ec53d59) == 0x0f91fcb4,
+        "eyes: " + hex(eyes(0xb70bb068, 0xf4840ef42714d070)) + " " + hex(eyes(0x9342c964, 0x047a0ccd9ec53d59)));
+    std::set<uint32_t> all;
+    for (const Def& d : kRealEyes) for (const Iris& i : kIrises) all.insert(eyes(d.id, i.picture));
+    expect(all.size() == kRealEyes.size() * std::size(kIrises), "each pair with each iris has its own");
+    c = {.original = 0xb70bb068, .pattern = kPurple, .picture = 0xf4840ef42714d070};
+    expect(!id_of(c), "a pattern and an iris: no number");
+    c.pattern = 0; c.palette = 0x3b8b3457;
+    expect(!id_of(c) && !eyes(0, 0xf4840ef42714d070), "a palette and an iris: no number");
 }
 
 void straight(bool whole)
@@ -760,6 +772,138 @@ void file()
     expect(r.m->made(Who::Jason).size() == 2 && r.remove({0x13572468}).text.find("Ace didn't make") != std::string::npos && r.place(0x13572468) == 11, "another tool's piece stays: " + r.m->reply().text);
     r.clean("file");
 }
+
+// ---- eyes ----
+constexpr uint32_t kDancer = 0xb70bb068, kMandy = 0x9342c964, kLuciasOwn = 0x9b098d4e, kJasonsOwn = 0x90355d25, kAndres = 0x99572eec, kBush = 0x59843a41;
+constexpr uint64_t kBlue = 0xf4840ef42714d070;
+uint64_t iris_in(World& g, uint32_t id) { for (auto& v : g.seen(id).vers) if (v.id == kEyesBase) return v.tex_a; return 0; }
+Setup eyes_of(Who w, std::vector<Choice> all) { return {.who = w, .whole = true, .also = [all](World& g) { g.real_eyes(true); for (auto& c : all) g.may_make(makes_of(c)); }}; }
+Choice other_iris(uint32_t of, uint64_t picture) { return {.original = of, .picture = picture}; }
+
+void eyes()
+{
+    // every pair of the real data, one new iris each, and what stands in the place against the pretend game's own rule
+    for (const Who w : kBoth) for (const Def& d : kRealEyes) {
+        const bool his = std::any_of(d.vers.begin(), d.vers.end(), [](const Ver& v) { return v.id == 0x6fa34840; }) || [&] { World g; g.real_eyes(true); const Def s = g.seen(d.id); return s.vers.size() == 4; }();
+        if (his != (w == Who::Jason)) continue;
+        uint64_t now = 0;
+        { World g; g.real_eyes(true); now = iris_in(g, d.id); }
+        const Choice c = other_iris(d.id, now == kBlue ? kIrises[0].picture : kBlue), same = other_iris(d.id, now);
+        Rig r(eyes_of(w, {c}));
+        const std::string t = of(w) + " " + hex(d.id), before = r.outside(), originals = r.originals();
+        expect(now && iris(now) && r.m->picture_of(d.id) == now, t + ": the iris is read out of the game: " + hex(r.m->picture_of(d.id), 16));
+        const Reply no = r.make({same});
+        expect(no.how == How::Failed && no.text.starts_with(kSameEyes) && r.outside() == before, t + ": the iris it has: " + no.text);
+        const Reply a = r.make({c});
+        const uint32_t id = id_of(c);
+        const int p = r.place(id);
+        expect(a.how == How::Done && p >= 0, t + ": " + a.text + r.tail());
+        if (p < 0) { r.clean(t); continue; }
+        const Def is = r.g.place(w, p), was = r.g.seen(d.id);
+        expect(is == r.full(c) && r.g.listed(id) == r.full(c) && is.category == kEyes, t + ": whole, as the pretend game puts it together");
+        // by hand too: the same versions, each with the new iris and nothing else that is new
+        bool good = is.vers.size() == was.vers.size() && is.vers.size() == (his ? 4u : 2u) && is.palette == r.full(c).palette;
+        for (auto& v : was.vers) { const auto x = std::find_if(is.vers.begin(), is.vers.end(), [&](const Ver& y) { return y.id == v.id; });
+            good = good && x != is.vers.end() && x->tex_a == c.picture && x->shape == v.shape && x->tex_b == v.tex_b && x->material == v.material && x->layer == v.layer && x->tags == v.tags && x->masks == v.masks; }
+        expect(good, t + ": only the iris is another one, in every version");
+        expect(r.m->picture_of(id) == c.picture && r.m->stand_in(id) == d.id && Maker::made_eyes(r.m.get(), id) && !Maker::made_eyes(r.m.get(), d.id), t + ": Ace knows it as eyes");
+        expect(r.originals() == originals && !r.g.memory_writes, t + ": no piece of the game is changed");
+        expect(r.make({c}).text == "It is stored already.", t + ": again: " + r.m->reply().text);
+        expect(r.remove({id}).how == How::Done && r.outside() == before, t + ": out again" + r.tail());
+        r.clean(t);
+    }
+}
+
+void eyes_all() // all 14 on one pair, from the original each time
+{
+    std::vector<Choice> all;
+    for (const Iris& i : kIrises) all.push_back(other_iris(kDancer, i.picture));
+    Rig r(eyes_of(Who::Lucia, all));
+    const std::string before = r.outside();
+    const uint64_t own = iris_in(r.g, kDancer);
+    int made = 0;
+    for (const Choice& c : all) {
+        const Reply a = r.make({c});
+        if (c.picture == own) { expect(a.text.starts_with(kSameEyes), "its own: " + a.text); continue; }
+        expect(a.how == How::Done && r.place(id_of(c)) >= 0 && r.g.place(Who::Lucia, r.place(id_of(c))) == r.full(c), hex(c.picture, 16) + ": " + a.text + r.tail());
+        expect(r.remove({id_of(c)}).how == How::Done && r.outside() == before, hex(c.picture, 16) + ": out");
+        ++made;
+    }
+    expect(made == static_cast<int>(std::size(kIrises)) - 1, "all but its own");
+    r.clean("all of them");
+}
+
+void eyes_refused()
+{
+    const Choice c = other_iris(kDancer, kBlue);
+    const auto one = [&](const std::string& what, const std::string& says, const Choice& wanted, Setup s) {
+        Rig r(std::move(s));
+        const std::string before = r.outside();
+        const Reply a = r.make({wanted});
+        expect(a.how == How::Failed && a.text.find(says) != std::string::npos, what + ": says " + a.text + r.tail());
+        expect(r.outside() == before && !r.g.memory_writes && !r.g.adds, what + ": nothing was touched");
+        r.clean(what);
+    };
+    Setup part = eyes_of(Who::Lucia, {c}); part.whole = false;
+    one("without whole copies", "Another eye color needs \"complete_clothes = on\" in the file ace.ini.", c, part);
+    Choice both = c; both.pattern = kPurple;
+    one("a pattern too", "Eyes only take another eye color.", both, eyes_of(Who::Lucia, {c}));
+    Setup bare = eyes_of(Who::Lucia, {c});
+    bare.also = [also = bare.also](World& g) { also(g); for (uint32_t k = kDancer; k; k = g.files.at(k).link) for (auto& v : g.files.at(k).vers) v.tex_a = 0; };
+    one("no picture at all", "Ace can't read the color of these eyes.", c, bare);
+}
+
+void eyes_restart() // a save and a new start, with the file and without it
+{
+    for (const auto& [w, kit] : {std::pair{Who::Lucia, kDancer}, {Who::Lucia, kMandy}, {Who::Lucia, kLuciasOwn}, {Who::Jason, kJasonsOwn}, {Who::Jason, kAndres}, {Who::Jason, kBush}}) for (const bool book : {true, false}) {
+        const Choice c = other_iris(kit, [&] { World g; g.real_eyes(true); return iris_in(g, kit) == kBlue ? kIrises[0].picture : kBlue; }());
+        Rig r(eyes_of(w, {c}));
+        const std::string t = of(w) + " " + hex(kit) + (book ? "" : " without the file");
+        expect(r.make({c}).how == How::Done, t + ": made" + r.tail());
+        r.g.start_save(); r.run(1'000);
+        const Saved save = r.g.made_saves.back();
+        for (const int times : {1, 2, 3}) {
+            if (!book) for (const char* f : {"t-made.txt", "t-made-copy.txt"}) fs::remove(r.folder / f);
+            r.load(save, times != 2);
+            const auto made = r.m->made(w);
+            expect(made.size() == 1 && made[0].whole && made[0].id == id_of(c) && made[0].choice.picture == c.picture && made[0].choice.original == kit && !made[0].choice.pattern, t + ": known again" + (made.empty() ? "" : made[0].trouble) + r.tail());
+            expect(r.m->picture_of(id_of(c)) == c.picture && r.m->stand_in(id_of(c)) == kit && Maker::made_eyes(r.m.get(), id_of(c)), t + ": as eyes");
+            const Def d = r.g.place(w, r.place(id_of(c)));
+            expect(std::all_of(d.vers.begin(), d.vers.end(), [&](const Ver& v) { return v.tex_a == c.picture && v.tex_b && (v.shape || v.id == 0x337b1e77 /* the game itself has no eyeball there */); }) && !d.link && d.vers.size() == (w == Who::Jason ? 4u : 2u), t + ": the save has every version");
+            expect(r.make({c}).text == "It is stored already.", t + ": " + r.m->reply().text);
+        }
+        expect(r.remove({id_of(c)}).how == How::Done && r.make({c}).how == How::Done, t + ": and made again: " + r.m->reply().text + r.tail());
+        r.clean(t);
+    }
+}
+
+void eyes_file()
+{
+    const Choice c = other_iris(kDancer, kBlue);
+    Setup s = eyes_of(Who::Lucia, {c});
+    Rig r(s);
+    expect(r.make({kVestP}).how == How::Done && r.make({c}).how == How::Done, "made" + r.tail());
+    const auto text = [&] { std::string all; std::ifstream f(r.folder / "t-made.txt"); std::getline(f, all, '\0'); return all; };
+    const std::string all = text(), vest = "piece " + hex(id_of(kVestP)) + " 858eaa22 f5dc2c7d 00000000 0 0 0 00000000 0", line = "piece " + hex(id_of(c)) + " b70bb068 00000000 00000000 0 0 0 00000000 0 f4840ef42714d070";
+    expect(all.find(vest + "\n") != std::string::npos, "clothes stay as an older Ace writes them: " + all);
+    expect(all.find(line + "\n") != std::string::npos, "eyes say their iris: " + all);
+    // what an older Ace reads of that line: no pattern, no palette. Its number is 0, and it leaves the line out
+    expect(!id_of({kDancer}), "an older Ace leaves it out");
+    const auto with = [&](const std::string& lines) { r.m.reset(); for (const char* f : {"t-made.txt", "t-made-copy.txt"}) std::ofstream(r.folder / f) << lines; r.start(); };
+    with(vest + "\n" + line + "\n");
+    expect(r.m->choice_of(id_of(kVestP)) && r.m->choice_of(id_of(c)) && r.m->choice_of(id_of(c))->picture == kBlue, "both are read");
+    with(vest + "\r\n" + line + "\r\n");
+    expect(r.m->choice_of(id_of(kVestP)) && r.m->choice_of(id_of(c)), "also with the line ends of Windows");
+    with(line + "\n" + vest);
+    expect(r.m->choice_of(id_of(kVestP)) && r.m->choice_of(id_of(c)), "also without a last line end");
+    with(vest + " \n" + line.substr(0, line.size() - 1) + "1\n");
+    expect(r.m->choice_of(id_of(kVestP)) && !r.m->choice_of(id_of(c)), "a wrong iris is left out");
+    with(vest + " f4840ef42714d070\n" + line.substr(0, line.size() - 17) + "\n");
+    expect(!r.m->choice_of(id_of(kVestP)) && !r.m->choice_of(id_of(c)), "an iris on clothes, and eyes without one, are left out");
+    r.run(3'000);
+    expect(r.m->made(Who::Lucia).size() == 2 && r.m->stand_in(id_of(c)) == kDancer, "and what is stored is found out again");
+    r.clean("file");
+}
 } // namespace
 
 int main(int argc, char** argv)
@@ -769,7 +913,8 @@ int main(int argc, char** argv)
     fs::create_directories(root);
     check::Parts parts{{"ids", ids}, {"straight", [] { straight(false); }}, {"straight-whole", [] { straight(true); }}, {"several", [] { several(false); }}, {"several-whole", [] { several(true); }},
         {"both", [] { both_characters(false); }}, {"both-whole", [] { both_characters(true); }}, {"full", full}, {"refusals", refusals}, {"taken", taken}, {"saves", [] { saves(false); }}, {"saves-whole", [] { saves(true); }},
-        {"stops", stops}, {"add-step", add_step}, {"wrong-copies", wrong_copies}, {"restart", restart}, {"loading", loading}, {"meddling", meddling}, {"file", file}, {"note", note}, {"away", away}, {"words", words}, {"in-use", in_use}, {"waiting", waiting}};
+        {"stops", stops}, {"add-step", add_step}, {"wrong-copies", wrong_copies}, {"restart", restart}, {"loading", loading}, {"meddling", meddling}, {"file", file}, {"note", note}, {"away", away}, {"words", words}, {"in-use", in_use}, {"waiting", waiting},
+        {"eyes", eyes}, {"eyes-all", eyes_all}, {"eyes-refused", eyes_refused}, {"eyes-restart", eyes_restart}, {"eyes-file", eyes_file}};
     for (const auto& [name, kind] : {std::pair{"native", K::Native}, {"read", K::Read}, {"write", K::Write}, {"lookup", K::Lookup}}) for (const bool whole : {false, true}) for (int how = 0; how < 4; ++how) {
         const bool forever = how & 1, silent = how & 2;
         if ((silent && kind != K::Native && kind != K::Write) || (whole && kind == K::Write)) continue;

@@ -43,6 +43,7 @@ public:
     bool has_text() const;
 
     // Makes a rectangle a stop. Returns true when it was clicked, or Enter or Space was pressed on it.
+    // round below 0: it shows by itself where the keyboard is.
     bool stop(Id id, Rect r, float round = 8);
     bool focused(Id id) const { return focus == id; }
 

@@ -6,6 +6,7 @@
 #include "ace/maker/steps.hpp"
 #endif
 #include "check.hpp"
+#include "ace/maker/irises.hpp"
 #include "patterns.hpp"
 #include "pretend.hpp"
 #include "text.hpp"
@@ -71,7 +72,7 @@ struct Rig {
         start();
         run(30'000);
     }
-    ~Rig() { stop(); }
+    ~Rig() { stop(); ace::swap::set_made_eyes(nullptr, nullptr); }
 #ifdef ACE_MADE
     std::unique_ptr<Steps> steps;
     void stop() { if (s) s->end_disk(); steps.reset(); m.reset(); s.reset(); }
@@ -100,6 +101,7 @@ struct Rig {
 #ifdef ACE_MADE
         table.set_made(&Maker::made_from, m.get());
         index_.set_made(&Maker::made_from, m.get());
+        ace::swap::set_made_eyes(&Maker::made_eyes, m.get());
 #endif
         seen_ = -1;
 #ifdef ACE_MADE
@@ -200,6 +202,38 @@ void rules()
     expect(scan_.size() > 60'000 && !unknown, std::to_string(unknown) + " of " + std::to_string(scan_.size()) + " numbers of the scan could be given to a new piece. Run make_numbers.py");
     const Choice taken{0x4adbd306, 0x09979259}; // comes out as 12d0debc, a piece of the scan
     expect(id_of(taken) == 0x12d0debc && o.of_the_game(id_of(taken)), "a number the scan has is refused");
+}
+
+// Every pair of eyes of the list, and everything else, with an iris
+void eye_rules()
+{
+    constexpr uint64_t blue = 0xf4840ef42714d070;
+    const auto all = [](uint32_t, uint32_t) { return true; };
+    const Options o = options(table, index_, *pieces, covers);
+    int pairs = 0, lucia = 0, jason = 0, others = 0, no_layer = 0, taken = 0, back = 0;
+    std::set<uint32_t> ids;
+    for (uint32_t i = 0; i < index_.size(); ++i) {
+        const ace::items::Item x = index_.at(i);
+        const Choice c{.original = x.id, .picture = blue};
+        const std::string l = refuse(table, index_, Who::Lucia, c, all), j = refuse(table, index_, Who::Jason, c, all);
+        if (x.kind_name != "Eyes") { ++others; if (l.empty() || j.empty()) expect(false, "no eyes: " + hex(x.id)); continue; }
+        ++pairs;
+        if (table.layer(x.id).id != kEyes) { ++no_layer; expect(!l.empty() && !j.empty(), "eye caps and the like: " + hex(x.id)); continue; }
+        expect(!table.is_child(x.id) || (!l.empty() && !j.empty()), "a child's eyes: " + hex(x.id));
+        lucia += l.empty(); jason += j.empty();
+        if (!l.empty() && !j.empty()) continue;
+        if (x.who == ace::items::kLucia) expect(!j.empty(), "hers are not for him: " + hex(x.id));
+        if (x.who == ace::items::kJason) expect(!l.empty(), "his are not for her: " + hex(x.id));
+        for (const Choice& no : {Choice{x.id, kPurple}, Choice{x.id, 0, 0x3b8b3457, {1, 2, 3}, 0x1bd029b3}, Choice{.original = x.id, .picture = 5}}) expect(!refuse(table, index_, Who::Lucia, no, all).empty() && !refuse(table, index_, Who::Jason, no, all).empty(), "no clothes, and no unknown iris: " + hex(x.id));
+        for (const Iris& n : kIrises) { const uint32_t id = id_of({.original = x.id, .picture = n.picture}); taken += o.of_the_game(id); expect(ids.insert(id).second, "a number comes twice: " + hex(id)); }
+    }
+    std::cout << "note pairs of eyes in the list: " << pairs << ", another iris for " << lucia << " of Lucia's and " << jason << " of Jason's. Not in the layer of eyes: " << no_layer << ". Numbers that belong to a piece of the game: " << taken << "\n";
+    expect(pairs > 2'000 && lucia + jason > 2'000 && others > 50'000 && no_layer < 100 && taken < 5, "the list is there");
+    for (const uint32_t k : {0xadb206b7u, 0xbf43d9ddu, 0x11ad73a0u, 0x86aeae58u}) expect(refuse(table, index_, Who::Lucia, {.original = k, .picture = blue}, all) == "Only eyes can get an eye color.", "eye caps: " + hex(k));
+    expect(refuse(table, index_, Who::Lucia, {.original = 0xb70bb068, .picture = 1}, all) == "Ace doesn't know this eye color." && refuse(table, index_, Who::Jason, {.original = 0xb70bb068, .picture = blue}, all) == "This piece only fits Lucia.", "the words");
+    // the number alone says what it was made from: also for the real eyes of both
+    o.originals([&](uint32_t k) { for (const Def& d : kRealEyes) back += k == d.id; return false; });
+    expect(back == static_cast<int>(kRealEyes.size()), "the pairs of the tests are among the originals: " + std::to_string(back));
 }
 
 // The pattern list and the maker say the same about every piece
@@ -526,7 +560,7 @@ int main(int argc, char** argv)
     for (auto& [his, her] : hers) if (!her) { std::cout << "FAILED: no piece of hers for " << hex(his) << "\n"; return 1; }
     her_clothes = {{one("Shoes", 0), kMyShoes}, {one("Pants", 1), kSaveShorts}, {one("T-shirts and tops", 0), kMyShirt}};
     for (auto& [k, like] : her_clothes) if (!k) { std::cout << "FAILED: no clothes of hers like " << hex(like) << "\n"; return 1; }
-    check::Parts parts{{"rules", rules}, {"today", today}, {"two-pants", two_pants}, {"same-list", list}};
+    check::Parts parts{{"rules", rules}, {"eye-rules", eye_rules}, {"today", today}, {"two-pants", two_pants}, {"same-list", list}};
     if (kKnows) {
         for (const Who w : {Who::Jason, Who::Lucia}) for (const bool whole : {false, true}) for (const auto& [name, c] : {std::pair{"vest", kVestP}, {"gloves", kGlovesP}, {"pants", kPantsP}, {"colors", kNavy}})
             parts.push_back({std::string(name) + (w == Who::Jason ? "-jason" : "-lucia") + (whole ? "-whole" : ""), [=] { one_piece(w, c, whole); }});

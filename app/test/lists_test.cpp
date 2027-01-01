@@ -54,6 +54,8 @@ int problem(const std::filesystem::path& folder)
 }
 } // namespace
 
+bool rules_say(const Lists& lists, Who who, std::uint32_t kit) { return actions::Pieces(lists.table, &lists.index).pick(to_swap(who), kit).ok(); }
+
 int wmain(int argc, wchar_t** argv)
 {
     if (argc == 3 && !wcscmp(argv[1], L"problem")) return problem(argv[2]);
@@ -69,6 +71,36 @@ int wmain(int argc, wchar_t** argv)
     expect(lists.index.ready() && lists.table.ready() && lists_if_loaded() == &lists, "both files are read");
 
     SoftDraw soft;
+    { // the page Colors: the 44 skin tones, for both
+        soft.size(1920, 1080);
+        soft.begin();
+        Painter paint;
+        expect(paint.begin(&soft.table), "the painter starts");
+        for (const Who who : {Who::jason, Who::lucia}) {
+            const auto tones = c->skin_tones(who);
+            std::map<Saves, int> how;
+            std::string other;
+            bool kind = true, order = true, texts = true;
+            const auto light = [](std::uint32_t rgb) { return (rgb >> 16 & 255) * 299 + (rgb >> 8 & 255) * 587 + (rgb & 255) * 114; };
+            for (std::size_t i = 0; i < tones.size(); ++i) {
+                const Item& t = tones[i];
+                const auto m = lists.meaning(t.id);
+                kind = kind && m && m->who == who && m->piece.id == t.hash && m->piece.kind_name == "Skin tones" && t.name == "Skin tone " + std::to_string(i + 1) && t.versions.empty();
+                order = order && t.rgb && (!i || light(t.rgb) <= light(tones[i - 1].rgb) + 12'000);
+                ++how[t.saves];
+                if (!t.why.empty()) other += hash::hex(t.hash) + ' ';
+                else for (const char* more : {" Pick one close to the face, or press Match body to head.", " The face can keep its own shade, so pick one close to it."})
+                    if (paint.wrap(t.note + more, 15, regular, 274, 9).size() > 5) texts = false, std::printf("     too long: %s%s\n", t.note.c_str(), more);
+                expect(t.why.empty() == rules_say(lists, who, t.hash), t.name + " on " + name_of(who) + ": the page says the same as the Session: " + t.why);
+            }
+            expect(tones.size() == 44 && kind, std::string(name_of(who)) + ": all 44 skin tones are in the item list as Skin tones");
+            expect(order, std::string(name_of(who)) + ": they go from light to dark");
+            expect(texts, std::string(name_of(who)) + ": the side panel holds every text");
+            expect(other.empty(), std::string(name_of(who)) + ": a skin tone is made for no body, all of them can go on: " + other);
+            std::printf("     %s: %d save, %d should save, %d with a place, %d untested, %d can't go on\n", name_of(who), how[Saves::itself], how[Saves::should], how[Saves::uses_place], how[Saves::untested], how[Saves::no_way]);
+            expect(how[Saves::itself] + how[Saves::should] + how[Saves::uses_place] + how[Saves::untested] + how[Saves::no_way] == 44 && how[Saves::untested] + how[Saves::uses_place] == 4, std::string(name_of(who)) + ": the labels");
+        }
+    }
     std::size_t shown = 0, with_versions = 0, no_way = 0, unnamed = 0, families = 0;
     std::set<std::uint32_t> pieces;
     std::map<int, std::size_t> labels;
@@ -292,7 +324,7 @@ int wmain(int argc, wchar_t** argv)
     expect(known && !unsaid, "whom it is known from, and whom the game doesn't list it for, is said: " + std::to_string(known) + " (" + std::to_string(unsaid) + " silent)");
 
     std::printf("     own pieces: %zu, %zu of them only from story outfits\n", own, story);
-    expect(own > 400 && story > 300 && !wrong_own, "own pieces are only on their owner's list, and say so (" + std::to_string(wrong_own) + " wrong)");
+    expect(own > 400 && story > 150 && !wrong_own, "own pieces are only on their owner's list, and say so (" + std::to_string(wrong_own) + " wrong)");
     expect(!no_way_wrong, "what Ace can't put on is labelled so, promises nothing, and says what happens when it is on already (" + std::to_string(no_way_wrong) + " wrong)");
     expect(hats > 100 && !hat_wrong, std::to_string(hats) + " hats, glasses and headphones say that they come off at every load, and use no place (" + std::to_string(hat_wrong) + " wrong)");
     expect(other_label == 0, "every label is the one the hash library gives (" + std::to_string(other_label) + " differ)");

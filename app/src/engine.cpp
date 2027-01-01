@@ -15,6 +15,8 @@ Feature feature_of(const Request& r)
     using Op = Request::Op;
     switch (r.op) {
     case Op::pattern:
+    case Op::skin_tone:
+    case Op::eye_colour:
     case Op::put_on:
     case Op::take_off: return Feature::put_on;
     case Op::swap:
@@ -180,6 +182,8 @@ Reply Engine::run(const Request& r)
     case Op::clothes_off: return actions_->clothes_off(r.who);
     case Op::give_back: return actions_->give_back(r.who, r.ticked);
     case Op::pattern: return actions_->pattern(r.who, *r.order);
+    case Op::skin_tone: return actions_->skin_tone(r.who, r.hash.hash);
+    case Op::eye_colour: return actions_->eye_colour(r.who, r.picture);
     }
     return {};
 }

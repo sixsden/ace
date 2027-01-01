@@ -61,6 +61,7 @@ void with_people(World& g, Who who) // the own body and toenails, two people, na
 {
     const auto w = ace::to_swap(who);
     const Cast c = cast(who);
+    g.real_eyes(); // whoever has one of these pairs has it as in the real game
     person(g, *c.one); person(g, *c.two);
     const Halves own = kOwn[static_cast<int>(w)];
     for (const std::uint32_t k : {own.upper, own.lower}) file(g, k, true);
@@ -1368,6 +1369,591 @@ void no_sunburn()
         }
     }
 }
+// ---- another color for the eyes ----
+struct WholeOn { bool was = std::exchange(complete_clothes, true); ~WholeOn() { complete_clothes = was; } }; // it needs whole copies, as the shipped ace.ini has them
+constexpr std::uint64_t kEyeBlue = 0xf4840ef42714d070;
+using ace::maker::kIrises;
+std::uint32_t eyes_id(std::uint32_t original, std::uint64_t picture) { return ace::maker::id_of({.original = original, .picture = picture}); }
+void may_color(World& g, std::uint32_t original) { for (const auto& i : kIrises) g.may_make({.from = original, .id = eyes_id(original, i.picture), .average = true, .picture = i.picture}); }
+std::uint64_t iris_of(const World& g, std::uint32_t kit) { for (const auto& v : g.seen(kit).vers) if (v.id == ace::swap::kBaseState) return v.tex_a; return 0; }
+std::uint32_t eyes_of(const World& g) { std::uint32_t k = 0; for (const Kit x : g.body()) if (lists->table.layer(x.id).id == ace::maker::kEyes) k = x.id; return k; }
+std::uint32_t eyes_of(const Person& p) { for (const Kit k : ace::swap::kits(p.face)) if (ace::swap::role_of(p.who, k.id) == ace::swap::Role::Eyes) return k.id; return 0; }
+const Person* called(ace::swap::Who w, const std::string& n) { for (const Person& p : ace::swap::people()) if (p.who == w && n == p.name && p.kind != ace::swap::PersonKind::Own) return &p; return nullptr; }
+std::vector<const Person*> with_real_eyes(Who who) // nullptr first: the character's own. Then people whose eyes are in the real data
+{
+    std::vector<const Person*> l{nullptr};
+    const auto w = ace::to_swap(who);
+    if (who == Who::lucia) l.push_back(called(w, "Dancer Nine1Nine (F)"));
+    for (const Person& p : ace::swap::people()) {
+        if (p.who != w || p.kind == ace::swap::PersonKind::Own || !p.model_key || !pieces->offered(p) || p.has(ace::swap::kPRecipe) || p.has(ace::swap::kPRawWorn) || l.size() > 8 || std::find(l.begin(), l.end(), &p) != l.end()) continue;
+        if (const std::uint32_t k = eyes_of(p); k && std::any_of(pretend::kRealEyes.begin(), pretend::kRealEyes.end(), [&](const Def& d) { return d.id == k; })) l.push_back(&p);
+    }
+    return l;
+}
+std::string but_eyes_of(const std::string& s) // facts() without the eyes and their places
+{
+    std::string t;
+    std::istringstream in(s);
+    for (std::string line; std::getline(in, line); t += "\n") {
+        std::istringstream p(line);
+        for (std::string k; p >> k;) {
+            std::uint32_t id = 0;
+            try { id = static_cast<std::uint32_t>(std::stoul(k.substr(0, 8), nullptr, 16)); } catch (const std::exception&) {}
+            if (k.size() < 8 || (id && lists->table.layer(id).id != ace::maker::kEyes)) t += k + " ";
+        }
+    }
+    return t;
+}
+std::string but_eyes(const World& g) { return but_eyes_of(facts(g)); }
+std::string all_of(const PatternWork::Eyes& e) { char c[120]; std::snprintf(c, sizeof c, "known %d kit %08x original %08x picture %016llx places %d ", e.known, e.kit, e.original, static_cast<unsigned long long>(e.picture), e.places); return c + e.why_not; }
+bool says(const Together& d, const char* what) { return std::any_of(d.log.begin(), d.log.end(), [&](const std::string& l) { return l.find(what) != std::string::npos; }); }
+bool same_but_order(const std::string& was, const World& g) { const std::string d = differs(was, facts(g)); return d.find(" +") == std::string::npos && d.find(" -") == std::string::npos; } // a piece that is made again takes any free place
+// Exactly this pair is on, in the look and on the body, has its place, and the menu knows all about it
+bool eyes_are(Together& d, std::uint32_t original, std::uint64_t picture, bool made, const std::string& t)
+{
+    d.run(1'500);
+    const std::uint32_t kit = made ? eyes_id(original, picture) : original;
+    const auto e = d.w->eyes_on(d.sw);
+    bool ok = expect(many(d.g, ace::maker::kEyes) == 1 && eyes_of(d.g) == kit, d.kits_and(t + ": exactly this pair is on"));
+    if (made) ok &= expect(place(d.g, kit) >= 0 && iris_of(d.g, original) != picture, t + ": and has a storage place" + d.tail());
+    ok &= expect(e.known && e.kit == kit && e.original == original && e.picture == picture, t + ": the menu knows it: " + all_of(e));
+    ok &= expect(ace::swap::role_of(d.sw, kit) == ace::swap::Role::Eyes && ace::swap::is_core(d.sw, kit), t + ": it counts as eyes");
+    int stored = 0;
+    for (int i = 0; i < 23; ++i) if (const auto k = d.g.in_place(d.g.who, i); k && d.w->made(k) && lists->table.layer(k).id == ace::maker::kEyes) ++stored;
+    ok &= expect(stored == (made ? 1 : 0), t + ": no made pair is left in a place: " + std::to_string(stored) + d.tail());
+    return ok;
+}
+std::uint64_t another(std::uint64_t than, std::uint64_t and_than = 0) { for (const auto& i : kIrises) if (i.picture != than && i.picture != and_than) return i.picture; return 0; }
+
+// The own eyes and those of eight people: another color, a save and a restart, another one from there, the way back, and Undo of it all
+void eyes_people()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) for (const Person* p : with_real_eyes(who)) {
+        Together d(who);
+        const std::string t = std::string(name(who)) + ", " + (p ? p->name : "own look");
+        std::vector<std::string> was;
+        if (p) {
+            person(d.g, *p);
+            const auto r = d.other(d.s->become(d.sw, p->id, ace::swap::kFace));
+            if (!expect(r.how == How::Done, d.kits_and(t + ": the face: " + r.text))) continue;
+            d.run(1'500);
+        }
+        if (many(d.g, ace::maker::kEyes) > 1) { // Donnie, the only one
+            const std::string before = facts(d.g);
+            const auto e = d.w->eyes_on(d.sw);
+            const auto r = d.all(d.w->eyes(d.sw, kEyeBlue));
+            std::printf("     %s: %s\n", t.c_str(), r.text.c_str());
+            expect(!e.known && e.why_not.starts_with("Two pairs of eyes are on") && r.how == How::Failed && facts(d.g) == before, d.kits_and(t + ": two pairs: " + all_of(e)));
+            continue;
+        }
+        const std::uint32_t original = p ? eyes_of(*p) : eyes_of(ace::swap::own_look(d.sw));
+        may_color(d.g, original);
+        const std::uint64_t own = iris_of(d.g, original), one = own == kEyeBlue ? another(own) : kEyeBlue, two = another(own, one);
+        if (!expect(own && ace::maker::iris(own), d.kits_and(t + ": real eyes")) || !eyes_are(d, original, own, false, t + ", first")) continue;
+        std::printf("     %s: eyes %08x, iris %016llx, %s place\n", t.c_str(), original, static_cast<unsigned long long>(own), place(d.g, original) >= 0 ? "with a" : "without a");
+        const bool had = place(d.g, original) >= 0;
+        const Person* person_before = d.s->status().look[static_cast<int>(d.sw)].person;
+        const auto e = d.w->eyes_on(d.sw);
+        expect(e.places == 1 && e.why_not.empty(), t + ": one place, and nothing against it: " + all_of(e));
+        const std::string before = facts(d.g), rest = but_eyes(d.g);
+        const int free = free_now(d.g);
+        d.log.clear();
+        const auto a = d.all(d.w->eyes(d.sw, one));
+        expect(a.how == How::Done, d.kits_and(t + ": another color: " + a.text));
+        if (!eyes_are(d, original, one, true, t + ", another color")) continue;
+        expect(but_eyes(d.g) == rest, t + ": nothing but the eyes is another one" + differs(rest, but_eyes(d.g)));
+        expect(a.text.find("another head") == std::string::npos && !says(d, "made for another head"), t + ": no word about another head: " + a.text);
+        expect(free - free_now(d.g) <= 1 && free - free_now(d.g) >= 0, t + ": at most the one place: " + std::to_string(free - free_now(d.g)));
+        expect(place(d.g, original) < 0 && free_now(d.g) == free - (had ? 0 : 1), t + ": the original gave its place back" + d.tail());
+        const auto person_now = d.s->status().look[static_cast<int>(d.sw)].person;
+        expect(person_now == person_before, t + ": still the same person: " + (person_now ? person_now->name : "nobody") + ", before " + (person_before ? person_before->name : "nobody"));
+        expect(d.s->status().dont_save.empty() && d.w->dont_save().empty(), t + ": it can be saved: " + words(d));
+        const std::string colored = facts(d.g);
+        const Saved save = d.save();
+        for (const bool restart : {true, false}) {
+            d.load(save, restart);
+            expect(facts(d.g) == colored && d.offer().empty() && d.s->status().dont_save.empty(), t + ": after a " + (restart ? "restart" : "load") + differs(colored, facts(d.g)) + words(d));
+            eyes_are(d, original, one, true, t + ", loaded");
+        }
+        // from there, always out of the original
+        const auto b = d.all(d.w->eyes(d.sw, two));
+        expect(b.how == How::Done, d.kits_and(t + ": a second color: " + b.text));
+        eyes_are(d, original, two, true, t + ", second color");
+        expect(but_eyes(d.g) == rest && place(d.g, eyes_id(original, one)) < 0, t + ": the first made pair is gone" + differs(rest, but_eyes(d.g)));
+        const std::string second = facts(d.g);
+        const auto c = d.all(d.w->eyes(d.sw, 0));
+        expect(c.how == How::Done, d.kits_and(t + ": the own color: " + c.text));
+        eyes_are(d, original, own, false, t + ", own color");
+        expect(but_eyes(d.g) == rest, t + ": nothing else" + differs(rest, but_eyes(d.g)));
+        const std::string home = facts(d.g);
+        // both ways again, then Undo all the way
+        const auto u1 = d.back();
+        expect(u1.how == How::Done && same_but_order(second, d.g), t + ": Undo brings the second color: " + u1.text + differs(second, facts(d.g)) + d.tail());
+        eyes_are(d, original, two, true, t + ", Undo 1");
+        const auto u2 = d.back();
+        expect(u2.how == How::Done, t + ": Undo brings the first color: " + u2.text + d.tail());
+        eyes_are(d, original, one, true, t + ", Undo 2");
+        const auto u3 = d.back();
+        expect(u3.how == How::Done && (facts(d.g) == before || all_but_kept(before, d.g)), t + ": and the own ones: " + u3.text + differs(before, facts(d.g)) + d.tail());
+        eyes_are(d, original, own, false, t + ", Undo 3");
+        (void)home;
+        d.clean(t);
+    }
+}
+// All of them on the dancer, one after the other. One is her own: then no copy is made
+void eyes_all()
+{
+    const WholeOn on_;
+    Together d(Who::lucia);
+    const Person* p = called(d.sw, "Dancer Nine1Nine (F)");
+    person(d.g, *p);
+    expect(d.other(d.s->become(d.sw, p->id, ace::swap::kFace)).how == How::Done, d.kits_and("the dancer"));
+    const std::uint32_t original = eyes_of(*p);
+    may_color(d.g, original);
+    const std::uint64_t own = iris_of(d.g, original);
+    const std::string rest = but_eyes(d.g), first = facts(d.g);
+    std::vector<std::string> looks;
+    for (const auto& i : kIrises) {
+        const std::string t = std::string("the dancer, ") + i.name;
+        const auto e = d.w->eyes_on(d.sw);
+        if (e.picture == i.picture) { const auto r = d.all(d.w->eyes(d.sw, i.picture)); expect(r.how == How::Failed && r.text.starts_with(ace::maker::kSameEyes) && r.text.find("changed") == std::string::npos, t + ": it is on: " + r.text); continue; }
+        looks.push_back(facts(d.g));
+        const auto r = d.all(d.w->eyes(d.sw, i.picture));
+        expect(r.how == How::Done, d.kits_and(t + ": " + r.text));
+        eyes_are(d, original, i.picture, i.picture != own, t);
+        expect(but_eyes(d.g) == rest, t + ": nothing else" + differs(rest, but_eyes(d.g)));
+    }
+    const auto bad = d.all(d.w->eyes(d.sw, 5));
+    expect(bad.how == How::Failed && bad.text == "Ace doesn't know this eye color.", "an unknown one: " + bad.text);
+    int n = 0;
+    while (!looks.empty() && d.s->status().can_undo) {
+        const auto u = d.back();
+        ++n;
+        if (!expect(u.how == How::Done && many(d.g, ace::maker::kEyes) == 1 && but_eyes(d.g) == rest, d.kits_and("Undo " + std::to_string(n) + ": " + u.text))) break;
+        expect(facts(d.g) == looks.back() || all_but_kept(looks.back(), d.g), "Undo " + std::to_string(n) + " is exact" + differs(looks.back(), facts(d.g)));
+        looks.pop_back();
+        if (looks.empty()) break;
+    }
+    std::printf("     %d steps back, %d left\n", n, static_cast<int>(looks.size()));
+    expect(n >= 5, "Undo goes back several colors");
+    d.clean("all of them");
+}
+// The eyes and everything else Ace does: another person, the own look, the skin, a pattern, own look of a pattern. In both directions
+void eyes_and_the_rest()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) {
+        Together d(who);
+        const std::string t = name(who);
+        const Person &one = *d.people.one, &two = *d.people.two;
+        const std::uint32_t original = eyes_of(one), next = eyes_of(two);
+        for (const std::uint32_t k : {original, next, eyes_of(ace::swap::own_look(d.sw))}) may_color(d.g, k);
+        const auto color = [&](std::uint32_t of) { return iris_of(d.g, of) == kEyeBlue ? another(kEyeBlue) : kEyeBlue; };
+        std::vector<std::pair<std::string, std::string>> back;
+        const auto step = [&](const std::string& n, const ace::actions::Reply& r) { expect(r.how == How::Done, d.kits_and(t + ", " + n + ": " + r.text)); expect(r.text.find("another head") == std::string::npos || n.find("person") != std::string::npos, t + ", " + n + ": " + r.text); };
+        const auto now = [&](const std::string& n) { back.push_back({n, facts(d.g)}); };
+        now("the start");
+        step("a person", d.other(d.s->become(d.sw, one.id, ace::swap::kFace))); now("a person");
+        const std::uint64_t mine = color(original);
+        step("eyes", d.all(d.w->eyes(d.sw, mine))); eyes_are(d, original, mine, true, t + ", eyes"); now("eyes");
+        step("the skin", d.other(d.s->match_body(d.sw))); eyes_are(d, original, mine, true, t + ", eyes after the skin"); now("the skin");
+        step("a pattern", d.put(d.c.vest)); eyes_are(d, original, mine, true, t + ", eyes after a pattern"); now("a pattern");
+        step("eyes after a pattern", d.all(d.w->eyes(d.sw, another(mine, iris_of(d.g, original)))));
+        expect(rig::on(d.g, id_of(d.c.vest)), t + ": the pattern stays"); now("eyes after a pattern");
+        d.load(d.save(), true);
+        expect(facts(d.g) == back.back().second, t + ": after a restart" + differs(back.back().second, facts(d.g)) + words(d));
+        const std::uint32_t made = eyes_of(d.g);
+        step("another person", d.other(d.s->become(d.sw, two.id, ace::swap::kFace)));
+        expect(place(d.g, made) < 0, d.kits_and(t + ": the made pair is gone, and its place is free"));
+        eyes_are(d, next, iris_of(d.g, next), false, t + ", another person"); now("another person");
+        step("their eyes", d.all(d.w->eyes(d.sw, color(next)))); eyes_are(d, next, color(next), true, t + ", their eyes"); now("their eyes");
+        step("the own look", d.other(d.s->own_look(d.sw)));
+        const std::uint32_t own = eyes_of(ace::swap::own_look(d.sw));
+        eyes_are(d, own, iris_of(d.g, own), false, t + ", the own look"); now("the own look");
+        for (std::size_t i = back.size() - 1; i-- > 0;) {
+            const auto u = d.back();
+            const std::string n = t + ", Undo of " + back[i + 1].first;
+            if (!expect(u.how == How::Done && many(d.g, ace::maker::kEyes) == 1, d.kits_and(n + ": " + u.text))) break;
+            expect(facts(d.g) == back[i].second || all_but_kept(back[i].second, d.g), n + " is exact" + differs(back[i].second, facts(d.g)) + d.tail());
+            expect(d.s->status().dont_save.empty(), n + ": " + words(d));
+        }
+        d.clean(t);
+    }
+}
+// Hardly any room. With none free nothing is changed and Ace says why, with one it works, and the way back to the own color never needs a new one it has not got
+void eyes_full()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) for (const int leave : {0, 1}) {
+        Together d(who);
+        const std::string t = std::string(name(who)) + ", " + std::to_string(leave) + " free";
+        const Person& p = *d.people.one;
+        expect(d.other(d.s->become(d.sw, p.id, ace::swap::kFace)).how == How::Done, d.kits_and(t + ": the face"));
+        const std::uint32_t original = eyes_of(p);
+        may_color(d.g, original);
+        const std::uint64_t own = iris_of(d.g, original), one = another(own), two = another(own, one);
+        fill(d.g, leave); d.run(2'000);
+        const std::string before = facts(d.g);
+        const auto e = d.w->eyes_on(d.sw);
+        const auto r = d.all(d.w->eyes(d.sw, one));
+        if (!leave) {
+            expect(e.known && e.picture == own && e.places == 1 && e.why_not.find("storage place") != std::string::npos, t + ": says so before: " + all_of(e));
+            expect(r.how == How::Failed && facts(d.g) == before && r.text.ends_with("Nothing was changed."), d.kits_and(t + ": " + r.text));
+            std::printf("     %s: %s / %s\n", t.c_str(), e.why_not.c_str(), r.text.c_str());
+            // made with one free, which is filled then: no other color, and the way back
+            continue;
+        }
+        expect(e.why_not.empty() && r.how == How::Done, d.kits_and(t + ": " + r.text + all_of(e)));
+        eyes_are(d, original, one, true, t);
+        const auto again = d.all(d.w->eyes(d.sw, two)); // the first pair has given its place back, so there is room for as many colors as the player likes
+        expect(again.how == How::Done && free_now(d.g) == leave, d.kits_and(t + ", a second color: " + again.text));
+        expect(d.back().how == How::Done, t + ": and back");
+        eyes_are(d, original, one, true, t + ", back");
+        fill(d.g, 0); d.run(2'000);
+        const std::string colored = facts(d.g);
+        const auto x = d.w->eyes_on(d.sw);
+        const auto no = d.all(d.w->eyes(d.sw, two));
+        std::printf("     %s, then none: %s / %s\n", t.c_str(), x.why_not.c_str(), no.text.c_str());
+        if (no.how == How::Failed) expect(facts(d.g) == colored && !x.why_not.empty(), d.kits_and(t + ", then none: nothing was changed: " + no.text));
+        const auto home = d.all(d.w->eyes(d.sw, 0));
+        std::printf("     %s, the way back with none free: %s\n", t.c_str(), home.text.c_str());
+        expect(many(d.g, ace::maker::kEyes) == 1 && (home.how == How::Done ? eyes_of(d.g) == original : facts(d.g) == colored), d.kits_and(t + ", the way back: " + home.text));
+        const auto u = d.back();
+        std::printf("     %s, Undo with none free: %s\n", t.c_str(), u.text.c_str());
+        eyes_are(d, original, own, false, t + ", Undo with none free");
+        expect(u.how == How::Done && u.text.starts_with("Undone") && u.text.find("eyes") == std::string::npos && place(d.g, original) >= 0 && but_eyes(d.g) == but_eyes_of(colored), d.kits_and(t + ", Undo with none free: " + u.text));
+        d.clean(t);
+    }
+}
+// Another eye color is on and somebody new needs every place, the one of the eyes too. Made eyes are nowhere else, so they can't be held while the
+// change is made: then Ace says what is in the way and what to do, and doing that helps. Seen in the real game with Vicki
+void eyes_crowded()
+{
+    const WholeOn on_;
+    int said = 0;
+    for (const Who who : kBoth) for (const Person* p : {cast(who).two, called(ace::to_swap(who), "Vicki")}) if (p) for (const int from_need : {-4, -1, 0, 1}) {
+        Together d(who);
+        person(d.g, *p);
+        const std::uint32_t original = eyes_of(ace::swap::own_look(d.sw));
+        may_color(d.g, original);
+        const std::uint64_t own = iris_of(d.g, original), one = another(own);
+        if (!expect(d.all(d.w->eyes(d.sw, one)).how == How::Done, d.kits_and("another color"))) continue;
+        const int leave = std::max(0, d.s->places_needed(d.sw, p->id).more + from_need);
+        if (leave > free_now(d.g)) continue;
+        fill(d.g, leave); d.run(2'000);
+        const std::string t = std::string(name(who)) + ", " + p->name + ", " + std::to_string(leave) + " places left", before = facts(d.g);
+        const auto r = d.other(d.s->become(d.sw, p->id));
+        std::printf("     %s: %s\n", t.c_str(), r.text.substr(0, 170).c_str());
+        if (r.how == How::Done) { expect(many(d.g, ace::maker::kEyes) == 1, d.kits_and(t + ": one pair of eyes")); d.clean(t); continue; }
+        expect(facts(d.g) == before, d.kits_and(t + ": nothing was changed: " + r.text));
+        eyes_are(d, original, one, true, t);
+        if (r.text.find("Set Eye color to Normal first") == std::string::npos) { expect(r.text.find("too little room for this") == std::string::npos, d.kits_and(t + ": the eyes are what is in the way: " + r.text)); d.clean(t); continue; }
+        ++said;
+        const auto home = d.all(d.w->eyes(d.sw, 0));
+        const auto again = d.other(d.s->become(d.sw, p->id));
+        expect(home.how == How::Done && again.how == How::Done, d.kits_and(t + ": what it says helps: " + home.text + " / " + again.text));
+        d.clean(t);
+    }
+    expect(said > 0, "the case from the game was there " + std::to_string(said) + " times");
+}
+// The first load after a start takes everything stored off, and the game can take a place by itself
+void eyes_lost()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) for (const bool taken : {false, true}) {
+        Together d(who);
+        const std::string t = std::string(name(who)) + (taken ? ", the place is taken" : ", all off after a start");
+        const Person& p = *d.people.one;
+        expect(d.other(d.s->become(d.sw, p.id, ace::swap::kFace)).how == How::Done, d.kits_and(t + ": the face"));
+        const std::uint32_t original = eyes_of(p);
+        may_color(d.g, original);
+        const std::uint64_t color = another(iris_of(d.g, original));
+        expect(d.all(d.w->eyes(d.sw, color)).how == How::Done, d.kits_and(t + ": another color"));
+        d.run(2'000);
+        const std::string whole = facts(d.g);
+        const std::uint32_t made = eyes_id(original, color);
+        if (!taken) {
+            d.load(d.all_off(d.save()), true);
+            d.run(30'000);
+            expect(facts(d.g) == whole, t + ": all of it is on again" + differs(whole, facts(d.g)) + words(d) + d.tail());
+            eyes_are(d, original, color, true, t);
+            expect(d.offer().empty() && d.s->status().dont_save.empty() && (d.s->status().news_text.find("Save the game to keep it.") != std::string::npos || d.s->status().news_text.find("Ace put them back") != std::string::npos), t + ": and Ace says so: " + words(d));
+        } else {
+            d.g.game_empties(d.g.who, place(d.g, made)); d.run(3'000);
+            std::erase_if(d.g.body(), [&](Kit k) { return k.id == made; });
+            d.run(30'000);
+            const std::string said = d.s->status().news_text;
+            std::printf("     %s: %s\n", t.c_str(), said.c_str());
+            expect(said.find("eyes") != std::string::npos && said.find("no storage place") != std::string::npos, t + ": Ace says it as for any other pair: " + said);
+            const auto r = d.other(d.s->become(d.sw, d.people.two->id, ace::swap::kFace));
+            expect(r.how == How::Done && many(d.g, ace::maker::kEyes) == 1, d.kits_and(t + ": another person: " + r.text));
+            const auto u = d.back();
+            expect(u.how == How::Done && place(d.g, made) >= 0 && place(d.g, eyes_of(*d.people.two)) < 0, d.kits_and(t + ": Undo, and the pair has a place again: " + u.text)); // on the person it is as it was: not there
+            expect(after_a_start(d).contains(made), d.kits_and(t + ": it is there after the next load"));
+            eyes_are(d, original, color, true, t + ", loaded");
+        }
+        d.g.mistakes.clear();
+    }
+}
+// A color that is the original's own while the original is not loaded, a saved outfit with a made pair, no room for Undo, an error, and a load in the middle
+void eyes_more()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) for (const Person* p : {static_cast<const Person*>(nullptr), cast(who).one, cast(who).two}) {
+        Together d(who);
+        const std::string t = std::string(name(who)) + ", " + (p ? p->name : "own look");
+        if (p) expect(d.other(d.s->become(d.sw, p->id, ace::swap::kFace)).how == How::Done, d.kits_and(t + ": the face"));
+        const std::uint32_t original = p ? eyes_of(*p) : eyes_of(ace::swap::own_look(d.sw));
+        may_color(d.g, original);
+        const std::uint64_t own = iris_of(d.g, original), one = another(own), two = another(own, one);
+        const std::string first = facts(d.g);
+        // an error of the maker: the eyes stay as they are
+        d.g.add_fault = World::Fault::SayNo;
+        const auto bad = d.all(d.w->eyes(d.sw, one));
+        d.g.add_fault = World::Fault::None;
+        expect(bad.how == How::Failed && facts(d.g) == first, d.kits_and(t + ": the maker can't: " + bad.text + differs(first, facts(d.g))));
+        eyes_are(d, original, own, false, t + ", after an error");
+        expect(d.all(d.w->eyes(d.sw, one)).how == How::Done, d.kits_and(t + ": another color"));
+        const std::string colored = facts(d.g);
+        const Saved save = d.save();
+        // after a start the original is not loaded: nobody knows its own color yet
+        d.load(save, true);
+        const bool loaded = d.g.listed(original).id != 0;
+        const auto r = d.all(d.w->eyes(d.sw, own));
+        std::printf("     %s: the original is %sloaded after a start. Its own color: %s\n", t.c_str(), loaded ? "" : "not ", r.text.c_str());
+        expect(r.how == How::Done, d.kits_and(t + ": its own color, from the list of colors: " + r.text));
+        eyes_are(d, original, own, false, t + ", its own color");
+        const auto u = d.back();
+        expect(u.how == How::Done && same_but_order(colored, d.g), d.kits_and(t + ": one Undo: " + u.text + differs(colored, facts(d.g))));
+        // loaded while Ace is at work: as it was in the save
+        for (int at = 1; at < 40; at += 3) {
+            d.load(save, false);
+            const auto go = d.w->eyes(d.sw, at % 2 ? two : own);
+            expect(go.how == How::Working, t + ": it starts: " + go.text);
+            for (int i = 0; i < at && d.w->busy(); ++i) d.step();
+            d.g.load(save, false);
+            for (int i = 0; i < 6'000 && (d.w->busy() || d.w->settling()); ++i) d.step();
+            d.run(30'000);
+            expect(facts(d.g) == colored && d.s->status().dont_save.empty() && d.w->dont_save().empty(), t + ": a load after " + std::to_string(at * 100) + " ms: " + words(d) + differs(colored, facts(d.g)) + d.tail());
+            eyes_are(d, original, one, true, t + ", loaded in the middle");
+        }
+        // the player saves the look in the wardrobe: this pair keeps its place, also when another color is on
+        outfit(d, kSlot) = outfit(d, worn_slot(d)); d.run(2'000);
+        const bool in_it = has(outfit(d, kSlot), eyes_id(original, one));
+        expect(d.all(d.w->eyes(d.sw, two)).how == How::Done && many(d.g, ace::maker::kEyes) == 1 && eyes_of(d.g) == eyes_id(original, two), d.kits_and(t + ": a second color"));
+        expect((place(d.g, eyes_id(original, one)) >= 0) == in_it, d.kits_and(t + ": the pair of the saved outfit keeps its place" + (in_it ? "" : ", but it is not in there")));
+        // Undo needs the first color again, and there is no room to make it
+        if (!in_it) {
+            fill(d.g, 0); d.run(2'000);
+            const std::string full = facts(d.g);
+            const auto no = d.back();
+            std::printf("     %s, no room to make the first color again: %s\n", t.c_str(), no.text.c_str());
+            expect(no.how == How::Failed && facts(d.g) == full && no.text.find("storage place") != std::string::npos, d.kits_and(t + ": Undo without room changes nothing: " + no.text));
+        }
+        d.g.mistakes.clear();
+    }
+}
+// A story look has the character's own head, so all of its face says which one it is. With another color of the eyes it is still that look
+void eyes_and_the_name()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) {
+        int known = 0, tried = 0;
+        for (const Person& p : ace::swap::people()) {
+            const auto w = ace::to_swap(who);
+            const auto heads = ace::swap::head_ids(p);
+            if (known == 3 || tried == 12 || p.who != w || p.kind == ace::swap::PersonKind::Own || !pieces->offered(p) || p.has(ace::swap::kPRecipe) || !eyes_of(p) || heads.size() != 1 || !ace::swap::is_own(w, heads[0])) continue;
+            Together d(who);
+            const std::string t = std::string(name(who)) + ", " + p.name;
+            person(d.g, p);
+            ++tried;
+            if (d.other(d.s->become(d.sw, p.id, -1)).how != How::Done) continue;
+            // their hair does not go on in the pretend game, and without it nobody is known: it is put there by hand
+            for (auto& [slot, l] : d.g.chars[static_cast<int>(d.sw)].records) if (slot == ace::swap::kBaseLook || slot == ace::swap::kWornRecord)
+                for (const Kit k : ace::swap::kits(p.hair)) if (!has(l, k.id) && !lists->table.is_child(k.id)) { file(d.g, k.id, true); l.push_back(k); }
+            { const Saved x = d.g.save(); d.load(x, true); }
+            const auto now = [&] { return d.s->status().look[static_cast<int>(d.sw)].person; };
+            const Person* was = now();
+            if (!was || many(d.g, ace::maker::kEyes) != 1) continue;
+            ++known;
+            const std::uint32_t original = eyes_of(d.g);
+            may_color(d.g, original);
+            const auto r = d.all(d.w->eyes(d.sw, another(iris_of(d.g, original))));
+            expect(r.how == How::Done && eyes_of(d.g) != original && now() == was, d.kits_and(t + ": still " + was->name + ", not " + (now() ? now()->name : "nobody") + ": " + r.text));
+            d.load(d.save(), true);
+            expect(now() == was, t + ": also after a restart: " + (now() ? now()->name : "nobody"));
+        }
+        std::printf("     %s: %d story looks known, of %d\n", name(who), known, tried);
+        expect(known > 0, std::string(name(who)) + ": there is one to look at");
+    }
+}
+// The words: the page Wearing, codes, and everything that says no
+void eyes_words()
+{
+    for (const bool whole : {false, true}) {
+        const WholeOn on_;
+        complete_clothes = whole;
+        Together d(Who::lucia);
+        const Person& p = *d.people.one;
+        expect(d.other(d.s->become(d.sw, p.id, ace::swap::kFace)).how == How::Done, d.kits_and("the face"));
+        const std::uint32_t original = eyes_of(p);
+        may_color(d.g, original);
+        const std::uint64_t own = iris_of(d.g, original), color = another(own);
+        const std::string before = facts(d.g);
+        if (!whole) {
+            const auto e = d.w->eyes_on(d.sw);
+            const auto r = d.all(d.w->eyes(d.sw, color));
+            expect(e.known && e.picture == own && e.why_not.find("complete_clothes = on") != std::string::npos, "says it before: " + all_of(e));
+            expect(r.how == How::Failed && r.text.find("complete_clothes = on") != std::string::npos && facts(d.g) == before, d.kits_and("without whole copies: " + r.text));
+            continue;
+        }
+        const auto same = d.all(d.w->eyes(d.sw, 0));
+        expect(same.how == How::Failed && same.text == "These eyes have their own color already.", "the own color again: " + same.text);
+        expect(d.all(d.w->eyes(d.sw, color)).how == How::Done, d.kits_and("another color"));
+        const std::uint32_t made = eyes_id(original, color);
+        ace::Item card;
+        card.name = "Eyes (worn by Mandy)"; card.hash = made;
+        d.w->name_made(made, card);
+        const auto* is = ace::maker::iris(color);
+        std::printf("     the page Wearing: %s\n", card.name.c_str());
+        expect(card.name == std::string("Eyes (worn by Mandy), ") + is->name && !card.hash, "its name: " + card.name);
+        ace::swap::State s;
+        expect(d.s->read(d.sw, s) && d.w->with_originals(s) == 0, "a code gets the game's own eyes, and no word about patterns");
+        for (const auto& r : s.records) for (const Kit k : r.kits) expect(k.id != made, "and never the made pair");
+        const auto l = d.w->made(made);
+        expect(l && l->original == original && !l->any(), "the lists take it for the pair it was made from");
+        expect(!d.w->why_not(Who::lucia, {.original = original, .pattern = kPurple}).empty() && !d.w->why_no_piece(Who::lucia, original).empty(), "no pattern for eyes");
+        expect(d.mine().empty(), "eyes are none of the patterns");
+        d.g.who = ace::swap::Who::Jason; d.run(3'000);
+        const auto e = d.w->eyes_on(ace::swap::Who::Lucia);
+        const auto r = d.all(d.w->eyes(ace::swap::Who::Lucia, own));
+        expect(r.how == How::Failed, "not while Jason is played: " + r.text + " / " + all_of(e));
+    }
+}
+// Beside the other things that touch a face: always exactly one pair, and Undo finds the look from before
+void eyes_beside()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) for (int part = 0; part < 9; ++part) {
+        Together d(who);
+        const Person &one = *d.people.one, &two = *d.people.two;
+        static const char* const words[] = {"the files are lost", "a code of somebody", "taken off on the page Wearing", "the same person again", "only the body of somebody", "only the hair of somebody", "other eyes from the list", "the clothes come off", "the face with the clothes"};
+        const std::string t = std::string(name(who)) + ", " + words[part];
+        expect(d.other(d.s->become(d.sw, one.id, ace::swap::kFace)).how == How::Done, d.kits_and(t + ": the face"));
+        const std::uint32_t original = eyes_of(one), next = eyes_of(two);
+        may_color(d.g, original); may_color(d.g, next);
+        const std::uint64_t color = another(iris_of(d.g, original));
+        expect(d.all(d.w->eyes(d.sw, color)).how == How::Done, d.kits_and(t + ": another color"));
+        const std::uint32_t made = eyes_id(original, color);
+        std::string before = facts(d.g);
+        ace::actions::Reply r;
+        switch (part) {
+        case 0: {
+            const Saved x = d.save();
+            d.stop();
+            for (const auto& f : fs::directory_iterator(d.folder)) { std::printf("     goes: %s\n", f.path().filename().string().c_str()); fs::remove_all(f.path()); }
+            d.g.load(x, true); d.start(); d.run(40'000);
+            eyes_are(d, original, color, true, t + ", loaded");
+            before = facts(d.g);
+            r = d.other(d.s->become(d.sw, two.id, ace::swap::kFace));
+            break;
+        }
+        case 1: {
+            std::vector<std::uint32_t> l;
+            for (const auto* k : {&two.face, &two.hair}) for (const Kit x : ace::swap::kits(*k)) l.push_back(x.id);
+            r = d.other(d.s->put_on_look(d.sw, l, {}, {}));
+            break;
+        }
+        case 2: r = d.all(d.w->take_off(d.sw, made)); break;
+        case 3: r = d.other(d.s->become(d.sw, one.id, ace::swap::kFace)); break;
+        case 4: r = d.other(d.s->become(d.sw, two.id, ace::swap::kBody)); break;
+        case 5: r = d.other(d.s->become(d.sw, two.id, ace::swap::kHair)); break;
+        case 6: r = d.all(d.w->put_on(d.sw, {d.s->pick(d.sw, next)})); break;
+        case 7: r = d.other(d.s->clothes_off(d.sw)); break;
+        case 8: r = d.other(d.s->become(d.sw, two.id, -1)); break;
+        }
+        d.run(1'500);
+        std::printf("     %s: %d %s, eyes %08x (made %08x, original %08x, next %08x)\n", t.c_str(), static_cast<int>(r.how), r.text.c_str(), eyes_of(d.g), made, original, next);
+        expect(many(d.g, ace::maker::kEyes) == 1, d.kits_and(t + ": one pair"));
+        for (const auto& [slot, l] : d.g.chars[static_cast<int>(d.sw)].records) {
+            const auto n = std::count_if(l.begin(), l.end(), [&](Kit k) { return lists->table.layer(k.id).id == ace::maker::kEyes; });
+            const bool head = std::any_of(l.begin(), l.end(), [&](Kit k) { return ace::swap::role_of(d.sw, k.id) == ace::swap::Role::Head; });
+            expect(n <= 1 && (!head || n == 1), t + ": every outfit has one pair, " + std::to_string(n));
+        }
+        if (r.how == How::Done) {
+            const bool stays = part == 4 || part == 5 || part == 7;
+            if (stays) eyes_are(d, original, color, true, t);
+            else if (part == 3) eyes_are(d, original, iris_of(d.g, original), false, t);
+            else expect(eyes_of(d.g) != made && place(d.g, made) < 0, d.kits_and(t + ": the made pair is gone"));
+            if (part && part != 2) expect(d.w->eyes_on(d.sw).known, t + ": the menu knows it: " + all_of(d.w->eyes_on(d.sw)));
+            const auto u = d.back();
+            expect(u.how == How::Done && (same_but_order(before, d.g) || all_but_kept(before, d.g)), d.kits_and(t + ": Undo: " + u.text + differs(before, facts(d.g))));
+            eyes_are(d, original, color, true, t + ", Undo");
+            const Saved x = d.save();
+            d.load(x, true);
+            eyes_are(d, original, color, true, t + ", Undo and a restart");
+        }
+        d.clean(t);
+    }
+}
+// People with all their clothes on, as they walk around: another color, a restart, and back
+void eyes_dressed()
+{
+    const WholeOn on_;
+    for (const Who who : kBoth) {
+        int n = 0, done = 0;
+        std::vector<const Person*> l;
+        for (const Person& p : ace::swap::people()) if (p.who == ace::to_swap(who) && p.model_key && p.kind != ace::swap::PersonKind::Own && pieces->offered(p) && !p.has(ace::swap::kPRecipe) && !p.has(ace::swap::kPRawWorn) && eyes_of(p) && ace::swap::head_ids(p).size() == 1) l.push_back(&p);
+        std::map<std::uint64_t, std::map<std::string, std::uint32_t>> wardrobes; // model -> kind -> one piece of clothing the item list has seen on it
+        for (std::uint32_t i = 0; i < lists->index.size(); ++i) {
+            const auto it = lists->index.at(i);
+            if (it.tab != ace::items::Tab::clothing || it.animal || lists->table.is_child(it.id) || !pieces->can_load(it.id) || (it.who && !(it.who & (who == Who::jason ? ace::items::kJason : ace::items::kLucia)))) continue;
+            for (const char* kind : {"T-shirts and tops", "Jackets and coats", "Shoes", "Watches", "Gloves"}) if (it.kind_name == kind)
+                for (std::uint32_t c = 0; c < it.carrier_count; ++c) wardrobes[lists->index.carrier(i, c).model].try_emplace(kind, it.id);
+        }
+        std::erase_if(l, [&](const Person* p) { const auto w = wardrobes.find(p->model_key); return w == wardrobes.end() || w->second.size() < 2; });
+        for (std::size_t i = 0; i < l.size() && n < 18; i += std::max<std::size_t>(1, l.size() / 18)) {
+            const Person& p = *l[i];
+            Together d(who);
+            const std::string t = std::string(name(who)) + ", " + p.name + " dressed";
+            std::vector<std::uint32_t> clothes;
+            for (const auto& [kind, k] : wardrobes.at(p.model_key)) clothes.push_back(k);
+            person(d.g, p, clothes);
+            if (Def e = d.g.files.at(eyes_of(p)); std::none_of(pretend::kRealEyes.begin(), pretend::kRealEyes.end(), [&](const Def& x) { return x.id == e.id; })) { // like a real pair
+                e = pretend::kRealEyes[i % pretend::kRealEyes.size()]; e.id = eyes_of(p); d.g.files[e.id] = e;
+            }
+            const auto r = d.other(d.s->become(d.sw, p.id, ace::swap::kFace | ace::swap::kHair | ace::swap::kBody));
+            ++n;
+            if (r.how != How::Done) { std::printf("     %s: %s\n", t.c_str(), r.text.c_str()); continue; }
+            for (const std::uint32_t k : clothes) (void)d.wear(k);
+            const auto dressed = std::count_if(clothes.begin(), clothes.end(), [&](std::uint32_t k) { return on(d.g, k); });
+            d.run(3'000);
+            if (many(d.g, ace::maker::kEyes) != 1) { std::printf("     %s: %d pairs\n", t.c_str(), many(d.g, ace::maker::kEyes)); continue; }
+            const std::uint32_t original = eyes_of(d.g);
+            may_color(d.g, original);
+            const std::uint64_t color = another(iris_of(d.g, original));
+            const std::string before = facts(d.g), rest = but_eyes(d.g);
+            const int free = free_now(d.g);
+            const auto e = d.w->eyes_on(d.sw);
+            const auto x = d.all(d.w->eyes(d.sw, color));
+            std::printf("     %s in %d pieces: %d free, %s\n", t.c_str(), static_cast<int>(dressed), free, x.text.c_str());
+            if (!e.why_not.empty()) { expect(x.how == How::Failed && facts(d.g) == before, t + ": nothing was changed" + differs(before, facts(d.g))); continue; }
+            if (!expect(x.how == How::Done, d.kits_and(t + ": another color: " + x.text))) continue;
+            eyes_are(d, original, color, true, t);
+            expect(but_eyes(d.g) == rest, t + ": nothing else" + differs(rest, but_eyes(d.g)));
+            const std::string colored = facts(d.g);
+            d.load(d.save(), true);
+            eyes_are(d, original, color, true, t + ", after a restart");
+            const auto home = d.all(d.w->eyes(d.sw, 0));
+            expect(home.how == How::Done, d.kits_and(t + ": back: " + home.text));
+            eyes_are(d, original, iris_of(d.g, original), false, t + ", back");
+            ++done;
+        }
+        std::printf("     %s: %d dressed people of %d, tried %d\n", name(who), done, static_cast<int>(l.size()), n);
+        expect(done >= 12, std::string(name(who)) + ": at least 12 dressed people");
+    }
+}
 int main(int argc, char** argv)
 {
     if (argc < 3) return 2;
@@ -1382,5 +1968,6 @@ int main(int argc, char** argv)
         {"others-between", others_between}, {"between-two-jobs", between_two_jobs}, {"saved-with-it", saved_with_it}, {"outfit-deleted", outfit_deleted}, {"outfit-saved-over", outfit_saved_over}, {"save-from-before", save_from_before}, {"made-in-another-order", made_in_another_order}, {"short-of-places", short_of_places},
         {"hair-keeps-the-new-place", hair_keeps_the_new_place}, {"saved-and-worn", saved_and_worn}, {"undo-no-false-word", undo_no_false_word}, {"undo-keeps-the-eyes", undo_keeps_the_eyes}, {"eyes-without-a-place", eyes_without_a_place}, {"remembers-without-undo", remembers_without_undo}, {"question-outlives-a-save", question_outlives_a_save}, {"hair-from-the-same-one", hair_from_the_same_one}, {"what-is-under-it", what_is_under_it},
         {"half-a-step-is-no-look", half_a_step_is_no_look}, {"says-that-a-save-is-half", says_that_a_save_is_half}, {"a-try-is-no-look", a_try_is_no_look}, {"on-in-the-saved-outfit", on_in_the_saved_outfit}, {"taken-off-stays-off", taken_off_stays_off}, {"own-piece-taken-off", own_piece_taken_off}, {"needs-no-place-over-a-start", needs_no_place_over_a_start}, {"stored-and-in-no-outfit", stored_and_in_no_outfit},
-        {"taken-off-while-asked", taken_off_while_asked}, {"made-piece-taken-off", made_piece_taken_off}, {"no-word-without-a-loss", no_word_without_a_loss}, {"head-and-eyes-first", head_and_eyes_first}}, argc > 3 ? argv[3] : "");
+        {"taken-off-while-asked", taken_off_while_asked}, {"made-piece-taken-off", made_piece_taken_off}, {"no-word-without-a-loss", no_word_without_a_loss}, {"head-and-eyes-first", head_and_eyes_first},
+        {"eyes-people", eyes_people}, {"eyes-all", eyes_all}, {"eyes-and-the-rest", eyes_and_the_rest}, {"eyes-full", eyes_full}, {"eyes-crowded", eyes_crowded}, {"eyes-lost", eyes_lost}, {"eyes-words", eyes_words}, {"eyes-more", eyes_more}, {"eyes-and-the-name", eyes_and_the_name}, {"eyes-beside", eyes_beside}, {"eyes-dressed", eyes_dressed}}, argc > 3 ? argv[3] : "");
 }

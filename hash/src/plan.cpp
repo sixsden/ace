@@ -167,6 +167,9 @@ struct Work {
         for (const Remembered& r : on ? order.earlier : off)
             for (int i = 0; i < swap::kPlaces; ++i)
                 if (all_read && now.places[i] == r.kit && !used(r.kit) && !(order.original && order.original->places[i] == r.kit) && i != 0 && i != 1 && i != 22) { l.free.push_back({i, r.kit}); l.places[i] = 0; }
+        for (const std::uint32_t k : order.give_back)
+            for (int i = 2; i < 22; ++i)
+                if (on && all_read && l.places[i] == k && !used(k)) { l.free.push_back({i, k}); l.places[i] = 0; }
         // Replaced hashes stay remembered: only the list knows their part when the kept copy brings one back. One that did
         // come back is on again.
         for (const Remembered& r : off) if (used(r.kit)) p.after.push_back(r);

@@ -124,6 +124,7 @@ struct Can {
 };
 constexpr std::string_view kAgain = "After loading, put it on again in the items menu."; // the game takes these off at every load, and keeps them there
 inline constexpr const char* kMatchBody = "Match body to head";
+inline constexpr const char* kSkinTone = "Skin tone"; // for Undo
 // A look out of a code of another tool: only a list of pieces. What each one is for, and if Ace can put it on
 struct CodePiece {
     enum class Part : std::uint8_t { Face, Hair, Body, Clothes } part = Part::Body;
@@ -148,6 +149,11 @@ struct SkinMatch {
     std::vector<std::uint32_t> kits;    // Ready: the body pieces that take the place of the ones on now
     std::string says;                   // for the player. Ready: only when it doesn't fit exactly
     Places places;                      // only from body_match()
+};
+// The piece that colors the skin. normal: the one of the person whose look is on, or of the character's own look
+struct SkinTone {
+    bool known = false, normal_known = false;
+    std::uint32_t on = 0, normal = 0;   // 0: none, as in Lucia's own look
 };
 
 class Session {
@@ -174,6 +180,7 @@ public:
     // Only the skin of the body: it gets the tone of the head that is on, whatever body that is. Shape, sliders, clothes, tattoos and the rest stay
     Reply match_body(Who who);
     Reply become_and_match(Who who, const std::string& person_id, int parts, bool keep_own_skin = false, bool no_sunburn = false); // a face without the body, and then the skin. One step for Undo
+    Reply skin_tone(Who who, std::uint32_t kit);        // a piece of the kind "Skin tones" in place of the one that is on. 0: the normal one
     Reply own_look(Who who);                            // takes every piece Ace put on off too
     Reply piercings_out(Who who);
     Reply change(Who who, Planner planner, std::string what); // what: "Outfit code", for Undo
@@ -209,6 +216,7 @@ public:
     Places places_needed(Who who, std::vector<Pick> pieces);
     Places places_needed(Who who, const std::string& person_id, int parts = -1, bool keep_own_skin = false, bool no_sunburn = false);
     Places places_with_skin(Who who, const std::string& person_id, int parts, bool keep_own_skin = false, bool no_sunburn = false);
+    SkinTone tone(Who who) const;                       // from what status() has read last
     SkinMatch body_match(Who who);                      // for the button: what it would do now. From what status() has read last
     // The same answer as put_on(), without working the change out. What the lists say is worked out once for each piece
     Can can_go_on(Who who, std::uint32_t item);
@@ -275,6 +283,8 @@ private:
     void log_end();
     Reply put_head(Who who, const Pick& head);
     SkinMatch skin_match(const State& now) const;       // skin.cpp
+    bool is_tone(std::uint32_t kit) const;     // tone.cpp
+    SkinTone tone_of(const State& now, const swap::Person* person, bool own) const;
     struct FaceAndSkin { bool known = false, fits = false; SkinMatch match; Places places; }; // fits: the skin finds room after the face
     FaceAndSkin face_and_skin(const State& seen, const Op& face);
     static bool takes_skin(const swap::Person& person, int parts);

@@ -73,6 +73,10 @@ struct Faceless { const char* name; Who who; };
 std::span<const Faceless> people_without_face_data();  // a gap in the data. It does NOT mean they have no face
 std::vector<const Person*> people_with_kit(Who who, uint32_t kit); // whose request may also bring this piece
 
+// Eyes with another color are pieces Ace has made (maker/): in no table here, but a pair of eyes like any other person's. Asked for every piece the
+// tables don't know, from any thread. Set it before anybody uses this library, and back to nullptr before `of` is gone
+using MadeEyes = bool (*)(const void* of, uint32_t kit) noexcept;
+void set_made_eyes(MadeEyes is, const void* of) noexcept;
 Role role_of(Who who, uint32_t kit);
 Group group_of(Who who, uint32_t kit);
 bool wardrobe_outfit(uint32_t slot);       // the worn outfit or one of the saved ones. Else it belongs to the look or the story

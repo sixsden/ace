@@ -167,7 +167,8 @@ Reply Session::put_on(Who who, std::vector<Pick> pieces, bool bare)
         const bool together = e == hash::Error::BadRequest && pieces.size() > 1 && std::none_of(pieces.begin(), pieces.end(), [](const Pick& p) { return p.custom; });
         return refuse(together ? name(who, which) + " can't go on together with another piece you picked. Use one piece for each part of the body." : with_names(who, hash::sentence(table_, who, e, which)));
     }
-    Op op{.kind = Op::Kind::PutOn, .who = who, .what = names(who, ids, 2), .picks = std::move(pieces), .bare = bare};
+    const bool eyes = ids.size() == 1 && table_.is_made(ids[0]) && swap::is_core(who, ids[0]); // only their color is new
+    Op op{.kind = Op::Kind::PutOn, .who = who, .what = eyes ? "Eye color" : names(who, ids, 2), .picks = std::move(pieces), .bare = bare};
     std::vector<Op> ops;
     ops.push_back(std::move(op));
     return begin(std::move(ops));
@@ -235,12 +236,15 @@ std::vector<std::uint32_t> Session::undo_needs(Who who)
     // last place, and nothing but its place holds it
     if (!under_->read_state(who, now)) return out; // with what holds a place in other ways
     for (const std::uint32_t k : reserved(now)) if (!holds(now.other_uses, k)) now.other_uses.push_back(k);
-    while (std::any_of(out.begin(), out.end(), [&](std::uint32_t k) { return table_.is_made(k); })) {
+    // Eyes with another color are made too, but nobody goes without eyes: they come before the clothes, and are never left out
+    const auto small = [&](std::uint32_t k) { return table_.is_made(k) && !swap::is_core(who, k); };
+    std::stable_partition(out.begin(), out.end(), [&](std::uint32_t k) { return !small(k); });
+    while (std::any_of(out.begin(), out.end(), small)) {
         State then = now;
         for (const std::uint32_t k : out) if (const int i = free_place(then); i >= 0 && table_.is_made(k)) then.places[static_cast<std::size_t>(i)] = k;
         const Prepared p = plan({.kind = Op::Kind::Undo, .who = who}, then);
         if (std::none_of(p.lost.begin(), p.lost.end(), [&](std::uint32_t k) { return swap::is_core(who, k); })) break;
-        std::erase(out, *std::find_if(out.rbegin(), out.rend(), [&](std::uint32_t k) { return table_.is_made(k); }));
+        std::erase(out, *std::find_if(out.rbegin(), out.rend(), small));
     }
     return out;
 }
@@ -607,8 +611,13 @@ void Session::launch(std::int64_t now)
         if (!only_body && !gone.empty()) return finish(How::Failed, "Couldn't load " + names(op.who, gone) + ". Nothing was changed.");
         if (!gone.empty()) prepared_->body.reset(); // it was only on screen, never in an outfit
     }
-    if (op.kind != Op::Kind::Undo && std::any_of(prepared_->losing.begin(), prepared_->losing.end(), [&](std::uint32_t k) { return holds(loader_->not_held, k); }))
-        return finish(How::Failed, "There is too little room to do this safely. Nothing was changed.");
+    if (op.kind != Op::Kind::Undo) { // what Ace made itself is nowhere but in its storage place: nobody else brings it, so it can't be held
+        std::vector<std::uint32_t> stuck;
+        for (const std::uint32_t k : prepared_->losing) if (holds(loader_->not_held, k)) add(stuck, k);
+        const bool eyes = !stuck.empty() && std::all_of(stuck.begin(), stuck.end(), [&](std::uint32_t k) { return table_.is_made(k) && swap::role_of(op.who, k) == swap::Role::Eyes; });
+        if (eyes) return finish(How::Failed, "There is too little room for this while another eye color is on. Set Eye color to Normal first (Body, Colors), then try again. Nothing was changed.");
+        if (!stuck.empty()) return finish(How::Failed, "There is too little room for this: " + names(op.who, stuck, 2) + " can't give up " + (stuck.size() == 1 ? "its storage place" : "their storage places") + " safely. Take " + (stuck.size() == 1 ? "it" : "them") + " off first, then try again. Nothing was changed.");
+    }
     // the same for Undo: a piece of a saved outfit gives its place away only when it is held until all is written
     if (Op& undo = ops_.front(); undo.kind == Op::Kind::Undo && !undo.keep_all && std::any_of(prepared_->losing.begin(), prepared_->losing.end(), [&](std::uint32_t k) { return holds(prepared_->request.gives_way, k) && holds(loader_->not_held, k); })) {
         undo.keep_all = true;
@@ -912,8 +921,8 @@ void Session::say_done(const Op& done, const State& s, const std::vector<std::ui
     for (const std::uint32_t k : only_on) add(lost, k);
     for (const std::uint32_t k : agreed_) if (in_outfits(s, k) && !holds_place(s, k)) add(lost, k);
     for (const Loss& x : losses(s)) add(lost, x.kit);
-    const char* off = "Off. Save the game to keep it that way.";
-    const std::string what = done.kind == Op::Kind::Undo ? "Undone" : done.kind == Op::Kind::Remove || (done.kind == Op::Kind::TakeOff && !done.may_be_nothing) ? "Off" : "On";
+    const char* off = done.tone ? "The normal skin tone is back. Save the game to keep it." : "Off. Save the game to keep it that way.";
+    const std::string what = done.kind == Op::Kind::Undo ? "Undone" : done.tone ? "The normal skin tone is back" : done.kind == Op::Kind::Remove || (done.kind == Op::Kind::TakeOff && !done.may_be_nothing) ? "Off" : "On";
     if (!lost.empty() && std::all_of(lost.begin(), lost.end(), [&](std::uint32_t k) { return !holds(only_on, k) && finger_polish(k); }))
         return finish(How::Done, what + ". Save the game to keep it. One nail polish stayed after a restart in our test, so check this after loading: " + names(done.who, lost, 3) + ".", std::move(notes_));
     if (!lost.empty()) {
@@ -2074,6 +2083,8 @@ const swap::Person* Session::person_of(Who who, const State& s, bool& own) const
     own = false;
     const swap::Record* r = s.find(swap::kBaseLook);
     if (!r) return nullptr;
+    KitList on = r->kits; // eyes with another color are still the eyes of that person
+    for (Kit& k : on) if (const std::uint32_t from = index_ ? index_->made_from(k.id) : 0) k.id = from;
     const swap::Person* best = nullptr;
     int good = -1;
     const auto put_on = [&](const swap::Person& p) { // more than 0: Ace has put this one on, and the more the later
@@ -2081,15 +2092,17 @@ const swap::Person* Session::person_of(Who who, const State& s, bool& own) const
         for (const Step* x = history_->step(here_[static_cast<int>(who)].step); x; x = x->parent < x->id ? history_->step(x->parent) : nullptr, --more) if (x->what == p.name) return more;
         return 0;
     };
-    // a story look that was put on without its sunburn is still that look
+    // a story look that was put on without its sunburn, or has another skin tone now, is still that look
+    KitList kits = on;
+    const bool burnt = std::any_of(kits.begin(), kits.end(), [](Kit k) { return swap::is_sunburn(k.id); }), toned = std::erase_if(kits, [&](Kit k) { return is_tone(k.id); }) > 0;
     const auto whole = [&](const swap::Person& p) {
-        const auto f = swap::check_face(p, r->kits);
-        return f.ok() || (f.right_person && std::none_of(r->kits.begin(), r->kits.end(), [](Kit k) { return swap::is_sunburn(k.id); }) && std::all_of(f.missing.begin(), f.missing.end(), swap::is_sunburn));
+        const auto f = swap::check_face(p, kits);
+        return f.ok() || (f.right_person && std::all_of(f.missing.begin(), f.missing.end(), [&](std::uint32_t k) { return swap::is_sunburn(k) ? !burnt : toned && is_tone(k); }));
     };
     const swap::Person& plain = swap::own_look(who);
     KitList own_kits = swap::kits(plain.face);
     for (const Kit k : swap::kits(plain.hair)) own_kits.push_back(k);
-    for (const Kit k : r->kits) {
+    for (const Kit k : on) {
         const auto h = heads_[static_cast<int>(who)].find(k.id);
         if (swap::role_of(who, k.id) == swap::Role::Head && swap::is_own(who, k.id)) own = true;
         if (h == heads_[static_cast<int>(who)].end()) continue;
@@ -2097,12 +2110,12 @@ const swap::Person* Session::person_of(Who who, const State& s, bool& own) const
         // one Ace has put on, else the one with the most of its face and hair there
         for (const swap::Person* p : h->second) {
             const auto heads = swap::head_ids(*p);
-            if (std::any_of(heads.begin(), heads.end(), [&](std::uint32_t x) { return !holds(r->kits, x); })
-                || std::any_of(r->kits.begin(), r->kits.end(), [&](Kit x) { return swap::role_of(who, x.id) == swap::Role::Head && !holds(heads, x.id); })) continue;
-            const auto f = swap::check_face(*p, r->kits, {}, swap::kFace);
+            if (std::any_of(heads.begin(), heads.end(), [&](std::uint32_t x) { return !holds(on, x); })
+                || std::any_of(on.begin(), on.end(), [&](Kit x) { return swap::role_of(who, x.id) == swap::Role::Head && !holds(heads, x.id); })) continue;
+            const auto f = swap::check_face(*p, on, {}, swap::kFace);
             int score = put_on(*p) + (f.ok() ? 1'000 : 0);
-            for (const Kit x : swap::kits(p->face)) score += 10 * holds(r->kits, x.id);
-            for (const Kit x : swap::kits(p->hair)) score += holds(r->kits, x.id);
+            for (const Kit x : swap::kits(p->face)) score += 10 * holds(on, x.id);
+            for (const Kit x : swap::kits(p->hair)) score += holds(on, x.id);
             // a story look of the character themselves: only when it is all there, and more than the plain own look
             if (own && (!whole(*p) || swap::check_face(*p, own_kits).ok())) continue;
             if (score > good) { good = score; best = p; }

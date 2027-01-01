@@ -12,6 +12,7 @@ constexpr std::uint32_t kFingers = 0xb7f3eca1, kToes = 0xc9469a2b, kHerNails = 0
 // A character has one piece of each of these: head, eyes, eye caps, teeth, upper and lower body, hair and its colour, brows, beard, skin tone, lashes
 constexpr std::uint32_t kOnce[] = {0x378ad10c, kEyeLayer, 0xf87ba513, 0x96edae5c, 0x3817131d, 0x44925bfd, 0x864b03ae, 0x83bc550a, 0x7c50ad43, 0x44d2709f, 0x2b7f9bc8, kLashLayer};
 constexpr std::pair<std::uint32_t, const char*> kBody[] = {{0x378ad10c, "two heads"}, {kEyeLayer, "two pairs of eyes"}, {0x96edae5c, "two sets of teeth"}, {0x3817131d, "two upper bodies"}, {0x44925bfd, "two lower bodies"}};
+constexpr const char* kNoUnderLater = "Put underwear on before you save: some of these clothes have no storage place and will be gone after the next load.";
 constexpr const char* kUnder = "Underwear goes on with it, because nothing else surely covers.";
 constexpr const char* kBareLater = "No storage place is free for this. It would be gone after the next load, and nothing would cover that part then. Nothing was changed.";
 // Counted as the menu counts: what has to go into empty places, and how many of those there are
@@ -136,8 +137,16 @@ swap::Plan Session::plan_look(const State& now, const Op& op, swap::Request& q, 
         for (const std::uint32_t slot : swap::look_records(now)) for (const Kit k : now.find(slot)->kits) if (of(k) && k.id != kHerNails && !holds(l, k.id)) q.custom.push_back({k.id, swap::kClothes});
     }
     std::vector<hash::Remembered> kept;
-    for (const Mine& m : mine_on(here_[static_cast<int>(who)], now)) kept.push_back(m.r);
+    const bool own_skin = op.keep_skin && p && p->has(swap::kPOwnSkinChoice) && !p->has(swap::kPRecipe); // then a skin tone Ace has put on stays too
+    for (const Mine& m : mine_on(here_[static_cast<int>(who)], now)) if (!own_skin || !is_tone(m.r.kit)) kept.push_back(m.r);
     for (const auto& c : hash::for_swap(table_, kept)) q.custom.push_back(c);
+
+    // swap/ knows only the skin tones of its people: it would take away one of somebody's, and give the own one back beside another
+    if (own_skin) for (const Mine& m : mine_on(here_[static_cast<int>(who)], now)) if (is_tone(m.r.kit) && holds(screen_lists(now), m.r.kit)) {
+        const swap::Person& self = swap::own_look(who);
+        for (const auto* some : {&self.face, &self.hair, &self.body}) for (const Kit k : swap::kits(*some)) if (k.id != m.r.kit && is_tone(k.id)) q.custom.push_back({k.id, -1});
+        if (live_.loaded({m.r.kit})) q.look_too.push_back({m.r.kit, m.version});
+    }
 
     // tried on, and the game did not show it: it stays out
     for (const std::uint32_t k : not_shown_) if (!holds(screen_lists(now), k)) q.custom.insert(q.custom.begin(), {k, -1});
@@ -311,9 +320,16 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         for (const Pick& k : op.picks) p.order.custom.push_back(k.entry);
         p.order.earlier = kept;
         p.order.original = &p.base;
-        for (const Pick& k : op.picks) if (k.entry.part == hash::Part::FaceLayer && k.entry.slot == kEyeLayer && !table_.is_own(op.who, k.entry.kit)) p.lines.push_back("These eyes may be made for another head. If they look wrong, press Undo before you save.");
+        const auto fits_the_head = [&](std::uint32_t eyes) { // the pair that is on with another color, or that pair again: the same eyeball
+            const auto from = [&](std::uint32_t k) { const std::uint32_t o = index_ ? index_->made_from(k) : 0; return o ? o : k; };
+            const swap::Record* look = now.find(swap::kBaseLook);
+            return look && std::any_of(look->kits.begin(), look->kits.end(), [&](Kit k) { return from(k.id) == from(eyes); });
+        };
+        for (const Pick& k : op.picks) if (k.entry.part == hash::Part::FaceLayer && k.entry.slot == kEyeLayer && !table_.is_own(op.who, k.entry.kit) && !fits_the_head(k.entry.kit)) p.lines.push_back("These eyes may be made for another head. If they look wrong, press Undo before you save.");
         if (std::any_of(op.picks.begin(), op.picks.end(), [&](const Pick& k) { return item(k.entry.kit).big_body; })) p.lines.push_back("This is made for a bigger body. It may not fit.");
         if (kept.size() + op.picks.size() > hash::kMaxRemembered) return no("Too many pieces are on. Take some off first.");
+        // Eyes with another color: the pair they were made from gives its place back, or every change would end with one free place less. Undo stores it again
+        for (const Pick& k : op.picks) if (const std::uint32_t from = index_ && table_.is_made(k.entry.kit) && swap::is_core(op.who, k.entry.kit) ? index_->made_from(k.entry.kit) : 0; from && can_bring(op.who, from) && !other_needs(op.who, from)) p.order.give_back.push_back(from);
         by_hash = hash::make_plan(table_, index_, now, p.order);
         // No room, but places are still taken by pieces of a person who is off again (swap/ leaves them there for Undo, and
         // only counts them as free itself). Then those places are used.
@@ -339,7 +355,13 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         // and what is on without a place covers only until the next load
         const auto lost = gone_later(now, want, by_hash.lists);
         if (no_way_to_cover(now, want, lost)) return no(kBareLater);
-        if (cover_what_is_left(now, want, lost)) p.lines.push_back(kUnderLater);
+        // A skin tone, eyes or hair take no clothes away: when the game does not have the underwear ready, that is no reason to refuse them
+        const auto ready = [&](const State& covered) { const KitList on = screen_lists(now); for (const Kit k : screen_lists(covered)) if (!holds(on, k.id) && covers(k.id) && !under_->loaded(k)) return false; return true; };
+        if (State covered = want; cover_what_is_left(now, covered, lost)) {
+            const bool with = by_hash.lists.find(swap::kWornRecord) || ready(covered);
+            p.lines.push_back(with ? kUnderLater : kNoUnderLater);
+            if (with) want = std::move(covered);
+        }
         KitList carry = by_hash.lists.carry; // hats, glasses, headphones: only on the person
         bool other_version = false;
         for (Kit& k : carry) for (const Pick& o : op.picks) if (k.id == o.entry.kit && o.version && k.state != o.version) { k.state = o.version; other_version = true; }
@@ -446,6 +468,9 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         }
         // A piece Ace had made that was not made again, because the head, eyes or hair of the look before need the last places: undo_needs()
         if (std::vector<std::uint32_t> without; true) {
+            // Nobody is left without eyes: eyes with another color are made again, or there is no Undo
+            for (const auto& r : old.records) if (const auto* l = left.find(r.slot); l && print_of(l->kits) != print_of(r.kits)) for (const Kit k : r.kits)
+                if (table_.is_made(k.id) && swap::is_core(now.who, k.id) && !holds_place(now, k.id) && !in_outfits(now, k.id) && !under_->loaded(k)) return no("Undo can't bring back the eyes with their color: Ace has to make them again first, and that needs a free storage place. Nothing was changed.");
             const State all = old;
             for (auto& r : old.records) if (const auto* l = left.find(r.slot); l && print_of(l->kits) != print_of(r.kits)) std::erase_if(r.kits, [&](Kit k) {
                 if (!table_.is_made(k.id) || holds_place(now, k.id) || in_outfits(now, k.id) || under_->loaded(k)) return false;
@@ -468,6 +493,9 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
             old.places[i] = now.places[i] == left.places[i] ? 0 : now.places[i];
         }
         for (std::size_t i = 0; i < old.places.size(); ++i) if (old.places[i] == left.places[i]) old.places[i] = left.places[i] = now.places[i];
+        // Eyes with another color that come off here: the maker had stored them before the step. The pair they were made from needs a place now, and gets theirs
+        for (std::size_t i = 0; i < old.places.size(); ++i) if (const std::uint32_t k = now.places[i]; k && k == old.places[i] && k == left.places[i] && !worn_place(static_cast<int>(i)) && table_.is_made(k) && swap::is_core(now.who, k)
+            && !in_outfits(old, k) && in_outfits(left, k) && !other_needs(now.who, k) && !holds(now.other_uses, k) && !holds(now.carried, k)) old.places[i] = 0;
         // A piece of this step that the other character wears too, without a place of its own: this one may be all that keeps it there. It
         // stays, as with Take off, when what was here before finds another place. Else the sentence after the save names the loss
         for (const int o : kOrder) {

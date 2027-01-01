@@ -2075,6 +2075,135 @@ void long_texts(Who w)
     t.done("long-texts");
 }
 
+// The page Colors: a skin tone on the own look and on somebody else's, through a save and a restart, and back. Lucia by keyboard, Jason by mouse
+constexpr struct { uint32_t kit, rgb; } kTones[] = {
+#include "../src/skin_tones.inc"
+};
+void colors(Who w)
+{
+    const bool her = w == Who::Lucia;
+    const std::string me = her ? "Lucia: " : "Jason: ", name = her ? "lucia" : "jason";
+    std::printf("---- skin tone and eye color, %s\n", name.c_str());
+    const auto is_tone = [](uint32_t k) { return table.layer(k).id == 0x2b7f9bc8; };
+    const auto number_of = [](uint32_t k) { for (int i = 0; i < static_cast<int>(std::size(kTones)); ++i) if (kTones[i].kit == k) return i + 1; return 0; };
+    const ace::actions::Pieces rules(table, &items_index);
+    const Person* person = nullptr;
+    uint32_t theirs = 0;
+    std::ptrdiff_t least = 99; // storage places: with more than there are, something is gone after the restart
+    const auto places = [&](const Person& p) { std::ptrdiff_t n = 0; for (const auto* l : {&p.face, &p.hair, &p.body}) for (const Kit k : ace::swap::kits(*l)) n += ace::swap::needs_place(w, k.id); return n; };
+    for (const auto& p : people()) if (p.who == w && p.model_key && p.kind != ace::swap::PersonKind::Own && !p.has(ace::swap::kPRecipe) && !p.has(ace::swap::kPRawWorn) && rules.offered(p))
+        for (const Kit k : ace::swap::kits(p.face)) if (is_tone(k.id) && number_of(k.id) && number_of(k.id) != 12 && number_of(k.id) != 30 && k.id != 0x55a08b23 && places(p) < least) person = &p, theirs = k.id, least = places(p);
+    expect(person != nullptr, me + "somebody has a tone that is on the page");
+    if (!person) return;
+    Game t(("colors-" + name).c_str(), w, [&](World& g) { for (const auto& k : kTones) g.pinned.insert(k.kit); });
+    soft.size(1920, 1080);
+    t.run(20), t.open();
+    expect(t.until("Every change shows on your character right away.", 90), me + "it is ready");
+    const auto card = [&] { if (t.shows("Good to know")) t.s->click_text("OK"); };
+    const auto page = [&] { t.s->click_text("Body"), t.s->frames(20), t.run(1), t.s->click_text("Colors"), t.s->frames(5), t.run(1); };
+    const auto choose = [&](int n) { // a square, 0: "Normal"
+        const float x = n ? 59 + static_cast<float>((n - 1) % 11) * 62.4f + 27 : 175, y = n ? 384 + static_cast<float>((n - 1) / 11) * 58 + 25 : 353;
+        if (!her) return t.s->click(x, y);
+        for (int i = 0; i < 60 && !t.shows("Normal tone"); ++i) t.s->key(VK_LEFT); // to "Normal", and from there
+        if (n) for (int i = 0; i < 1 + (n - 1) / 11; ++i) t.s->key(VK_DOWN);
+        if (n) for (int i = 0; i < (n - 1) % 11; ++i) t.s->key(VK_RIGHT);
+    };
+    const auto go = [&] { if (her) t.s->key(VK_RETURN); else t.s->click_text("Put on"); };
+    const auto goes_on = [&](const std::string& what) { // with a sentence at the end, whatever else it has to say about the look
+        t.s->frames(3), t.run(.6), go();
+        for (int i = 0; i < 200 && !t.shows("Good to know") && !t.reads("It is on"); ++i) t.run(.2);
+        card();
+        expect(t.quiet_until("It is on", 5), me + what + " goes on");
+        t.run(1);
+    };
+    const auto only = [&](uint32_t kit, const std::string& what) {
+        const State s = t.now();
+        for (const Record& r : s.records) if (r.slot != kWornRecord) { // the clothes: they need not have one
+            std::vector<uint32_t> l;
+            for (const Kit k : r.kits) if (is_tone(k.id)) l.push_back(k.id);
+            if (std::any_of(r.kits.begin(), r.kits.end(), [&](Kit k) { return ace::swap::role_of(w, k.id) == ace::swap::Role::Head; })) expect(kit ? l == std::vector{kit} : l.empty(), me + what + ": outfit " + hex(r.slot) + " has exactly this tone" + (l.empty() ? ", not none" : ", not " + hex(l[0])));
+        }
+        expect(kit ? has(t.g.body(), kit) : std::none_of(t.g.body().begin(), t.g.body().end(), [&](Kit k) { return is_tone(k.id); }), me + what + ": the character shows it");
+    };
+    const uint32_t own = her ? 0 : 0x55a08b23;
+    t.s->click_text("Body"), t.s->click_text("Colors"), t.s->frames(5), t.run(1); // before the list is there: the arrow keys belong to the colors all the same
+    expect(t.until(her ? "Normal tone" : "Normal tone (5)", 10) && t.until("It is on", 10) && t.shows("Eye color"), me + "it opens with what is on");
+    if (her) expect(t.shows("Lucia has no extra skin tone."), me + "and says that she has none");
+    only(own, "at the start");
+    picture(t, "colors-" + name + "-own");
+    choose(30);
+    t.s->frames(3), t.run(.6);
+    expect(t.shows("Skin tone 30") && t.reads("Put on") && t.shows("Copy hash") && t.shows("Untested") && t.shows("this needs 1"), me + "a tone is chosen, and says if it saves: " + t.screen().substr(0, 900));
+    expect(alike(t.now(), t.first), me + "choosing changes nothing");
+    picture(t, "colors-" + name + "-chosen");
+    goes_on("the 30th");
+    only(kTones[29].kit, "the 30th");
+    expect(t.until("It is on", 10) && t.shows("Undo: Skin tone"), me + "says so, and Undo has its name");
+    go();
+    expect(her ? t.until("It is on already.", 10) : t.reads("It is on"), me + "once is enough");
+    t.save();
+    expect(t.until("Saved.", 20), me + "it is saved");
+    const State saved = t.now();
+    t.restart(t.g.last_save);
+    t.run(20), t.open();
+    expect(alike(saved, t.now()), me + "after a restart all is as it was saved");
+    page();
+    expect(t.until("Skin tone 30", 20) && t.until("It is on", 10), me + "and the page opens with it");
+    only(kTones[29].kit, "after a restart");
+    picture(t, "colors-" + name + "-on");
+    choose(0);
+    goes_on("the normal one");
+    only(own, "normal");
+    expect(alike(t.first, t.now()), me + "exactly the look from the start");
+    t.s->key('Z', VISE_KEY_MOD_CTRL);
+    expect(t.until("Undone.", 60), me + "Undo"), t.run(1), only(kTones[29].kit, "Undo");
+    t.s->key('Z', VISE_KEY_MOD_CTRL);
+    t.run(6), only(own, "Undo twice");
+    choose(12), goes_on("one that needs no place");
+    only(kTones[11].kit, "one that needs no place");
+    expect(!t.shows("this needs"), me + "nothing is needed any more");
+    t.s->key('Z', VISE_KEY_MOD_CTRL);
+    t.run(6), only(own, "Undo again");
+
+    // on somebody else
+    t.s->click_text("People"), t.s->click(300, 360), t.s->key('A', VISE_KEY_MOD_CTRL), t.s->type(person->id);
+    t.until("What to change", 20), t.s->frames(20), t.run(1);
+    t.s->frame();
+    t.s->click_text("Become this person");
+    if (t.quiet_until("One question first", 3)) { t.run(.5); Sleep(400); t.s->frame(); t.s->click_text("Go on"); }
+    expect(t.quiet_until("Undo: " + std::string(person->name).substr(0, 5), 200), me + "somebody else"), t.run(1), card();
+    t.run(1), only(theirs, "somebody else");
+    const State look = t.now();
+    page();
+    expect(t.until("Normal tone (" + std::to_string(number_of(theirs)) + ")", 10) && t.shows("belongs to this look"), me + "the normal one is the one of this person");
+    choose(12);
+    goes_on("another tone on somebody else");
+    only(kTones[11].kit, "on somebody else");
+    picture(t, "colors-" + name + "-person");
+    t.save();
+    t.restart(t.g.last_save);
+    t.run(20), t.open(), page();
+    expect(t.until("Skin tone 12", 20) && t.until("It is on", 10), me + "still on after a restart");
+    only(kTones[11].kit, "on somebody else after a restart");
+    choose(0);
+    goes_on("their own again");
+    only(theirs, "their own again");
+    expect(alike(look, t.now()), me + "exactly their look");
+
+    if (her) { // Vicki with all her clothes: more pieces than places. This game has no plain underwear ready, and a tone must not be refused for that
+        t.s->click_text("People"), t.s->click(300, 360), t.s->key('A', VISE_KEY_MOD_CTRL), t.s->type("vicki");
+        t.until("What to change", 20), t.s->frames(20), t.run(1);
+        t.s->click_text("Become this person");
+        if (t.quiet_until("One question first", 3)) { t.run(.5); Sleep(400); t.s->frame(); t.s->click_text("Go on"); }
+        expect(t.quiet_until("Undo: Vicki", 200), me + "Vicki, dressed"), t.run(1), card();
+        page(), choose(12);
+        goes_on("another tone on Vicki, dressed");
+        only(kTones[11].kit, "on Vicki, dressed");
+        expect(t.log().find("Couldn't load") == std::string::npos, me + "and nothing was refused");
+    }
+    t.done("colors-" + name);
+}
+
 // "Match body to head": the button on the Body page and beside the name on the People page, and the tick when only the face is taken
 void match_body(Who w)
 {
@@ -2424,6 +2553,7 @@ int wmain(int argc, wchar_t** argv)
     part(L"own-tattoos", [] { own_tattoos(Who::Lucia); own_tattoos(Who::Jason); });
     part(L"long-texts", [] { long_texts(Who::Lucia); long_texts(Who::Jason); });
     part(L"match-body", [] { match_body(Who::Lucia); match_body(Who::Jason); });
+    part(L"colors", [] { colors(Who::Lucia); colors(Who::Jason); });
     part(L"stay", [] { stay_put(Who::Lucia); stay_put(Who::Jason); });
     part(L"sunburn", [] { no_sunburn(Who::Lucia); no_sunburn(Who::Jason); });
     part(L"true-words", [] { true_words(Who::Lucia); true_words(Who::Jason); });

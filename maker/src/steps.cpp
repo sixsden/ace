@@ -34,7 +34,7 @@ std::vector<uint32_t> Steps::replaced(Who who, const std::vector<hash::Entry>& b
         return std::any_of(kept.begin(), kept.end(), [&](const hash::Remembered& r) { return r.kit == id && r.part == hash::Part::Piece && !r.slot; })
             && std::any_of(by.begin(), by.end(), [&](const hash::Entry& e) { const items::Item a = item(e.kit), b = item(id); return e.part == hash::Part::Piece && !e.slot && a.id && b.id && a.kind == b.kind && a.slot == b.slot; });
     };
-    for (const Made& m : maker_.made(who)) if (holds(worn->kits, m.id) && (!holds(after, m.id) || same_kind(m.id))) {
+    for (const Made& m : maker_.made(who)) if (!swap::is_core(who, m.id) /* nobody goes without eyes in between */ && holds(worn->kits, m.id) && (!holds(after, m.id) || same_kind(m.id))) {
         out.push_back(m.id);
         places += std::all_of(s.records.begin(), s.records.end(), [&](const swap::Record& r) { return r.readable && (r.slot == worn->slot || r.slot == swap::kWornRecord || !holds(r.kits, m.id)); });
     }
@@ -66,7 +66,11 @@ Count Steps::count(Who who, const std::vector<Choice>& choices, std::vector<uint
     for (const Choice& c : choices) if (const Pick p = session_.pick(who, c.original); p.ok()) by.push_back(p.entry);
     int places = 0;
     off = replaced(who, by, by.size() == 1, places); // as put_on() will do it
-    if (n.needed > n.free + places) { off.clear(); return n; }
+    if (n.needed > n.free + places) {
+        off.clear();
+        if (std::any_of(choices.begin(), choices.end(), [](const Choice& c) { return c.picture; })) n.text += " The eyes that are on keep their place until the new ones are on.";
+        return n;
+    }
     n.ok = true;
     n.text = n.needed == 1 ? "This uses the storage place of the look that is on now." : "This uses " + std::to_string(n.needed) + " storage places, also those of the looks that are on now.";
     return n;
@@ -122,7 +126,7 @@ std::vector<uint32_t> Steps::in_its_place(Who who) const
 {
     std::vector<uint32_t> out;
     const auto wearing = session_.wearing(who);
-    for (const Choice& c : choices_) for (const actions::Piece& p : wearing.pieces) if (p.kit.id == c.original && p.place >= 0 && std::find(out.begin(), out.end(), c.original) == out.end()) out.push_back(c.original);
+    for (const Choice& c : choices_) for (const actions::Piece& p : wearing.pieces) if (!swap::is_core(who, p.kit.id) && p.kit.id == c.original && p.place >= 0 && std::find(out.begin(), out.end(), c.original) == out.end()) out.push_back(c.original);
     return out;
 }
 void Steps::go(Stage stage)

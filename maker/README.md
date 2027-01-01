@@ -9,7 +9,7 @@ License: GPL-3.0, like `hash/` and `actions/` (see `LICENSE`).
 **Status.** The tests use a pretend game. The way it uses was proven in the real game with small test plugins. What exactly is proven is listed below.
 
     maker/build.bat [LIBS]                 builds and runs all tests. LIBS: where live, swap, hash, actions, catalog are. Default: beside this folder
-    maker/test/break_it.bat LIBS WORK      puts 43 mistakes into a copy of the code, one by one, and looks if the tests notice
+    maker/test/break_it.bat LIBS WORK      puts 51 mistakes into a copy of the code, one by one, and looks if the tests notice
 
 ## The parts
 
@@ -40,11 +40,13 @@ License: GPL-3.0, like `hash/` and `actions/` (see `LICENSE`).
 | `dont_save()` | not empty: show it large, and give it to `session.hold_still()` |
 | `blocked()` | an error happened inside the game: nothing more is made until the game is started again |
 
-A `Choice` is `{original, pattern}` or `{original, 0, palette, {n, n, n}, lender}`.
+A `Choice` is `{original, pattern}`, `{original, 0, palette, {n, n, n}, lender}`, or for eyes `{.original = eyes, .picture = iris}`. One of the three, never two.
 
 **The number.** The first 4 bytes of SHA-256 over `ace-piece-2|original|pattern|palette|n|n|n|00000000|0`, fixed for all versions of Ace. If the number
 is one Ace knows from the game, or belongs to another made piece, the choice is refused. There is no second try, because then the same choice
 could get two numbers. With one pattern on all 34,707 originals no number hit a piece Ace knows and none came twice.
+For eyes with another iris the text is `ace-piece-3|original|picture`, the picture with 16 hex digits. With all 14 irises on every pair of the item list
+none came twice and 2 hit a piece Ace knows: those two are refused.
 
 Ace knows the numbers of the item list, of the hash table and of the project's scan of the running game (`src/scan_numbers.inc`). **It does not know
 every number the game has.** If 4,000 were missing, the chance to hit one would be about 1 in a million for each new piece. If the game
@@ -99,6 +101,32 @@ What it does, for whoever wants to call the parts:
 
 In the tests the exact start comes back (outfits, places, body): for both characters after a changed look with one free place, also after a save and a restart.
 `remove()` is only for pieces nobody uses. Its answer says why not: worn, not made by Ace, in no place, or can't be read right now.
+
+## Eyes with another color
+
+A pair of eyes is a piece of the layer ea24b45e. In each of its versions the first file is the eyeball, made for one head, and the second is the picture
+of the iris. All 2,110 pairs of the game share 14 irises (`irises.hpp`). There is no color value in them. So another eye color is a copy of the pair **that is on**
+with another second file: it fits every head, because the eyeball stays.
+
+- All versions get the new iris, also those only a template has: in 1,824 pairs a version of a template has another iris than the pair itself.
+- It needs `whole_copies`. Without it nothing is made: the versions would come from the template after a load, with the old iris.
+- Copies are always made from the original, never from a copy. Wanting the iris the original has itself is no copy: `make()` says so, the answer begins with
+  `kSameEyes`, and whoever asked puts the original on instead (`PatternWork::eyes` does).
+- `picture_of(id)` reads the iris of a loaded pair out of the game, along its templates. 0: it can't be read.
+- Only pairs of the kind "Eyes" in that layer, for the right character. No eye caps (f87ba513), no child's eyes, no patterns and no palettes.
+- **Nobody goes without eyes.** So the pair that is on is never taken off to get its place: one free place is needed for the change. Afterwards a made
+  pair from before has given its place back, and the original too, if Ace can load it again. Undo swaps the two and needs no free place, but an Undo
+  that has to make a color again needs one.
+- The line in the file of made pieces has the iris at its end. Lines of clothes are as they were. An older Ace leaves the lines of eyes out, and would
+  take such a pair in a storage place for a piece it doesn't know.
+- `swap::role_of` and all that `swap/` says about a piece must know a made pair as eyes. Set it with the other two, and take it away before the maker is destroyed:
+
+      ace::swap::set_made_eyes(&ace::maker::Maker::made_eyes, &maker);
+
+**Untested in the real game:** all of it. What is known: Save Garage changes the same file in a save. Open is above all whether the game loads the picture of an iris that nobody
+near the player wears.
+
+`test/real_eyes.inc` has 42 real pairs with their templates for the tests, made by `test/make_real_eyes.py` out of the scan of the running game.
 
 ## What actions/, hash/ and catalog/ must know
 

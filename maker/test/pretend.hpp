@@ -45,6 +45,7 @@ private:
 struct Character { std::map<uint32_t, KitList> records; uint32_t active = kWornRecord, last = kWornRecord; };
 struct Saved { Character chars[2]; std::array<Def, 30> places[2]; };
 
+extern const std::vector<Def> kRealEyes, kRealEyesTemplates;
 constexpr uint32_t kVest = 0xf8bb65be, kGloves = 0xeabe0032;
 constexpr uint32_t kPants = 0x1d4c528a, kShorts = 0x917311a8, kCoveralls = 0xac82ad6b;
 constexpr uint32_t kSaveShorts = 0xa7a8387d, kMyShirt = 0x5fef5160, kMyShoes = 0xcbc56621, kMySocks = 0x1cd3f55f, kMyHead = 0x2cdc163f, kSavedOutfit = 0xe251a9c6;
@@ -75,8 +76,9 @@ public:
     KitList she_wears;                                 // instead of what is written there for her
     uint32_t heads[2]{kMyHead, kMyHead};                // of Lucia and Jason in the second save
     void round_b_save();                               // nine free places, a saved outfit is worn
+    void real_eyes(bool ready = false);                // eyes as they are in the real game, with their templates (make_real_eyes.py). ready: loaded without anybody who wears them. Then load
     void as_in_the_scan();                             // the pants of the tests as they really are: hardly anything of their own, the rest in templates that others share. Then load
-    struct Makes { uint32_t from = 0, id = 0, pattern = 0, palette = 0; std::array<uint8_t, 3> numbers{}; bool average = false; uint32_t color = 0; }; // pattern and palette 0: as the original has it
+    struct Makes { uint32_t from = 0, id = 0, pattern = 0, palette = 0; std::array<uint8_t, 3> numbers{}; bool average = false; uint32_t color = 0; uint64_t picture = 0; }; // pattern and palette 0: as the original has it. picture: the iris of eyes
     void may_make(const Makes& m);                     // this one, and nothing else about it
     Def made_from(const Makes& m) const;               // what has to stand in the place and in the list
     Def made_whole(const Makes& m) const;              // the same with everything its templates have: put together by Ace

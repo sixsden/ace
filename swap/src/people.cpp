@@ -126,6 +126,7 @@ std::vector<const Person*> people_with_kit(Who who, uint32_t kit)
     return r;
 }
 
+void set_made_eyes(MadeEyes is, const void* of) noexcept { set_eyes(is, of); }
 Role role_of(Who w, uint32_t kit) { const Role r = own(w, kit); return r != Role::None ? r : any_role(kit); }
 Group group_of(Who w, uint32_t kit) { return static_cast<Group>(row(kit).group[at(w)]); }
 bool is_own(Who w, uint32_t kit) { return own(w, kit) != Role::None; }

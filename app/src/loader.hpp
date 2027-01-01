@@ -28,6 +28,7 @@ struct Shown {
     std::vector<Item> cards;        // up to kCards
     std::vector<std::vector<Item>> families; // for each card everything with its shape. Empty: it is alone
     Saves sliders = Saves::untested;
+    std::shared_ptr<const std::vector<Item>> tones; // for the body page: the skin tones. Null on the others
 };
 
 class Loader {

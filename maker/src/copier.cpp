@@ -1,4 +1,5 @@
 #include "copier.hpp"
+#include "ace/maker/irises.hpp"
 #include "complete.hpp"
 #include "own_copy.hpp"
 #include "text.hpp"
@@ -145,7 +146,15 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
         more.push_back(std::move(all));
     }
     want.id = id;
-    if (c.pattern) {
+    out.eyes = c.picture != 0;
+    if (c.picture) { // eyes: the iris in every version, also in those only a template has. A save writes them all into the piece
+        const auto base = std::find_if(more.begin(), more.end(), [](const Version& v) { return v.id == kEyesBase; });
+        const Version* now = version(want, kEyesBase);
+        if (!now && base != more.end()) now = &*base;
+        if (!now || !now->files[1]) return why_ = "no picture in " + hex(kEyesBase), "Ace can't read the color of these eyes.";
+        if (now->files[1] == c.picture) return kSameEyes;
+        for (auto* l : {&want.versions, &more}) for (auto& v : *l) if (v.files[1]) v.files[1] = c.picture;
+    } else if (c.pattern) {
         Got has = Got::Moved;
         for (int i = 0; i < 4 && (has == Got::Moved || has == Got::Bad); ++i) has = tables_.pattern(c.pattern);
         if (has == Got::No) return "The game doesn't have this pattern.";
@@ -192,6 +201,8 @@ std::string Copier::plan(const Choice& c, uint32_t id, Plan& out)
         } else out.full.versions.push_back(v);
     }
     if (!whole_) out.not_whole = "that is switched off";
+    // the way from before leaves the templates alone, and a template can have an iris too
+    if (c.picture && !out.whole()) return why_ = out.not_whole, whole_ ? "Ace can't make a whole copy of these eyes, so they keep their color." : "Another eye color needs \"complete_clothes = on\" in the file ace.ini.";
     if (out.whole()) out.lost = left;
     else if (!farther.empty()) return why_ = "version " + farther + " takes its pictures from a farther template, and not put together by Ace: " + out.not_whole, "This piece would not show any more after loading a save.";
     out.want = std::move(want);
@@ -208,7 +219,10 @@ bool Copier::fits(const Piece& p, const Plan& plan) const
     return std::all_of(p.versions.begin(), p.versions.end(), [&](const Version& v) {
         const Version* w = version(f, v.id);
         for (auto& s : plan.stays) if (s.id == v.id) w = &s;
-        return w && w->files == v.files;
+        if (!w || !plan.eyes) return w && w->files == v.files;
+        // An original that comes out of a save can lack what only a farther template had, and the one made before that has it. It is the same pair
+        for (std::size_t i = 0; i < 4; ++i) if (w->files[i] != v.files[i] && w->files[i] && v.files[i]) return false;
+        return v.id != kEyesBase || (w->files[0] == v.files[0] && w->files[1] == v.files[1]);
     });
 }
 std::string Copier::room(const char* when)
@@ -456,7 +470,7 @@ Outcome Copier::run(Job& j, const Choice& c)
     const Got known = piece(j.id, there); // can() has compared it
     if (known != Got::Yes && known != Got::No) return why_ = tables_.why(), no("The game's list of pieces can't be read right now. Try again.");
     const std::string differs = known == Got::Yes && p.whole() ? difference(there, p.full) : std::string();
-    say("maker: " + hex(c.original) + " with " + (c.pattern ? "pattern " + hex(c.pattern) + " instead of " + hex(p.original.pattern) : "palette " + hex(c.palette) + " " + std::to_string(c.numbers[0]) + " " + std::to_string(c.numbers[1]) + " " + std::to_string(c.numbers[2]))
+    say("maker: " + hex(c.original) + " with " + (c.picture ? "iris " + hex(c.picture, 16) : c.pattern ? "pattern " + hex(c.pattern) + " instead of " + hex(p.original.pattern) : "palette " + hex(c.palette) + " " + std::to_string(c.numbers[0]) + " " + std::to_string(c.numbers[1]) + " " + std::to_string(c.numbers[2]))
         + " becomes " + hex(j.id) + " in place " + std::to_string(j.place) + (known == Got::Yes ? ", known to the game already" + (differs.empty() ? "" : ", which keeps it as it is. It differs in: " + differs) : p.whole() ? ", put together by Ace" : whole_ ? ", the old way: " + p.not_whole : "") + (p.lost.empty() ? "" : ". A save will lack: " + p.lost));
 
     // ---- from here on something is changed ----
@@ -529,8 +543,10 @@ std::string Copier::wrong_with(Who who, int place, uint32_t id, const Choice& c)
     if (!stored_piece(who, place, id, in_place)) return "the place can't be read";
     if (c.pattern && in_place.pattern != c.pattern) return "the pattern is " + hex(in_place.pattern);
     if (c.palette && (in_place.palette != c.palette || !std::equal(c.numbers.begin(), c.numbers.end(), in_place.bytes.begin()))) return "the colors are others";
+    const auto other_iris = [&](const Piece& p) { const Version* v = c.picture ? version(p, kEyesBase) : nullptr; return v && v->files[1] != c.picture; };
+    if (c.picture && (!version(in_place, kEyesBase) || other_iris(in_place))) return "the iris is another one";
     if (const Got g = piece(id, listed); g != Got::Yes) return g == Got::No ? "the game's list does not have it" : "the game's list can't be read";
-    if (listed.pattern != in_place.pattern || listed.palette != in_place.palette || listed.bytes != in_place.bytes) return "the game's list has another one";
+    if (listed.pattern != in_place.pattern || listed.palette != in_place.palette || listed.bytes != in_place.bytes || other_iris(listed)) return "the game's list has another one";
     const auto is = live_.stored_piece(who, place, {id});
     return is == Stored::WontShow || is == Stored::Unreadable ? "a part of it is missing" : "";
 }
@@ -546,6 +562,7 @@ std::string Copier::other_inside(Who who, int place, uint32_t id, const Choice& 
             const Version* w = version(p.full, v.id);
             for (auto& s : p.stays) if (s.id == v.id) w = &s;
             if (w && w->files[0] && v.files[0] && w->files[0] != v.files[0]) bad = "version " + hex(v.id) + " has another shape";
+            else if (w && c.picture && w->files[1] && v.files[1] && w->files[1] != v.files[1]) bad = "version " + hex(v.id) + " has another iris";
         }
     if (bad.empty()) return {};
     why_ = hex(id) + " in place " + std::to_string(place) + ": " + bad;

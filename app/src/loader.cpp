@@ -144,6 +144,7 @@ void Loader::run()
     Found about;
     std::vector<ItemId> items;
     std::vector<Kind> kinds;
+    std::array<std::shared_ptr<const std::vector<Item>>, 2> tones; // by Who
     bool have = false;
     std::shared_ptr<const Shown> before; // the last page goes away on this thread: with all its colours it can be thousands of texts
     std::unique_lock lock(mutex_);
@@ -205,6 +206,12 @@ void Loader::run()
                 out->hash = catalog->hash_page();
             if (out->connected)
                 out->problem = catalog->problem(ask.query.page);
+            if (ask.query.page == Page::body && out->problem.empty()) {
+                auto& mine = tones[static_cast<std::size_t>(ask.query.who)];
+                if (!mine)
+                    mine = std::make_shared<const std::vector<Item>>(catalog->skin_tones(ask.query.who));
+                out->tones = mine;
+            }
             if (out->connected && out->problem.empty()) {
                 if (!have || !(last_query == ask.query)) {
                     have = false;

@@ -3,11 +3,14 @@
 // Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), GPL-3.0.
 #include "tables.hpp"
 #include <algorithm>
+#include <atomic>
 
 namespace ace::swap::detail {
 namespace {
 constexpr uint32_t kVickiSkin = 0xc4a50ff5; // Vicki brings her own upper-body skin: Lucia's goes
 constexpr Kit kNone{};
+std::atomic<MadeEyes> made_is{nullptr};
+std::atomic<const void*> made_of{nullptr};
 
 bool one_of(Role r, std::initializer_list<Role> list) { return std::find(list.begin(), list.end(), r) != list.end(); }
 bool keep_role(Role r) { return one_of(r, {Role::Overlay, Role::EyeCaps, Role::Teeth, Role::Decal, Role::Tattoo}); }
@@ -32,17 +35,30 @@ int part_in(const Look& p, uint32_t kit)
 }
 } // namespace
 
+void set_eyes(MadeEyes is, const void* of) noexcept
+{
+    made_is.store(nullptr, std::memory_order_release);
+    made_of.store(of, std::memory_order_relaxed);
+    made_is.store(is, std::memory_order_release);
+}
 bool has(const KitList& list, uint32_t kit) { return std::any_of(list.begin(), list.end(), [&](Kit k) { return k.id == kit; }); }
 bool Look::in(uint32_t kit) const { return detail::has(group[0], kit) || detail::has(group[1], kit) || detail::has(group[2], kit); }
 bool is_piercing(uint32_t kit) { return flag(kit, kPiercing); }
 bool is_head(Who w, uint32_t kit) { const Role r = role_of(w, kit); return r == Role::Head || r == Role::Eyes; }
 
-const KitRow& row(uint32_t kit)
+KitRow row(uint32_t kit)
 {
-    static constexpr KitRow none{};
     const auto* e = std::end(kKits);
     const auto* i = std::lower_bound(std::begin(kKits), e, kit, [](const KitRow& r, uint32_t k) { return r.id < k; });
-    return i != e && i->id == kit ? *i : none;
+    if (i != e && i->id == kit) return *i;
+    const MadeEyes made = made_is.load(std::memory_order_acquire);
+    const void* of = made_of.load(std::memory_order_relaxed);
+    if (!kit || !made || !of || !made(of, kit)) return {};
+    constexpr auto face = static_cast<uint8_t>(Group::Face);
+    KitRow eyes{kit, kHasDef | kWorn};
+    eyes.role = static_cast<uint8_t>(Role::Eyes); // nobody's own: they need a place, and go with the face
+    eyes.group[0] = eyes.group[1] = eyes.preset_group = face;
+    return eyes;
 }
 Kit unpack(uint32_t v) { return {kKits[v >> 8].id, kStates[v & 0xff]}; }
 

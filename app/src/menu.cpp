@@ -1,5 +1,7 @@
 #include "menu.hpp"
 
+#include "ace/maker/irises.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -12,7 +14,7 @@ const SliderInfo kSliderInfo[kSliders] = {
 
 namespace {
 enum : Id { kWho = 1, kTab = 3, kSearch = 30, kGrid = 31, kBack = 32, kNext = 33, kPiercings = 34, kOwnLook = 35, kRedraw = 36, kUndress = 37, kPattern = 38,
-            kMode = 20, kBox = 22, kCheck = 23, kMore = 24, kTick = 40, kPut = 50, kUndo = 51, kCopyHash = 52, kMatch = 53, kMatchBig = 54, kCode = 60, kCopy = 61, kSend = 65, kPart = 70, kSlot = 80, kVersion = 82,
+            kMode = 20, kBox = 22, kCheck = 23, kMore = 24, kThirdMode = 25, kTone = 26, kEye = 27, kTick = 40, kPut = 50, kUndo = 51, kCopyHash = 52, kMatch = 53, kMatchBig = 54, kCode = 60, kCopy = 61, kSend = 65, kPart = 70, kSlot = 80, kVersion = 82,
             kAnyway = 84, kOnPage = 85, kGo = 87, kStop = 88, kCodeTick = 89, kTakeOff = 90, kCredits = 101, kKind = 110, kColour = 150, kCanGo = 151, kSaved = 152, kClear = 153, kFamily = 154, kShade = 156, kLess = 157, kPeople = 161,
             kPalette = 170, kSlider = 400, kNpcPaste = 300, kNpcOther = 301, kNpcBack = 302, kNpcMore = 303, kNpcGroup = 304, kNpcPiece = 310 };
 constexpr const char* kTabs[] = {"Clothing", "Hair", "Tattoos", "Body", "Nails", "Other", "People", "Wearing", "Patterns", "Cars"}; // by Page
@@ -34,6 +36,7 @@ constexpr const char* kNotSure = "Put it on anyway. I know it may not work.";
 constexpr Rect kMain{40, 282, 716, 498}, kSide{768, 282, 312, 498}, kShare{40, 792, 1040, 84};
 constexpr Rect kCard{kMain.x + 2, kMain.y + 52, kMain.w - 4, kMain.h - 54};
 constexpr int kSlidersAPage = 18;
+constexpr int kTonesAcross = 11, kEyes = static_cast<int>(std::size(maker::kIrises));
 // As the NOTICE files ask: the first line stays exactly as it is
 constexpr const char* kCreditLines[] = {
     "Ace is a modified version of parts of Save Garage, not the official one. NotHGM does not make, check or support Ace.",
@@ -259,7 +262,7 @@ PlacesQuestion Menu::places_question() const
 {
     if (hash_page())
         return {.who = who_, .hash = pick()};
-    const Item* item = grid_page() && page_ != Page::wearing ? selected() : nullptr;
+    const Item* item = colour_page() ? eyes_ ? nullptr : tone() : grid_page() && page_ != Page::wearing ? selected() : nullptr;
     PlacesQuestion out{.who = who_, .item = item ? item->id : 0, .choice = item && page_ == Page::people ? choice(*item) : SwapChoice{}};
     if (piece_page() && list_ready_)
         for (std::size_t i = 0; i < shown_->cards.size(); ++i)
@@ -288,7 +291,7 @@ void Menu::close_card()
 }
 bool Menu::nothing_here() const { return grid_page() && list_near_ && (!shown_->connected || !shown_->problem.empty() || (list_ready_ && shown_->cards.empty()) || (page_ == Page::wearing && !look().wearing)); }
 bool Menu::can_now() const { const Status& s = view_->status; return s.ready && s.why_not.empty() && s.playing == who_; }
-Id Menu::home() const { return card() != Card::none ? static_cast<Id>(kGo) : page_ == Page::patterns ? patterns_.home() : palette_ && piece_page() ? static_cast<Id>(kPalette) : nothing_here() ? static_cast<Id>(kSearch) : grid_page() ? static_cast<Id>(kGrid) : hash_page() ? static_cast<Id>(kBox) : kTab + static_cast<int>(page_); }
+Id Menu::home() const { return card() != Card::none ? static_cast<Id>(kGo) : page_ == Page::patterns ? patterns_.home() : palette_ && piece_page() ? static_cast<Id>(kPalette) : nothing_here() ? static_cast<Id>(kSearch) : grid_page() ? static_cast<Id>(kGrid) : hash_page() ? static_cast<Id>(kBox) : colour_page() ? static_cast<Id>(eyes_ ? kEye : kTone) : kTab + static_cast<int>(page_); }
 void Menu::say_news()
 {
     const std::string& t = view_->status.news_text;
@@ -300,6 +303,7 @@ void Menu::say(std::string text, Mood mood)
 {
     say_ = std::move(text);
     mood_ = mood;
+    said_at_ = now_;
 }
 void Menu::send(Request request)
 {
@@ -325,7 +329,8 @@ void Menu::go_to(Page page)
                                                                                                                   // where they would only hide what is there
     page_ = page;
     patterns_.start_over();
-    hash_mode_ = slider_mode_ = false;
+    hash_mode_ = false;
+    body_mode_ = BodyMode::pieces;
     clear_filters();
     kinds_scroll_ = 0;
     if (!keep)
@@ -351,6 +356,7 @@ void Menu::go_who(Who who)
     kind_ = -1;
     kinds_scroll_ = 0;
     moving_slider_ = -1;
+    colours_begin_ = true;
     on_page_ = 0;
     if (hash_question_) // another body: what was true for the first one may be wrong for this one
         ask_hash(true);
@@ -360,6 +366,8 @@ void Menu::put()
 {
     if (hash_page())
         return put_hash();
+    if (colour_page())
+        return put_colour();
     if (page_ == Page::wearing) {
         const WornPiece* piece = worn_piece(selected());
         if (piece && !piece->off)
@@ -408,6 +416,35 @@ void Menu::put_hash()
     if (hash_answer_->needs_anyway && !p.anyway)
         return say(std::string("Tick \"") + kNotSure + "\" first.", Mood::bad);
     send({.op = Request::Op::put_on_hash, .who = who_, .hash = p});
+}
+bool Menu::tone_on(int which) const
+{
+    const Colours& c = look().colours;
+    return c.known && (which ? which <= tones() && (*shown_->tones)[static_cast<std::size_t>(which - 1)].hash == c.tone : c.normal_known && c.tone == c.normal_tone);
+}
+bool Menu::eye_on(int which) const
+{
+    const Colours& c = look().colours;
+    return c.eyes_known && (which ? maker::kIrises[which - 1].picture == c.iris : c.normal_eyes);
+}
+std::string Menu::colour_why() const
+{
+    const Colours& c = look().colours;
+    if (eyes_)
+        return eye_ ? c.why_eyes : std::string();
+    return tone() ? tone()->why : c.known && !c.normal_known ? "Ace can't tell the normal skin tone of this face." : std::string();
+}
+void Menu::put_colour()
+{
+    if (colour_on())
+        return say("It is on already.", Mood::quiet);
+    if (const std::string why = colour_why(); !why.empty() && can_now())
+        return say(why, Mood::bad);
+    if (eyes_)
+        return send({.op = Request::Op::eye_colour, .who = who_, .picture = eye_ ? maker::kIrises[eye_ - 1].picture : 0});
+    if (tone_ && !tone())
+        return;
+    send({.op = Request::Op::skin_tone, .who = who_, .hash = {.hash = tone() ? tone()->hash : 0}});
 }
 void Menu::hash_from_search()
 {
@@ -516,7 +553,7 @@ void Menu::read_answers(double now)
         if (s.news_text.empty()) { // a save was loaded: what was said about the one before is old
             if (say_ == news_said_)
                 say_.clear();
-        } else if (!waiting_)
+        } else if (!waiting_ && !(s.news_text.starts_with("Saved.") && mood_ == Mood::bad && !say_.empty() && say_ != news_said_ && now - said_at_ < 15)) // the autosave comes a second after "Nothing was changed.": nobody could read why
             say_news();
     }
     if (waiting_ && now - waiting_since_ > 1.5 && GetTickCount64() - engine_.last_tick() > 1500)
@@ -731,13 +768,14 @@ void Menu::film()
     // Where to look: at the chosen card. While something goes on or off the camera stays where it is
     const bool waits = waiting_ || view_->busy;
     if (!waits || !film_waits_) {
-        const Item* item = piece_page() ? selected() : nullptr;
+        const Item* item = piece_page() ? selected() : nullptr; // a skin tone is looked at on the whole body
         const std::pair<Browse, int> at{browse(), selected_};
         if (!film_from_)
             film_from_ = at;
         film_moved_ = film_moved_ || !(at == *film_from_);
         wish_ = {};
-        wish_.page = static_cast<int>(page_) * 2 + (hash_page() || slider_page());
+        wish_.page = static_cast<int>(page_) * 3 + (hash_page() || slider_page() ? 1 : colour_page() ? 2 : 0);
+        wish_.face = colour_page() && eyes_;
         wish_.item = page_ == Page::patterns ? patterns_.looks_at() : film_moved_ && item ? item->id : 0;
         wish_.stay = film_moved_ && (page_ >= Page::cars || (piece_page() && !item && !list_ready_)); // the list is still being looked up
     }
@@ -1157,8 +1195,20 @@ void Menu::main_panel(double now)
     float right_end = kMain.right() - 19;
     if (page_ == Page::people || page_ == Page::body) {
         const bool people = page_ == Page::people;
-        if (mode_buttons(people ? "People" : "Pieces", people ? "Custom hash" : "Sliders", people ? hash_mode_ : slider_mode_)) {
+        const int pressed = people ? mode_buttons({"People", "Custom hash"}, hash_mode_) : mode_buttons({"Pieces", "Colors", "Sliders"}, static_cast<int>(body_mode_));
+        if (pressed >= 0) {
             palette_ = false;
+            if (people)
+                hash_mode_ = pressed == 1;
+            else if (body_mode_ != static_cast<BodyMode>(pressed)) {
+                body_mode_ = static_cast<BodyMode>(pressed);
+                start_over();
+                eyes_ = false;
+                tone_ = eye_ = 0;
+                colours_begin_ = true;
+                if (colour_page())
+                    after_mouse();
+            }
             if (hash_page()) {
                 ui_.focus = kBox; // ready to paste
                 box_.all = !box_.text.empty();
@@ -1172,12 +1222,14 @@ void Menu::main_panel(double now)
             }
             right_end -= wide + 12;
         }
-        right_end -= people ? 195.f : ui_.small_width("Pieces") + ui_.small_width("Sliders") + 18;
+        right_end -= people ? 195.f : ui_.small_width("Pieces") + ui_.small_width("Colors") + ui_.small_width("Sliders") + 24;
     }
     if (hash_page())
         return hash_panel();
     if (slider_page())
         return sliders(kMain);
+    if (colour_page())
+        return colours(now);
     bool changed = false, paste = false;
     const bool wearing = page_ == Page::wearing, pieces = piece_page();
     if (wearing) {
@@ -1322,11 +1374,14 @@ void Menu::filter_row(Rect at)
         }
     }
     // The Body page opens here. The big one, with what it will do, is beside the sliders
-    if (const float w = ui_.small_width(kMatchBody); page_ == Page::body && x + w <= end) {
-        const MatchBody& m = look().match_body;
-        if (ui_.small_button(kMatch, {end - w, at.y, w, at.h}, kMatchBody, view_->can(Feature::swap) && can_now() && !waiting_ && !stopped() && m.known && !m.matches))
-            send({.op = Request::Op::match_body, .who = who_});
-    }
+    if (const float w = ui_.small_width(kMatchBody); page_ == Page::body && x + w <= end)
+        match_button({end - w, at.y, w, at.h});
+}
+void Menu::match_button(Rect at)
+{
+    const MatchBody& m = look().match_body;
+    if (ui_.small_button(kMatch, at, kMatchBody, view_->can(Feature::swap) && can_now() && !waiting_ && !stopped() && m.known && !m.matches))
+        send({.op = Request::Op::match_body, .who = who_});
 }
 void Menu::palette(Rect at)
 {
@@ -1405,13 +1460,21 @@ void Menu::trouble(std::string_view title, std::string_view text)
 }
 
 // ---- custom hashes ----
-bool Menu::mode_buttons(const char* first, const char* second, bool& on_second)
+int Menu::mode_buttons(std::initializer_list<const char*> names, int on)
 {
-    const float b = ui_.small_width(second), a = ui_.small_width(first), y = kMain.y + 57, x = kMain.right() - 19 - b - 6 - a;
-    const bool one = ui_.chip(kMode, {x, y, a, 28}, first, !on_second), two = ui_.chip(kMode + 1, {x + a + 6, y, b, 28}, second, on_second);
-    if (one || two)
-        on_second = two;
-    return one || two;
+    constexpr Id ids[] = {kMode, kMode + 1, kThirdMode};
+    float x = kMain.right() - 13;
+    for (const char* name : names)
+        x -= ui_.small_width(name) + 6;
+    int pressed = -1, i = 0;
+    for (const char* name : names) {
+        const float w = ui_.small_width(name);
+        if (ui_.chip(ids[i], {x, kMain.y + 57, w, 28}, name, on == i))
+            pressed = i;
+        x += w + 6;
+        ++i;
+    }
+    return pressed;
 }
 int Menu::stepper(Id id, float y, std::string_view label, std::string_view text, bool can)
 {
@@ -1653,6 +1716,8 @@ void Menu::after_mouse() // the arrow keys and Enter go on with the cards
 {
     if (ui_.mouse.clicked && grid_page())
         ui_.focus = kGrid;
+    else if (ui_.mouse.clicked && colour_page())
+        ui_.focus = home();
 }
 
 void Menu::look_row(Rect at)
@@ -1840,6 +1905,173 @@ void Menu::sliders(Rect panel)
     slider_page_ = std::clamp(slider_page_ + turn, 0, pages - 1);
 }
 
+// ---- skin tone and eye color ----
+void Menu::begin_colours()
+{
+    if (!look().colours.known || !std::exchange(colours_begin_, false))
+        return;
+    tone_ = eye_ = 0;
+    for (int i = 1; i <= tones() && !tone_on(0); ++i)
+        if (tone_on(i))
+            tone_ = i;
+    for (int i = 1; i <= kEyes && !eye_on(0); ++i)
+        if (eye_on(i))
+            eye_ = i;
+}
+// "Normal" and then the colors in rows. One stop for the keyboard, and the arrow keys go on in the other group
+void Menu::colour_group(Id id, int& chosen, int last, int across, bool eyes, const std::function<Rect(int)>& at, double now)
+{
+    if (ui_.stop(id, at(chosen), -1) && !ui_.mouse.clicked) // no white ring for the keyboard: here white means that it is on
+        put();
+    const int before = chosen;
+    if (ui_.focused(id)) {
+        eyes_ = eyes;
+        const auto go = [&](std::uint32_t key, bool can, int to) {
+            if (can && ui_.key(key))
+                chosen = to;
+        };
+        const int row = chosen ? (chosen - 1) / across : -1;
+        go(VK_RIGHT, chosen < last, chosen + 1);
+        go(VK_LEFT, chosen > 0, chosen - 1);
+        go(VK_DOWN, chosen + (chosen ? across : 1) <= last, chosen + (chosen ? across : 1));
+        go(VK_UP, row >= 0, row > 0 ? chosen - across : 0);
+    }
+    for (int i = 0; i <= last; ++i) {
+        const Rect r = at(i);
+        const bool over = ui_.over(r);
+        if (over && ui_.mouse.wheel != 0) {
+            const int to = std::clamp(chosen + (ui_.mouse.wheel > 0 ? -1 : 1), 0, last);
+            chosen = to, eyes_ = eyes, ui_.focus = id;
+            break;
+        }
+        if (!ui_.clicked(r))
+            continue;
+        const int card = i + (eyes ? 1000 : 0);
+        const bool twice = last_card_ == card && now - last_click_ < .4;
+        chosen = i;
+        eyes_ = eyes;
+        ui_.focus = id;
+        last_card_ = twice ? -1 : card;
+        last_click_ = now;
+        colours_begin_ = false;
+        if (twice)
+            put();
+    }
+    colours_begin_ = colours_begin_ && chosen == before;
+}
+void Menu::colours(double now)
+{
+    if (!list_near_) {
+        (void)ui_.stop(home(), {kMain.x + 19, kMain.y + 102, kMain.w - 38, 50}, -1); // the keyboard waits here, or it would be somewhere else once the colors are there
+        return;
+    }
+    if (!tones())
+        return trouble(shown_->problem.empty() ? "Colors aren't connected yet" : "Ace can't show this list", shown_->problem.empty() ? "This version of Ace only shows the menu." : shown_->problem);
+    begin_colours();
+    Painter& p = ui_.p;
+    const float x = kMain.x + 19, w = kMain.w - 38, normal = ui_.small_width("Normal");
+    const float tone_top = kMain.y + 102, tone_w = (w - 8 * (kTonesAcross - 1)) / kTonesAcross, tone_h = 50, eye_row = tone_top + 4 * (tone_h + 8) + 10, eye_step = w / kEyes, eye_size = 38;
+    const float words = p.width("Skin tone", 17, bold) + 16;
+    const auto tone_at = [&](int i) { return i ? Rect{x + static_cast<float>((i - 1) % kTonesAcross) * (tone_w + 8), tone_top + static_cast<float>((i - 1) / kTonesAcross) * (tone_h + 8), tone_w, tone_h} : Rect{x + words, kMain.y + 57, normal, 28}; };
+    const auto eye_at = [&](int i) { return i ? Rect{x + eye_step * (static_cast<float>(i) - .5f) - eye_size / 2, eye_row + 44, eye_size, eye_size} : Rect{x + words, eye_row, normal, 28}; };
+    colour_group(kTone, tone_, tones(), kTonesAcross, false, tone_at, now);
+    if (ui_.focused(kTone) && tone_ > tones() - kTonesAcross && ui_.key(VK_DOWN))
+        ui_.focus = kEye, eyes_ = true, eye_ = 0;
+    else if (ui_.focused(kEye) && !eye_ && ui_.key(VK_UP))
+        ui_.focus = kTone, eyes_ = false, tone_ = tones() - kTonesAcross + 1;
+    match_button({x + words + normal + 8, kMain.y + 57, ui_.small_width(kMatchBody), 28});
+    colour_group(kEye, eye_, kEyes, kEyes, true, eye_at, now);
+
+    const auto normal_button = [&](Rect r, bool chosen, bool on) {
+        p.fill(r, chosen ? rgb(0x780C1A, .5f) : rgb(0x000000, .5f), 8);
+        p.edge(r, chosen ? ink::hot : on ? ink::white : ui_.over(r) ? rgb(0xFF4854, .5f) : ink::edge, 8, chosen || on ? 2.f : 1.f);
+        p.text(r.cx(), r.cy(), "Normal", 14, on ? semibold : regular, chosen || on ? ink::white : ink::soft, centre);
+    };
+    // white: it is on. Red: it is chosen
+    const bool keys = ui_.ring && (ui_.focused(kTone) || ui_.focused(kEye));
+    const auto rings = [&](Rect r, float round, bool chosen, bool on) {
+        if (on)
+            p.edge(r, ink::white, round, 3);
+        else
+            p.edge(r, ui_.over(r) ? rgb(0xFF4854, .8f) : rgb(0xFFFFFF, .16f), round);
+        if (chosen)
+            p.edge(r.grow(keys ? 4.f : 3.f), ink::hot, round + (keys ? 4 : 3), keys ? 3.f : 2.f);
+    };
+    p.text(x, kMain.y + 71, "Skin tone", 17, bold, ink::white);
+    normal_button(tone_at(0), !eyes_ && !tone_, tone_on(0));
+    for (int i = 1; i <= tones(); ++i) {
+        const Item& one = (*shown_->tones)[static_cast<std::size_t>(i - 1)];
+        const Rect r = tone_at(i);
+        p.fill(r, rgb(one.rgb, one.why.empty() ? 1.f : .3f), 8);
+        if (!one.why.empty()) // not for this body
+            p.line(r.x + 8, r.bottom() - 8, r.right() - 8, r.y + 8, rgb(0xFFFFFF, .5f), 1.5f);
+        rings(r, 8, !eyes_ && i == tone_, tone_on(i));
+    }
+    p.text(x, eye_row + 14, "Eye color", 17, bold, ink::white);
+    normal_button(eye_at(0), eyes_ && !eye_, eye_on(0));
+    for (int i = 1; i <= kEyes; ++i) {
+        const maker::Iris& one = maker::kIrises[i - 1];
+        const Rect r = eye_at(i);
+        p.fill(r, rgb(one.rgb), eye_size / 2);
+        p.fill({r.cx() - 6, r.cy() - 6, 12, 12}, rgb(0x000000), 6);
+        rings(r, eye_size / 2, eyes_ && i == eye_, eye_on(i));
+        p.text(r.cx(), r.bottom() + 14, p.fit(one.name, 12, regular, eye_step - 2), 12, regular, ink::quiet, centre);
+    }
+    p.text(x, kMain.bottom() - 26, "White ring: what you have on. Arrow keys move, Enter puts it on", 14, regular, ink::quiet);
+}
+void Menu::colour_words(std::string& title, std::string& text, std::optional<Saves>& label) const
+{
+    const Colours& c = look().colours;
+    const std::string why = colour_why(), whose = look().person ? look().person_name : std::string(name_of(who_));
+    if (eyes_) {
+        title = eye_ ? maker::kIrises[eye_ - 1].name : "Normal eyes";
+        if (eye_)
+            label = Saves::should;
+        text = !eye_ ? "The eyes that belong to this face." : !why.empty() ? why
+               : "Another color stays in the save. It was still there after a save and a restart.";
+        return;
+    }
+    if (const Item* one = tone()) {
+        title = one->name;
+        label = one->saves;
+        const MatchBody& m = look().match_body;
+        text = !why.empty() ? why : (one->note.empty() ? kLabels[static_cast<std::size_t>(*label)].says : one->note) + (m.known && !m.matches ? " Pick one close to the face, or press Match body to head." : " The face can keep its own shade, so pick one close to it.");
+        return;
+    }
+    title = "Normal tone";
+    text = !why.empty() ? why : c.normal_known && !c.normal_tone ? whose + " has no extra skin tone." + (tone_on(0) ? "" : " This takes off the one that is on.") : "The skin tone that belongs to " + (look().person ? "this look: " + whose : whose) + ".";
+    for (int i = 1; i <= tones(); ++i)
+        if (const Item& one = (*shown_->tones)[static_cast<std::size_t>(i - 1)]; c.normal_known && one.hash == c.normal_tone)
+            title += " (" + std::to_string(i) + ")", label = one.saves;
+}
+void Menu::big_colour(Rect at)
+{
+    Painter& p = ui_.p;
+    std::uint32_t colour = 0;
+    if (eyes_) {
+        const std::uint64_t picture = eye_ ? maker::kIrises[eye_ - 1].picture : look().colours.normal_eyes ? look().colours.iris : 0;
+        const maker::Iris* one = maker::iris(picture);
+        colour = one ? one->rgb : 0;
+        const Rect r{at.x, at.y, at.h, at.h};
+        p.fill(r, colour ? rgb(colour) : rgb(0x1C1012), at.h / 2);
+        p.edge(r, rgb(0xFFFFFF, .4f), at.h / 2);
+        if (colour)
+            p.fill({r.cx() - at.h * .16f, r.cy() - at.h * .16f, at.h * .32f, at.h * .32f}, rgb(0x000000), at.h * .16f);
+        else
+            p.text(r.cx(), r.cy(), "?", at.h * .4f, bold, ink::soft, centre);
+        return;
+    }
+    const Item* one = tone();
+    if (!one)
+        for (int i = 1; i <= tones(); ++i)
+            if (look().colours.normal_known && (*shown_->tones)[static_cast<std::size_t>(i - 1)].hash == look().colours.normal_tone)
+                one = &(*shown_->tones)[static_cast<std::size_t>(i - 1)];
+    p.fill(at, one ? rgb(one->rgb) : rgb(0x1C1012), 10);
+    p.edge(at, rgb(0xFFFFFF, .4f), 10);
+    if (!one)
+        p.text(at.cx(), at.cy(), look().colours.normal_known && !look().colours.normal_tone ? "None" : "No color known", 16, semibold, ink::soft, centre);
+}
+
 // ---- the panel for the chosen item ----
 int Menu::family_row(Rect at, const std::vector<Item>& all, int chosen)
 {
@@ -1926,6 +2158,19 @@ void Menu::hash_row(Rect at, const Shared& it)
                                                  : !it.version.empty() ? " Its version can't be shared."
                                                  : it.by == ByHash::search ? " Paste it in Ace's search. Custom hash can't put it on." : ""));
 }
+void Menu::big_choice(Rect r, std::string_view what, bool ready)
+{
+    Painter& p = ui_.p;
+    if (ready) {
+        p.gradient(r, ui_.over(r) ? rgb(0xB81327) : ink::pill0, ui_.over(r) ? rgb(0xF92A3E) : ink::pill1, 10);
+        p.text(r.cx(), r.cy(), what, 16, bold, ink::white, centre);
+    } else {
+        p.fill(r, rgb(0xFF4854, .12f), 10);
+        p.text(r.cx(), r.cy(), what, 16, bold, ink::quiet, centre);
+    }
+    if (ui_.stop(kPut, r, 10)) // a button that can't work still says why
+        put();
+}
 void Menu::side_panel()
 {
     Painter& p = ui_.p;
@@ -1933,7 +2178,7 @@ void Menu::side_panel()
     p.edge(kSide, ink::edge, 14);
     const float x = kSide.x + 19, y = kSide.y, w = kSide.w - 38;
     const Card shown = card();
-    const bool card_up = shown != Card::none, hashes = hash_page() && !card_up, people = page_ == Page::people && !hashes, wearing = page_ == Page::wearing, patterns = page_ == Page::patterns && !card_up;
+    const bool card_up = shown != Card::none, hashes = hash_page() && !card_up, people = page_ == Page::people && !hashes, wearing = page_ == Page::wearing, patterns = page_ == Page::patterns && !card_up, coloured = colour_page() && !card_up;
     const Item* item = grid_page() && !card_up ? selected() : nullptr;
     const WornPiece* piece = worn_piece(item);
     const HashAnswer* answer = hashes ? hash_answer_.get() : nullptr;
@@ -1976,6 +2221,9 @@ void Menu::side_panel()
             shape = answer->shape;
             seed = answer->hash >> 16;
         }
+    } else if (colour_page()) {
+        if (tones())
+            colour_words(title, text, label);
     } else if (slider_page()) {
         title = std::string(name_of(who_)) + "'s body";
         text = "Sliders move in fixed steps, because those are the steps the game can keep.";
@@ -2010,6 +2258,8 @@ void Menu::side_panel()
         text = "Nothing on this page can change your character.";
     }
 
+    if (coloured && !eyes_ && tone())
+        placed = std::find(now.stored_hashes.begin(), now.stored_hashes.end(), tone()->hash) != now.stored_hashes.end();
     placed = placed && label && why.empty() && (*label == Saves::uses_place || *label == Saves::untested);
     if (placed) // but what a test has shown is worth more than the place
         text = *label == Saves::uses_place ? "It has a storage place already, so it takes no new one."
@@ -2045,7 +2295,10 @@ void Menu::side_panel()
     job.h = static_cast<int>(std::lround(high * p.k));
     job.shapes.emplace_back(shape, seed);
     job.key = shape + '/' + std::to_string(seed) + '/' + std::to_string(job.w);
-    if (!title.empty() && high >= 32) {
+    if (coloured) {
+        if (!title.empty() && high >= 24)
+            big_colour({x, y + 19, w, high - 4});
+    } else if (!title.empty() && high >= 32) {
         const std::string key = job.key;
         const Rect box = tall ? Rect{x - 4, y + 15, 84, 76} : Rect{x, y + 15, 276, high};
         const float jw = static_cast<float>(job.w), jh = static_cast<float>(job.h);
@@ -2070,7 +2323,7 @@ void Menu::side_panel()
     at = label_y;
     if (label) {
         dot(title_x + 4.5f, at, *label);
-        p.text(title_x + 17, at, piece ? piece->label.c_str() : placed && *label == Saves::uses_place ? "Saves, has its place" : kLabels[static_cast<std::size_t>(*label)].name, tall ? 14.f : 15.f, bold, ink::white);
+        p.text(title_x + 17, at, coloured && eyes_ && !colour_on() && now.colours.eye_places == 1 ? "Should save, uses 1 of 23 places" : piece ? piece->label.c_str() : placed && *label == Saves::uses_place ? "Saves, has its place" : kLabels[static_cast<std::size_t>(*label)].name, tall ? 14.f : 15.f, bold, ink::white);
         at += 24;
     }
     if (tall && !text.empty() && !item->note.empty())
@@ -2131,11 +2384,17 @@ void Menu::side_panel()
     const bool here_already = item && !people && !wearing && !on_already(*item).empty(); // a hat, or from an outfit
     const bool only_on = on_hash || (here_already && nothing_to_put(*item)), other_version = here_already || (worn_now && stepped && worn_now->version != item->versions[version_].id);
     const HashPick picked = hashes ? pick() : HashPick{};
-    const int need = patterns ? patterns_.need() : slider_page() ? now.match_body.places : ((picked.hash && !on_hash) || (item && (people || !(on || only_on)))) && view_->question == places_question() ? std::max(0, view_->places) : 0;
+    const int need = patterns ? patterns_.need() : slider_page() ? now.match_body.places : coloured ? eyes_ ? eye_ && !colour_on() ? now.colours.eye_places : 0 : !tone_on(tone_) && view_->question == places_question() ? std::max(0, view_->places) : 0 : ((picked.hash && !on_hash) || (item && (people || !(on || only_on)))) && view_->question == places_question() ? std::max(0, view_->places) : 0;
     const bool too_many = places_known && need > free;
 
     if (patterns)
         patterns_.side({x, y, w, 363});
+    if (coloured && tones()) {
+        const bool can = view_->can(Feature::put_on), on_now = colour_on();
+        const std::string_view what = !can ? "Not connected yet" : waiting_ && now_ - waiting_since_ > .15 ? "Working..." : on_now ? "It is on" : "Put on";
+        const Rect r{x, put_y, w, 42};
+        big_choice(r, what, can && can_now() && !waiting_ && !stopped() && !on_now && colour_why().empty());
+    }
     if (item || hashes) {
         const bool can = view_->can(wearing ? Feature::wearing : hashes ? Feature::hashes : people ? Feature::swap : Feature::put_on);
         const std::string_view what = !can ? "Not connected yet" : waiting_ && now_ - waiting_since_ > .15 ? "Working..."
@@ -2152,15 +2411,7 @@ void Menu::side_panel()
                 return patterns_.open(it); // item belonged to the old page
             }
         }
-        if (ready) {
-            p.gradient(r, ui_.over(r) ? rgb(0xB81327) : ink::pill0, ui_.over(r) ? rgb(0xF92A3E) : ink::pill1, 10);
-            p.text(r.cx(), r.cy(), what, 16, bold, ink::white, centre);
-        } else {
-            p.fill(r, rgb(0xFF4854, .12f), 10);
-            p.text(r.cx(), r.cy(), what, 16, bold, ink::quiet, centre);
-        }
-        if (ui_.stop(kPut, r, 10)) // a button that can't work still says why
-            put();
+        big_choice(r, what, ready);
     }
     {
         const Rect r{x, y + 368, w, 32};
@@ -2173,7 +2424,7 @@ void Menu::side_panel()
     }
     if (patterns)
         patterns_.share_row({x, y + 405, w, 26});
-    hash_row({x, y + 405, w, 26}, shared(item, answer));
+    hash_row({x, y + 405, w, 26}, coloured ? eyes_ ? Shared{} : tone() ? Shared{.hash = tone()->hash, .by = tone()->by_hash} : Shared{.hash = now.colours.normal_tone} : shared(item, answer));
     p.text(x, y + 448, "Storage places", 14.5f, bold, ink::white);
     std::string count = places_known ? std::to_string(used) + " of 23 used" : "not read yet";
     if (places_known && need)

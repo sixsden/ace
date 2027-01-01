@@ -140,7 +140,7 @@ void Ui::end()
     }
     if (ring)
         for (const Stop& s : stops_)
-            if (s.id == focus)
+            if (s.id == focus && s.round >= 0)
                 p.edge(s.r.grow(4), ink::white, s.round + 4, 2);
     before_ = std::move(stops_);
     stops_.clear();

@@ -30,11 +30,15 @@ struct Choice {
     std::array<uint8_t, 3> numbers{};   // rows of that palette
     uint32_t lender = 0;                // a piece that has this palette. It is loaded first: that proves that the game has the palette. Not part of the number
     uint8_t test = 0;                   // only for pieces that Ace's tests made before this library, so that a save with one is known. Leave it 0
+    uint64_t picture = 0;               // only for eyes, and then alone: the iris, one of irises.hpp. Everything else stays as in the original
 };
 // The number of the new piece: always the same for the same choice, on every PC. The first 4 bytes (low byte first) of SHA-256 over
 // "ace-piece-2|original|pattern|palette|n|n|n|00000000|0". 0: the choice makes no sense
-// The two at the end: the average color is cleared, because it belongs to the old look, and there is no second try. A number that is taken is refused
+// For eyes with another iris: "ace-piece-3|original|picture", the picture with 16 digits
+// The two at the end of the first one: the average color is cleared, because it belongs to the old look, and there is no second try. A number that is taken is refused
 uint32_t id_of(const Choice& c);
+inline constexpr const char* kSameEyes = "These eyes have this color already."; // how the answer begins when the original has the wanted iris itself: then it goes on, and no copy is needed
+inline constexpr uint32_t kEyesBase = 0x44e21c90; // the version of eyes that says which iris they have. Every pair has it, itself or from a template
 
 struct Wearer { const swap::Person* person = nullptr; uint32_t outfit = 0; }; // somebody whose clothes bring a piece into the game
 
@@ -101,6 +105,8 @@ public:
     std::optional<Choice> choice_of(uint32_t id) const;     // from the file, and what made() has found out. No natives, any thread
     uint32_t stand_in(uint32_t id) const { const auto c = choice_of(id); return c ? c->original : 0; } // the piece whose name, kind, slot and wearers count. 0: Ace has not made it
     static uint32_t made_from(const void* maker, uint32_t id) noexcept { try { return static_cast<const Maker*>(maker)->stand_in(id); } catch (...) { return 0; } } // for Index::set_made and Table::set_made
+    uint64_t picture_of(uint32_t id);                       // the iris of a loaded pair of eyes, out of the game itself, also when only a template names it. 0: it can't be read right now, or has none
+    static bool made_eyes(const void* maker, uint32_t id) noexcept { try { const auto c = static_cast<const Maker*>(maker)->choice_of(id); return c && c->picture; } catch (...) { return false; } } // for swap::set_made_eyes
     std::vector<Made> made(Who who);                        // in places of this character now. Also what another PC has made. Not every frame
     std::vector<uint32_t> unused(Who who);                  // of these: in no outfit and not on the character. remove() takes them out. Empty too while the clothes can't be read
 
@@ -127,7 +133,7 @@ private:
     std::optional<std::size_t> read_book(const std::filesystem::path& file); // how many good lines. None: it is there and can't be read
     bool write_book(const std::string& running);
     bool write_book(const std::filesystem::path& to, const std::filesystem::path& part, const std::string& running);
-    std::optional<Choice> find_out(uint32_t id, uint32_t pattern, uint32_t palette, std::array<uint8_t, 3> numbers);
+    std::optional<Choice> find_out(uint32_t id, uint32_t pattern, uint32_t palette, std::array<uint8_t, 3> numbers, uint64_t picture);
 
     live::Live& live_;
     Options options_;

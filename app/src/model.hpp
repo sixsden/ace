@@ -189,6 +189,7 @@ public:
     virtual std::string problem(Page) const { return {}; } // not empty: the list can't be shown, and why
     virtual HashPage hash_page() { return {}; }
     virtual HashAnswer check_hash(const HashQuestion& question) { return {.of = question}; } // changes nothing
+    virtual std::vector<Item> skin_tones(Who) { return {}; } // the 44 of the mode Colors, lightest first, with their color in rgb. One for the other body is here too, with why
     virtual Saves sliders_label() const { return Saves::untested; }
 };
 
@@ -271,6 +272,16 @@ struct MatchBody {               // the button "Match body to head"
     int places = 0;                             // how many more storage places it would use
     std::string says;                           // for the player: why not, or what will not be exact
 };
+struct Colours {                 // for the mode Colors of the page Body
+    bool known = false;                         // the outfits were read. False: nothing here counts
+    std::uint32_t tone = 0;                     // the skin tone that is on, also one that is not on the page. 0: none
+    std::uint32_t normal_tone = 0;              // of the person whose look is on, or of the character. 0: none, if normal_known
+    bool normal_known = false;
+    bool eyes_known = false, normal_eyes = true; // normal: the pair that belongs to the face
+    std::uint64_t iris = 0;                     // the picture in the eyes. 0: none of the page
+    int eye_places = 0;                         // how many more storage places another color would use
+    std::string why_eyes;                       // not empty: the eyes can't get another color, and why
+};
 struct Look {
     bool known = false;                         // false: the menu shows "not read yet" instead of numbers
     std::vector<Worn> worn;                     // items to mark "On"
@@ -288,6 +299,7 @@ struct Look {
     std::string offer;                          // not empty: a yes or no question that can wait. The answer goes to give_back()
     std::shared_ptr<const Wearing> wearing;     // everything that is on. Null: can't be read right now. A new one when it has changed
     MatchBody match_body;                       // only of the character who is played
+    Colours colours;                            // the same
     std::array<std::int8_t, kSliders> sliders;  // step of each slider, -1 when not known
     Look() { sliders.fill(-1); }
 };
@@ -312,6 +324,7 @@ struct Status {
 // The live picture beside the menu. The menu says every frame what it would like, and gets back what to draw over the free part
 struct FilmWish {
     ItemId item = 0;                 // the piece to look at, 0: the whole body
+    bool face = false;               // no piece, but the face: eyes
     int page = 0;                    // another number = another page: what was turned and zoomed by hand ends
     bool stay = false;               // nothing new to look at: the camera stays where it is
     bool working = false;            // an action is running. The engine fills this in
@@ -354,6 +367,8 @@ public:
     virtual Reply piercings_out(Who who) = 0;
     virtual Reply redraw(Who who) = 0;
     virtual Reply match_body(Who) { return {}; } // only the skin of the body: it gets the tone of the head that is on
+    virtual Reply skin_tone(Who, std::uint32_t) { return {}; } // the piece, 0: the normal one
+    virtual Reply eye_colour(Who, std::uint64_t) { return {}; } // the picture of the iris, 0: the pair that belongs to the face
     virtual Reply set_slider(Who who, int slider, int step) = 0;
     virtual Reply undo() = 0;
     virtual Reply give_back(Who, bool) { return {}; } // the answer to Look::offer: yes puts the clothes back on

@@ -4,6 +4,7 @@
 #include "harness.hpp"
 #include "pattern_rig.hpp"
 
+#include "ace/maker/irises.hpp"
 #include "coats.hpp"
 
 namespace fs = std::filesystem;
@@ -531,6 +532,152 @@ void no_file() // the page without its list. Everything else works
     expect(t.until("Put on") && !t.shows("Change pattern"), "the other pages work, without the button");
     t.done("no file");
 }
+// Another color for the eyes, from the page Colors: Jason by mouse, Lucia by keyboard. On, Undo, "Normal", a save and a start of the game, and somebody else
+void eyes(Who x)
+{
+    using ace::swap::Person; using ace::swap::PersonKind; using ace::swap::kits; using ace::swap::own_look;
+    const bool mouse = x == Who::jason;
+    const auto w = ace::to_swap(x);
+    const std::string who = mouse ? "jason" : "lucia", me = who + ", eyes: ";
+    constexpr int kBlue = 8; // on the page
+    const std::uint64_t blue = ace::maker::kIrises[kBlue - 1].picture;
+    const auto is_eyes = [](std::uint32_t k) { return lists->table.layer(k).id == ace::maker::kEyes; }; // of the game: the lists of the test know no made ones
+    const auto eyes_of = [&](const Person& p) { for (const ace::swap::Kit k : kits(p.face)) if (is_eyes(k.id)) return k.id; return 0u; };
+    const auto real = [](std::uint32_t k) { return std::any_of(pretend::kRealEyes.begin(), pretend::kRealEyes.end(), [&](const Def& d) { return d.id == k; }); };
+    const Person* other = nullptr; // whose eyes are in the real data, and not blue
+    for (const Person& p : ace::swap::people())
+        if (const std::uint32_t k = eyes_of(p); !other && p.who == w && p.kind != PersonKind::Own && p.model_key && !p.has(ace::swap::kPRecipe) && !p.has(ace::swap::kPRawWorn) && pieces->offered(p) && real(k) && ace::swap::head_ids(p).size() == 1 && !ace::swap::is_own(w, ace::swap::head_ids(p)[0])) {
+            World look; look.real_eyes();
+            for (const auto& v : look.seen(k).vers) if (v.id == ace::maker::kEyesBase && v.tex_a && v.tex_a != blue) other = &p;
+        }
+    expect(other != nullptr, me + "there is somebody else");
+    if (!other) return;
+    const std::uint32_t own = eyes_of(own_look(w)), theirs = eyes_of(*other);
+    const auto made = [&](std::uint32_t of) { return ace::maker::id_of({.original = of, .picture = blue}); };
+    Game t(("eyes-" + who).c_str(), x, mouse, [&](World& g) {
+        const auto file = [&](std::uint32_t id, bool ready) { // as in together_test.cpp
+            if (lists->table.is_child(id)) return;
+            if (!g.files.contains(id)) {
+                Def d;
+                d.id = id; d.category = 0x500; d.tints = {255, 255, 255, 0};
+                d.vers.push_back({ace::swap::kBaseState, 0, id + 0x100ull, id + 0x200ull, id + 0x300ull, id + 0x400ull, 0x64b4d967, {id ^ 5, id ^ 6}, 0, {{0x2d497cdb, {id, 9}}}});
+                g.files[id] = std::move(d);
+            }
+            g.allowed.insert(id);
+            const auto row = lists->index.find(id);
+            if (row >= 0) if (const auto kind = lists->index.at(static_cast<std::uint32_t>(row)).kind_name; kind == "Pants" || kind == "Shorts" || kind == "Skirts" || kind == "Underwear and bikini bottoms") g.files[id].category = pretend::kShorts; // the pretend game looks if there is something on the legs
+            if (ready || (row >= 0 && lists->index.at(static_cast<std::uint32_t>(row)).access == ace::items::Access::loaded)) g.resident.insert(id);
+        };
+        g.real_eyes();
+        const Person& self = own_look(w);
+        for (const auto& l : {self.face, self.hair, self.body, self.outfit, self.worn, self.pieces}) for (const ace::swap::Kit k : kits(l)) file(k.id, true);
+        std::vector<std::uint32_t> all;
+        for (const auto& l : {other->face, other->hair, other->body, other->outfit, other->worn, other->pieces}) for (const ace::swap::Kit k : kits(l)) if (!lists->table.is_child(k.id)) file(k.id, false), all.push_back(k.id);
+        g.models[other->model_key].push_back({0xA001, all});
+        for (const std::uint32_t k : {pretend::kMyShirt, pretend::kMyShoes, pretend::kMySocks, pretend::kSaveShorts}) g.allowed.insert(k); // clothes of the start get a place when an outfit holds them
+        for (const auto& [hers, his] : clothes(x).like) g.allowed.insert(hers);
+        for (const std::uint32_t k : {own, theirs}) for (const auto& i : ace::maker::kIrises) g.may_make({.from = k, .id = ace::maker::id_of({.original = k, .picture = i.picture}), .average = true, .picture = i.picture});
+        Saved start = g.save();
+        for (std::size_t i = 12; i < 19; ++i) start.places[static_cast<int>(w)][i] = {}; // a face can need eight
+        g.load(start, true);
+    });
+    soft.size(1920, 1080);
+    t.open();
+    t.run(5);
+    const auto pair_on = [&](std::uint32_t kit, const std::string& what) {
+        t.run(1.5);
+        int n = 0;
+        for (const auto k : t.g.body()) n += is_eyes(k.id) || k.id == made(own) || k.id == made(theirs);
+        expect(n == 1 && on(t.g, kit), me + what + ": exactly this pair is on");
+        int stored = 0;
+        for (int i = 0; i < 23; ++i) stored += t.g.in_place(t.g.who, i) == made(own) || t.g.in_place(t.g.who, i) == made(theirs);
+        expect(stored == (kit == made(own) || kit == made(theirs)), me + what + ": and " + std::to_string(stored) + " made pairs are stored");
+    };
+    const auto page = [&] {
+        if (mouse) { t.s->click_text("Body"); t.run(.5); t.s->click_text("Colors"); }
+        else { t.s->tab_to("Body"); t.s->key(VK_RETURN); t.run(.5); expect(t.s->tab_to("Colors"), me + "Tab reaches Colors"); t.s->key(VK_RETURN); }
+        t.run(1);
+        expect(t.until("Eye color", 10), me + "the page is there");
+    };
+    const auto choose = [&](int n) { // 0: "Normal"
+        if (mouse) { if (n) t.s->click(59 + 678.f / 14 * (static_cast<float>(n) - .5f), 689); else t.s->click_text("Normal#2"); t.run(.3); return; }
+        for (int i = 0; i < 90 && !t.s->focused("Skin tone") && !t.shows("kin tone 1 ") && !t.shows("Normal eyes") && !t.shows("Normal tone"); ++i) t.s->key(VK_TAB);
+        for (int i = 0; i < 20 && !t.shows("Normal eyes"); ++i) t.s->key(t.shows("Should save, uses 1") ? VK_LEFT : VK_DOWN);
+        for (int i = 0; i < 14 && !t.shows("Normal eyes"); ++i) t.s->key(VK_LEFT);
+        for (int i = 0; i < n; ++i) t.s->key(VK_RIGHT);
+        t.run(.3);
+    };
+    const auto used = [&] { int n = 0; for (int i = 0; i < 23; ++i) n += t.g.in_place(t.g.who, i) != 0; return n; };
+    const auto places_shown = [&](const std::string& what) { expect(t.until(std::to_string(used()) + " of 23 used", 5), me + what + ": the page counts " + std::to_string(used()) + " places"); };
+    const auto go = [&] { if (mouse) t.s->click_text("Put on"); else t.s->key(VK_RETURN); };
+    const auto card = [&] { if (t.shows("Good to know")) t.s->click_text("OK"); };
+    const auto goes_on = [&](std::uint32_t kit, const std::string& what) {
+        expect(t.s->lit("Put on"), me + what + ": the button is ready");
+        go();
+        for (int i = 0; i < 200 && !on(t.g, kit); ++i) t.run(.2);
+        t.run(3), card();
+        expect(t.until("It is on", 10), me + what + ": the page says so");
+        pair_on(kit, what);
+        places_shown(what);
+    };
+    const auto undo = [&](std::uint32_t kit, const std::string& what) {
+        t.s->key('Z', VISE_KEY_MOD_CTRL);
+        expect(t.until("Undone."), me + what);
+        pair_on(kit, what);
+    };
+
+    const std::string before = outside(t.g);
+    page();
+    pair_on(own, "at the start");
+    if (mouse) t.picture("19-eyes-own-" + who);
+    choose(0);
+    expect(t.shows("Normal eyes") && t.shows("The eyes that belong to this face.") && t.until("It is on", 5), me + "the own pair is the normal one, and it is on");
+    choose(kBlue);
+    expect(t.shows("Blue") && t.shows("Should save, uses 1 of 23 places") && t.shows("this needs 1") && t.shows("Another color stays in the save."), me + "chosen, and says what it costs and that it stays");
+    expect(outside(t.g) == before, me + "choosing changes nothing");
+    t.picture("20-eyes-chosen-" + who);
+    goes_on(made(own), "blue");
+    expect(t.until("Undo: Eye color", 5), me + "Undo has a name");
+    expect(!t.shows("this needs 1"), me + "nothing more is needed");
+    t.picture("21-eyes-on-" + who);
+    const std::string colored = outside(t.g);
+    if (mouse) t.s->click_text("It is on"); else go();
+    t.run(3);
+    expect(outside(t.g) == colored, me + "pressed again, nothing happens");
+    undo(own, "Undo");
+    choose(kBlue), goes_on(made(own), "blue again");
+    choose(0), goes_on(own, "the normal pair");
+    choose(kBlue), goes_on(made(own), "and blue");
+    t.s->click_text("Wearing"); t.run(.5);
+    t.s->type("blue"); t.run(.5);
+    expect(t.shows("Eyes") && t.shows(", Blue"), me + "the page Wearing names the color");
+    t.picture("22-eyes-wearing-" + who);
+    t.restart(t.save());
+    pair_on(made(own), "after a restart");
+    page();
+    choose(kBlue);
+    expect(t.until("It is on", 5), me + "the page knows it after a restart");
+    places_shown("after a restart");
+
+    // somebody else, and a color for them
+    t.s->click_text("People"); t.run(.5);
+    t.s->click(300, 360), t.s->key('A', VISE_KEY_MOD_CTRL), t.s->type(other->id);
+    expect(t.until("What to change", 20), me + "somebody else is found"), t.s->frames(20), t.run(1);
+    t.s->click_text("Become this person");
+    for (int i = 0; i < 200 && !on(t.g, theirs); ++i) { if (t.shows("One question first")) { t.run(.5); Sleep(400); t.s->frame(); t.s->click_text("Go on"); } t.run(.2); }
+    t.run(3), card();
+    pair_on(theirs, "somebody else");
+    page();
+    choose(0);
+    expect(t.until("It is on", 5), me + "their pair is the normal one");
+    choose(kBlue), goes_on(made(theirs), "blue on somebody else");
+    t.picture("23-eyes-person-" + who);
+    t.restart(t.save());
+    pair_on(made(theirs), "blue on somebody else after a restart");
+    undo(theirs, "Undo after a restart");
+    undo(made(own), "Undo of the person: the pair is made again");
+    t.done(me);
+}
 } // namespace
 
 int main(int argc, char** argv)
@@ -551,7 +698,7 @@ int main(int argc, char** argv)
     pictures = argc <= 4; // a fifth word: no pictures
     const std::pair<const char*, std::function<void()>> parts[] = {{"way-jason", [] { whole_way(Who::jason); }}, {"way-lucia", [] { whole_way(Who::lucia); }}, {"color-jason", [] { colors(Who::jason); }}, {"color-lucia", [] { colors(Who::lucia); }},
         {"full-jason", [] { full(Who::jason); }}, {"full-lucia", [] { full(Who::lucia); }}, {"load-jason", [] { load_in_the_middle(Who::jason); }}, {"load-lucia", [] { load_in_the_middle(Who::lucia); }},
-        {"code-jason", [] { shared(Who::jason); }}, {"code-lucia", [] { shared(Who::lucia); }}, {"among-jason", [] { among_others(Who::jason); }}, {"among-lucia", [] { among_others(Who::lucia); }}, {"long", long_names}, {"no-file", no_file}, {"jacket-on", [] { jacket(true); }}, {"jacket-off", [] { jacket(false); }}, {"early", early}};
+        {"code-jason", [] { shared(Who::jason); }}, {"code-lucia", [] { shared(Who::lucia); }}, {"among-jason", [] { among_others(Who::jason); }}, {"among-lucia", [] { among_others(Who::lucia); }}, {"eyes-jason", [] { eyes(Who::jason); }}, {"eyes-lucia", [] { eyes(Who::lucia); }}, {"long", long_names}, {"no-file", no_file}, {"jacket-on", [] { jacket(true); }}, {"jacket-off", [] { jacket(false); }}, {"early", early}};
     int ran = 0;
     for (const auto& [name, f] : parts) if (only.empty() || only == "all" || only == name) ++ran, std::printf("---- %s\n", name), f(), std::fflush(stdout);
     expect(ran > 0, std::to_string(ran) + " parts ran");

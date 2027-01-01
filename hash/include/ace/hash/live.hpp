@@ -43,6 +43,7 @@ struct Order {
     bool bare = false;                      // PutOn: the character's own clothes come off where a piece covers the same
     std::vector<std::uint32_t> off;         // TakeOff: which ones; empty = all remembered
     std::vector<Remembered> earlier;        // the kept list of this save and character
+    std::vector<std::uint32_t> give_back;   // PutOn: these leave their storage place when nothing uses them any more
     std::vector<std::uint32_t> game_keeps;  // more pieces for Plan::lists.carry: the running game has written them into place 0, 1 or 22
     const swap::State* original = nullptr;  // the kept copy from before Ace's first change. TakeOff uses it to put back what
                                             // was replaced; without it the character's own look is used

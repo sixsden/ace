@@ -15,13 +15,14 @@
 namespace ace {
 
 struct Request {
-    enum class Op : std::uint8_t { put_on, take_off, swap, own_look, piercings_out, redraw, slider, undo, check_code, import_code, export_code, put_on_hash, take_off_hash, take_off_any, clothes_off, give_back, match_body, pattern };
+    enum class Op : std::uint8_t { put_on, take_off, swap, own_look, piercings_out, redraw, slider, undo, check_code, import_code, export_code, put_on_hash, take_off_hash, take_off_any, clothes_off, give_back, match_body, pattern, skin_tone, eye_colour };
     Op op = Op::undo;
     Who who = Who::jason;
     ItemId item = 0;
     std::uint32_t version = 0;       // put_on
     SwapChoice choice;
-    HashPick hash;                   // put_on_hash; take_off_hash and take_off_any use only hash.hash
+    HashPick hash;                   // put_on_hash; take_off_hash, take_off_any and skin_tone use only hash.hash
+    std::uint64_t picture = 0;       // eye_colour
     int slider = 0, step = 0;
     CodeKind code = CodeKind::outfit;
     std::string text;

@@ -256,7 +256,7 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
         for (const std::uint32_t k : op.off) if (const auto i = std::find(now.places.begin(), now.places.end(), k); i != now.places.end() && worn_place(static_cast<int>(i - now.places.begin()))) return "Take this off in the items menu.";
         return "This is not on any more. Nothing was changed.";
     }
-    for (const std::uint32_t k : off) if (const std::string why = stays(who, k, is_mine(k)); !why.empty()) return why;
+    if (!op.tone) for (const std::uint32_t k : off) if (const std::string why = stays(who, k, is_mine(k)); !why.empty()) return why;
 
     // Ace's own pieces first: what they replaced comes back
     std::vector<hash::Remembered> gone, kept;
@@ -272,6 +272,7 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
     const KitList was_on = screen_lists(with);
     for (const Kit k : screen_lists(s)) if (!holds(was_on, k.id)) back.push_back(k.id);
     if (all) { for (const std::uint32_t k : back) if (garment(k) && stays(who, k, false).empty()) off.push_back(k); }
+    if (op.tone) for (const std::uint32_t k : back) if (is_tone(k)) off.push_back(k); // of the person from before
     std::erase_if(back, [&](std::uint32_t k) { return holds(off, k); });
 
     // then the rest, from every outfit of the look. The other look outfits can hold it in another place than the one shown

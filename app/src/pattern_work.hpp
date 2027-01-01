@@ -12,6 +12,7 @@
 #include "pattern_desk.hpp"
 
 #include "ace/actions/session.hpp"
+#include "ace/maker/irises.hpp"
 #include "ace/maker/menu.hpp"
 #include "ace/maker/steps.hpp"
 
@@ -36,6 +37,10 @@ public:
     actions::Reply take_off(swap::Who who, std::uint32_t kit);
     actions::Reply undo(swap::Who who);
     actions::Reply order(Who who, const PatternOrder& order);
+    // Another color for the eyes that are on: the same eyeball with another iris. 0: the pair it was made from
+    struct Eyes { bool known = false; std::uint32_t kit = 0, original = 0; std::uint64_t picture = 0; int places = 0; std::string why_not; }; // known: a pair is on and Ace can tell its color. original: the game's own piece. picture 0: not one of irises.hpp. places: free ones another color needs for the change. why_not: why there is no other color, for the player. The way back to `original` needs a free place too
+    Eyes eyes_on(swap::Who who);                                     // script tick. Cheap: read again when something has changed, and once a second
+    actions::Reply eyes(swap::Who who, std::uint64_t picture);       // then busy() and reply(), as for order()
     void others_changed(swap::Who who) { tidy_ = who; }
     bool settling();
     std::string dont_save() const { return maker_.dont_save(); }
@@ -45,7 +50,7 @@ public:
     std::optional<actions::Reply> import_code(Who who, std::string_view pasted);
     void name_made(std::uint32_t kit, Item& card) const;             // on the page Wearing: "Tactical vest, Purple & orange camo"
     bool kept(const NewLook& look) const { return list() && list_.kept(look.original, look.pattern, look.palette, look.numbers.data()); } // it was saved in the real game, and was there after a restart
-    int with_originals(swap::State& state) const;                    // for a SaveGarage code, which only knows pieces of the game. How many were changed
+    int with_originals(swap::State& state) const;                    // for a SaveGarage code, which only knows pieces of the game. How many had a pattern or a color: eyes go too, and are not counted
 
     const patterns::List* list() const override { return list_problem_.empty() ? &list_ : nullptr; }
     std::string problem() const override { return list_problem_; }
@@ -67,6 +72,8 @@ private:
     bool own_place(swap::Who who, const NewLook& look) const;        // that is so, and it is on, so that it can come off
     maker::Count count_of(Who who, const NewLook& look);             // Steps::count, and knows about that
     void off_first_goes_on();
+    Eyes read_eyes(swap::Who who, std::uint32_t& version);
+    void eyes_go_on();
     On on_now(swap::Who who, std::uint32_t original) const;          // this piece, or one made from it. kit 0: neither is on
     maker::Options options(const Parts& parts, const std::filesystem::path& folder);
     std::uint32_t lender(std::uint32_t palette) const;
@@ -96,6 +103,10 @@ private:
     actions::Reply said_;                                            // while off_first_ is not `no`, and how it ended
     bool said_counts_ = false;
     int off_loads_ = 0;
+    struct Wish { swap::Who who; std::uint32_t original, version; int loads; };
+    std::optional<Wish> eyes_wish_;                                  // another color is being made. If the original has it itself, that one goes on
+    struct Seen { bool good = false; unsigned change = 0; std::int64_t at = 0; Eyes eyes; } eyes_seen_[2];
+    std::int64_t now_ = 0;
     std::optional<std::pair<Who, NewLook>> doing_;                   // goes into "My patterns" when it is on
     std::optional<swap::Who> tidy_;
     int loads_ = -1;

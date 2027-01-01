@@ -527,7 +527,7 @@ def judge(i):
         if i['kind'] == 'Makeup' or h in SHOP_ONLY:
             return 'shop_name_only', NO
         return alone('item_list' if i['kind'] in seen_kinds and h not in TOE_POLISH else 'list_kind_unseen')      # only polish of fingers was seen
-    if h in LOADED and (h in own['jason'] or h in own['lucia']):
+    if h in LOADED and i['kind'] != 'Skin tone' and (h in own['jason'] or h in own['lucia']):      # a skin tone is only a color, made for no body: a woman wears Jason's
         i['who'], i['fit'], i['own'] = (h in own['jason']) + 2 * (h in own['lucia']), 2, True       # true for its owner only
         # Being in one of the game's outfits does not keep a piece loaded: 3efa68a5 was there in the scan, because somebody nearby wore it, and
         # a real test had it off the character within a second. So clothes that others wear too count as own only once they stayed.

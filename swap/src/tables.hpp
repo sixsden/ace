@@ -17,7 +17,8 @@ struct RecipeRow { uint32_t record; ListRef kits; };
 
 enum class Kind : uint8_t { None, Style, Colour, Beard, BeardColour, Shade, Brows, Lashes, OtherColour };
 
-const KitRow& row(uint32_t kit); // an all-zero row for a piece the data does not know
+void set_eyes(MadeEyes is, const void* of) noexcept;
+KitRow row(uint32_t kit); // an all-zero row for a piece the data does not know
 inline int at(Who w) { return static_cast<int>(w); }
 inline bool flag(uint32_t kit, uint32_t f) { return (row(kit).flags & f) != 0; }
 inline uint32_t of(Who w, uint32_t lucia_flag) { return w == Who::Lucia ? lucia_flag : lucia_flag << 1; } // the ..J flag follows ..L

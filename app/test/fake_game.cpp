@@ -883,6 +883,55 @@ int wmain(int argc, wchar_t** argv)
         s.key(VK_RIGHT);
         s.frames(5);
         expect(s.shows("Weight: belly"), "sliders move");
+
+        // skin tone and eye color: squares and dots, by mouse, wheel and keys
+        s.click_text("Colors");
+        s.frames(5);
+        expect(s.shows("Skin tone") && s.shows("Eye color") && s.shows("Normal tone (5)") && s.shows("It is on") && s.shows("0x55A08B23"), "Colors opens with what is on");
+        s.click(148, 467); // the second one in the second row
+        s.frames(3);
+        expect(s.shows("Skin tone 13") && s.shows("Should save") && s.shows("Put on") && s.shows("Copy hash"), "a click chooses a skin tone, and nothing more");
+        s.click(148, 467), s.click(148, 467);
+        expect(s.gets("Demo: the skin tone is on.") && s.gets("It is on"), "a double click puts it on");
+        s.key(VK_RIGHT), s.key(VK_DOWN), s.key(VK_LEFT), s.key(VK_LEFT), s.key(VK_UP);
+        s.frames(3);
+        expect(s.shows("Skin tone 12") && s.shows("Put on"), "the arrow keys move");
+        s.key(VK_RETURN);
+        s.frames(40);
+        expect(s.gets("It is on"), "Enter puts it on");
+        s.key(VK_UP), s.key(VK_UP);
+        s.frames(3);
+        expect(s.shows("Normal tone (5)") && s.gets("Put on"), "up to the normal one");
+        s.key(VK_RETURN);
+        s.frames(40);
+        expect(s.gets("It is on"), "and the normal one goes on");
+        for (int i = 0; i < 6; ++i) s.key(VK_DOWN);
+        s.frames(3);
+        expect(s.shows("Honey") && s.shows("needs 1") + s.shows("5 used, this needs 1") > 0 && !s.shows("Copy hash"), "down into the eyes");
+        s.key(VK_RETURN);
+        expect(s.gets("Demo: the eyes have another color.") && s.gets("It is on"), "Enter puts the eyes on");
+        s.point(422, 689), s.mouse_message(WM_MOUSEWHEEL, 0, 0, -120);
+        s.frames(3);
+        expect(s.shows("Brown"), "the wheel goes to the next one");
+        s.click(422, 689);
+        s.frames(3);
+        expect(s.shows("Should save") && s.shows("Blue") && s.shows("Another color stays"), "a click picks a color");
+        s.click_text("Put on");
+        expect(s.gets("It is on"), "and the big button");
+        s.key('Z', VISE_KEY_MOD_CTRL);
+        s.frames(20);
+        expect(s.gets("Put on"), "Undo takes it back");
+        s.click(72, 409);
+        s.frames(3);
+        expect(s.shows("Demo: this one is made") && s.shows("Can't put on"), "one that is not for this body says so");
+        s.click_text("Put on");
+        s.frames(30);
+        expect(!s.shows("Demo: the skin tone is on."), "and does not go on");
+        s.click_text("Pieces");
+        s.click_text("Colors");
+        s.key(VK_TAB);
+        s.frames(3);
+        expect(s.shows("Normal eyes") || s.shows("Honey"), "Tab goes from the skin to the eyes");
         s.close();
 
         // ---- the pictures, and the crowding check ----
@@ -906,6 +955,22 @@ int wmain(int argc, wchar_t** argv)
             s.frames(25);
             bad += s.crowded(name + " Sliders");
             if (pictures) s.shot(shots / (name + "-Sliders.png"));
+            s.click_text("Colors");
+            s.click(335, 583); // darker, not on
+            s.point(1120, 20);
+            s.frames(25);
+            bad += s.crowded(name + " Colors");
+            if (pictures || size.w == 2560) s.shot(shots / (name + "-Colors.png"));
+            s.click(180, 689); // eyes nobody has looked at yet
+            s.point(1120, 20);
+            s.frames(25);
+            bad += s.crowded(name + " Colors, eyes");
+            if (pictures || size.w == 2560) s.shot(shots / (name + "-Colors-eyes.png"));
+            s.click(422, 689);
+            s.point(1120, 20);
+            s.frames(25);
+            bad += s.crowded(name + " Colors, blue eyes");
+            if (pictures) s.shot(shots / (name + "-Colors-blue.png"));
             s.click_text("Lucia");
             s.click_text("People");
             s.gets("Become this person");
@@ -1128,6 +1193,8 @@ int wmain(int argc, wchar_t** argv)
         s.click_text("Sliders");
         s.click(268, 392);
         expect(s.gets("The body sliders aren't connected yet. Nothing was changed."), "sliders");
+        s.click_text("Colors");
+        expect(s.gets("Colors aren't connected yet"), "colors");
         for (const auto& [button, answer] : {std::pair{"Copy outfit code", "Outfit codes aren't connected yet. Nothing was copied."}, {"Copy body code", "Body codes aren't connected yet. Nothing was copied."}}) {
             s.click_text(button);
             expect(s.gets(answer), button);
@@ -1289,10 +1356,10 @@ int wmain(int argc, wchar_t** argv)
         s.shot(shots / "real-1920x1080-last-section.png");
         std::string all;
         if (part(L"walk"))
-        for (const char* tab : {"Clothing", "Hair", "Tattoos", "People", "Custom hash", "Body", "Other", "Sliders"})
+        for (const char* tab : {"Clothing", "Hair", "Tattoos", "People", "Custom hash", "Body", "Other", "Sliders", "Colors"})
             for (int stop = 1; stop < 45; ++stop) { // Enter on everything that Tab reaches from here
                 const bool hash = !strcmp(tab, "Custom hash");
-                const bool sliders = !strcmp(tab, "Sliders");
+                const bool sliders = !strcmp(tab, "Sliders") || !strcmp(tab, "Colors");
                 s.click_text(hash ? "People" : sliders ? "Body" : tab);
                 if (sliders) s.click_text(tab);
                 if (hash) {

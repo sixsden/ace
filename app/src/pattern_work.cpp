@@ -15,6 +15,7 @@ constexpr const char* kMineHead = "# Ace: the page \"My patterns\". One code in 
 maker::Choice choice(const NewLook& l) { return {.original = l.original, .pattern = l.pattern, .palette = l.palette, .numbers = l.numbers}; }
 NewLook look_of(const maker::Choice& c) { return {c.original, c.pattern, c.palette, c.numbers}; }
 const char* name_of(Who w) { return w == Who::lucia ? "Lucia" : "Jason"; }
+constexpr std::int64_t kEyesAgain = 1'000; // ms. The game can change something by itself
 } // namespace
 
 PatternWork::PatternWork(const Parts& p, std::filesystem::path folder, std::string list_bytes, std::function<void(const std::string&)> log)
@@ -29,9 +30,14 @@ PatternWork::PatternWork(const Parts& p, std::filesystem::path folder, std::stri
     for (const MyPattern& m : mine_)
         maker_.learn(choice(m.look)); // Undo needs to know them, also when the maker's own files are lost
     publish();
+    swap::set_made_eyes(&maker::Maker::made_eyes, &maker_); // before the Session looks at any outfit
     made_by = this;
 }
-PatternWork::~PatternWork() { made_by = nullptr; }
+PatternWork::~PatternWork()
+{
+    made_by = nullptr;
+    swap::set_made_eyes(nullptr, nullptr);
+}
 
 maker::Options PatternWork::options(const Parts& p, const std::filesystem::path& folder)
 {
@@ -154,9 +160,14 @@ void PatternWork::ask(Who who, const NewLook& look) const
 // ---- script tick ----
 void PatternWork::tick(std::int64_t ms)
 {
+    const bool worked = busy() || session_.busy();
+    now_ = ms;
     maker_.tick(ms);
     steps_.tick();
     off_first_goes_on();
+    eyes_go_on();
+    if (worked || maker_.busy())
+        eyes_seen_[0].good = eyes_seen_[1].good = false;
     if (doing_ && !busy()) {
         if (reply().how == How::Done)
             remember(doing_->first, doing_->second, true);
@@ -286,7 +297,7 @@ actions::Reply PatternWork::reply() const
         return said_counts_ ? said_ : steps_.reply();
     return steps_.reply().how == How::Asking ? steps_.reply() : actions::Reply{How::Working, "One moment...", {}};
 }
-actions::Reply PatternWork::put_on(swap::Who who, std::vector<actions::Pick> picks) { said_counts_ = false; count_old_ = true; return steps_.put_on(who, std::move(picks)); }
+actions::Reply PatternWork::put_on(swap::Who who, std::vector<actions::Pick> picks) { eyes_wish_.reset(); said_counts_ = false; count_old_ = true; return steps_.put_on(who, std::move(picks)); }
 actions::Reply PatternWork::take_off(swap::Who who, std::uint32_t kit)
 {
     if (!kit) // an empty list would mean everything
@@ -330,6 +341,97 @@ actions::Reply PatternWork::order(Who w, const PatternOrder& o)
     return r;
 }
 
+// ---- another color for the eyes ----
+PatternWork::Eyes PatternWork::eyes_on(swap::Who who)
+{
+    Seen& seen = eyes_seen_[static_cast<int>(who)];
+    if (!session_.game().calm())
+        return {.why_not = "One moment. The game is loading."};
+    const unsigned change = session_.wearing(who).change;
+    if (!seen.good || seen.change != change || now_ - seen.at >= kEyesAgain) {
+        std::uint32_t version = 0;
+        seen = {true, change, now_, read_eyes(who, version)};
+    }
+    return seen.eyes;
+}
+PatternWork::Eyes PatternWork::read_eyes(swap::Who who, std::uint32_t& version)
+{
+    Eyes e;
+    const auto no = [&](std::string why) { e.why_not = std::move(why); return e; };
+    swap::State s;
+    const swap::Record* look = session_.read(who, s) ? s.find(swap::kBaseLook) : nullptr;
+    if (!look || !look->readable)
+        return no("Ace can't read this look right now. Try again.");
+    int pairs = 0;
+    const auto only = [&](const swap::KitList& l) { // the pair in there. id 0: none, or more than one
+        swap::Kit k{0};
+        pairs = 0;
+        for (const swap::Kit x : l)
+            if (table_.layer(x.id).id == maker::kEyes)
+                k = x, ++pairs;
+        return pairs == 1 ? k : swap::Kit{0};
+    };
+    const swap::Kit pair = only(look->kits);
+    const std::uint32_t kit = pair.id;
+    version = pair.state == swap::kBaseState ? 0 : pair.state;
+    if (!kit)
+        return no(pairs ? "Two pairs of eyes are on, and Ace can't tell which one shows. Put on one pair under Pieces first." : "Ace can't find the eyes in this look. Pick a person in People first.");
+    if (swap::KitList body; session_.game().played() == who && session_.game().read_body(body) && only(body).id != kit)
+        return no("The eyes in this look are not on the character right now. Try again in a moment.");
+    e.kit = kit;
+    const std::uint32_t from = maker_.stand_in(kit);
+    e.original = from ? from : kit;
+    const std::uint64_t is = maker_.picture_of(kit);
+    if (!is)
+        return no("Ace can't read the color of these eyes.");
+    e.known = true;
+    e.picture = maker::iris(is) ? is : 0;
+    const maker::Iris* other = std::begin(maker::kIrises); // any that is neither on nor the original's own
+    const std::uint64_t own = from ? maker_.picture_of(from) : is;
+    while (other->picture == is || other->picture == own)
+        ++other;
+    const maker::Count n = steps_.count(who, {{.original = e.original, .picture = other->picture}});
+    e.places = n.needed;
+    if (!n.ok)
+        e.why_not = n.text;
+    return e;
+}
+actions::Reply PatternWork::eyes(swap::Who who, std::uint64_t picture)
+{
+    if (busy() || maker_.busy() || session_.busy())
+        return no("One moment. Ace is still busy with the last thing.");
+    if (picture && !maker::iris(picture))
+        return no("Ace doesn't know this eye color.");
+    std::uint32_t version = 0; // the one that is on stays
+    const Eyes on = read_eyes(who, version);
+    if (!on.kit)
+        return no(on.why_not);
+    if (picture ? on.known && on.picture == picture : on.kit == on.original)
+        return no(picture ? maker::kSameEyes : "These eyes have their own color already.");
+    said_counts_ = false;
+    count_old_ = true;
+    if (!picture || maker_.picture_of(on.original) == picture)
+        return put_on(who, {session_.pick(who, on.original, version)});
+    // always from the original, never a copy of a copy. The free place is needed: what is on keeps its own until the new pair is on
+    const maker::Choice wanted{.original = on.original, .picture = picture};
+    if (const maker::Count n = steps_.count(who, {wanted}); !n.ok)
+        return no(n.text + " Nothing was changed.");
+    actions::Reply r = steps_.look(who, {wanted}, version);
+    if (r.how != How::Failed)
+        eyes_wish_ = Wish{who, on.original, version, session_.game().loads()};
+    return r;
+}
+// After a new start of the game the original is not loaded, so nobody knows its own color before the maker has loaded it
+void PatternWork::eyes_go_on()
+{
+    if (!eyes_wish_ || steps_.busy())
+        return;
+    const Wish w = *std::exchange(eyes_wish_, std::nullopt);
+    const actions::Reply r = steps_.reply();
+    if (r.how == How::Failed && r.text.starts_with(maker::kSameEyes) && session_.game().loads() == w.loads)
+        (void)steps_.put_on(w.who, {session_.pick(w.who, w.original, w.version)});
+}
+
 // ---- codes ----
 std::optional<Reply> PatternWork::check_code(Who who, std::string_view pasted)
 {
@@ -366,7 +468,11 @@ void PatternWork::name_made(std::uint32_t kit, Item& card) const
     const auto l = made(kit);
     if (!l)
         return;
-    card.name += ", " + look_name(*l);
+    if (const auto c = maker_.choice_of(kit); c && c->picture) {
+        const maker::Iris* is = maker::iris(c->picture);
+        card.name += std::string(", ") + (is ? is->name : "another color");
+    } else
+        card.name += ", " + look_name(*l);
     card.hash = 0; // the number means nothing on another PC: the page Patterns copies a code instead
     card.version.clear();
 }
@@ -376,7 +482,7 @@ int PatternWork::with_originals(swap::State& state) const
     for (swap::Record& r : state.records)
         for (swap::Kit& k : r.kits)
             if (const std::uint32_t from = maker_.stand_in(k.id)) {
-                if (std::find(seen.begin(), seen.end(), k.id) == seen.end())
+                if (table_.layer(from).id != maker::kEyes && std::find(seen.begin(), seen.end(), k.id) == seen.end())
                     seen.push_back(k.id);
                 k.id = from;
             }

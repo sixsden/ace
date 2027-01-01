@@ -50,6 +50,23 @@ const std::vector<Row>& rows(const std::filesystem::path& folder)
     });
     return all;
 }
+const std::vector<Item>& demo_tones(const std::filesystem::path& folder) // their ids come after the rows
+{
+    static constexpr struct { std::uint32_t kit, rgb; } all[] = {
+#include "../src/skin_tones.inc"
+    };
+    static std::vector<Item> out;
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        for (const auto& t : all) {
+            const std::size_t n = out.size();
+            out.push_back({.id = rows(folder).size() + 1 + n, .name = "Skin tone " + std::to_string(n + 1), .shape = "drop", .saves = n == 1 ? Saves::itself : n == 40 ? Saves::uses_place : Saves::should, .rgb = t.rgb, .hash = t.kit});
+        }
+        out[0].saves = Saves::no_way;
+        out[0].why = out[0].note = "Demo: this one is made for another body.";
+    });
+    return out;
+}
 std::string lower(std::string s)
 {
     for (char& c : s)
@@ -59,7 +76,7 @@ std::string lower(std::string s)
 
 class DemoCatalog final : public Catalog {
 public:
-    explicit DemoCatalog(const std::filesystem::path& folder) : rows_(rows(folder)), lists_(demo_lists(folder)) {}
+    explicit DemoCatalog(const std::filesystem::path& folder) : rows_(rows(folder)), lists_(demo_lists(folder)), tones_(demo_tones(folder)) {}
     bool connected(Page page) const override { return page <= Page::tattoos || page == Page::people; }
     std::vector<Kind> kinds(Page page, Who who) override
     {
@@ -97,11 +114,13 @@ public:
     }
     HashPage hash_page() override { return ace::hash_page(lists_); }
     HashAnswer check_hash(const HashQuestion& q) override { return ace::check_hash(lists_, q); }
+    std::vector<Item> skin_tones(Who) override { return tones_; }
     Saves sliders_label() const override { return Saves::itself; }
 
 private:
     const std::vector<Row>& rows_;
     const Lists2& lists_;
+    const std::vector<Item>& tones_;
 };
 
 // What the invented characters have on by themselves
@@ -128,7 +147,7 @@ std::shared_ptr<const Wearing> demo_wearing(Who who)
 
 class DemoActions final : public Actions {
 public:
-    explicit DemoActions(const std::filesystem::path& folder) : rows_(rows(folder)), lists_(demo_lists(folder))
+    explicit DemoActions(const std::filesystem::path& folder) : rows_(rows(folder)), lists_(demo_lists(folder)), tones_(demo_tones(folder))
     {
         now_.ready = true;
         now_.playing = Who::jason;
@@ -140,6 +159,8 @@ public:
                 l.sliders[i] = static_cast<std::int8_t>(((steps[i] - 1) * part[i % 8] + 50) / 100);
         }
         for (const Who who : {Who::jason, Who::lucia}) mine(who).wearing = demo_wearing(who);
+        now_.look[0].colours = {true, 0x55a08b23, 0x55a08b23, true, true, true, 0x242b967b64e4e425, 1, {}};
+        now_.look[1].colours = {true, 0, 0, true, true, true, 0, 1, {}};
         for (const int i : {0, 1, 10, 11, 12}) now_.look[0].places[static_cast<std::size_t>(i)] = true;
         for (const int i : {0, 1}) now_.look[1].places[static_cast<std::size_t>(i)] = true;
     }
@@ -165,6 +186,8 @@ public:
     }
     int places_needed(Who who, ItemId item, const SwapChoice& choice) override
     {
+        if (item > rows_.size())
+            return tones_[item - rows_.size() - 1].saves == Saves::uses_place && mine(who).colours.tone != tones_[item - rows_.size() - 1].hash ? 1 : 0;
         const Row& r = rows_[item - 1];
         if (r.page == Page::people)
             return choice.clothes ? static_cast<int>(item % 6) + (r.item.offers_redraw ? 30 : 1) : 0;
@@ -204,6 +227,8 @@ public:
             Look& l = mine(who);
             l.person = person;
             l.person_name = rows_[person - 1].item.name;
+            l.colours.tone = l.colours.normal_tone = 0x20410793;
+            l.colours.iris = 0, l.colours.normal_eyes = true;
             take_places(l, need);
             return Reply{Reply::How::done, "Demo: the look is on.", {}};
         });
@@ -272,6 +297,28 @@ public:
     }
     Reply piercings_out(Who) override { return {Reply::How::done, "Demo: face piercings are out. Hair, make-up and tattoos stay.", {}}; }
     Reply redraw(Who) override { return {Reply::How::done, "Demo: hair and body are drawn again.", {}}; }
+    Reply skin_tone(Who who, std::uint32_t kit) override
+    {
+        return later("One moment...", [this, who, kit] {
+            keep(who);
+            Look& l = mine(who);
+            l.colours.tone = kit ? kit : l.colours.normal_tone;
+            take_places(l, kit == tones_[40].hash);
+            return Reply{Reply::How::done, "Demo: the skin tone is on.", {}};
+        });
+    }
+    Reply eye_colour(Who who, std::uint64_t picture) override
+    {
+        return later("One moment...", [this, who, picture] {
+            keep(who);
+            Look& l = mine(who);
+            l.colours.iris = picture ? picture : who == Who::jason ? 0x242b967b64e4e425 : 0;
+            l.colours.normal_eyes = !picture;
+            take_places(l, picture ? l.colours.eye_places : 0);
+            l.colours.eye_places = !picture;
+            return Reply{Reply::How::done, "Demo: the eyes have another color.", {}};
+        });
+    }
     Reply set_slider(Who who, int slider, int step) override
     {
         mine(who).sliders[static_cast<std::size_t>(slider)] = static_cast<std::int8_t>(step);
@@ -332,6 +379,7 @@ private:
     }
     const std::vector<Row>& rows_;
     const Lists2& lists_;
+    const std::vector<Item>& tones_;
     Status now_;
     std::vector<std::pair<Who, Look>> undo_;
     std::string text_;

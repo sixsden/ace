@@ -343,6 +343,21 @@ public:
                 out.versions.push_back({v, std::string(lists_.table.version_name(piece.id, v))});
         return out;
     }
+    std::vector<Item> skin_tones(Who who) override
+    {
+        static constexpr struct { std::uint32_t kit, rgb; } all[] = {
+#include "skin_tones.inc"
+        };
+        std::vector<Item> out;
+        for (const auto& t : all) {
+            Item one = item(item_id(who, t.kit)).value_or(Item{.saves = Saves::no_way, .why = "This piece is not in Ace's list.", .hash = t.kit});
+            one.name = "Skin tone " + std::to_string(out.size() + 1);
+            one.rgb = t.rgb;
+            one.versions.clear();
+            out.push_back(std::move(one));
+        }
+        return out;
+    }
     HashPage hash_page() override { return ace::hash_page(lists_); }
     HashAnswer check_hash(const HashQuestion& q) override
     {

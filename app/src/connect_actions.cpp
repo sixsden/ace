@@ -151,11 +151,12 @@ public:
         now.unseen = wish.working && film_on_; // she may flicker while a piece goes on: that is no reason to go back to the game's camera
         if (wish.stay)
             now.shot.view = preview::View::keep;
-        else if (wish.item != film_item_) { // looked up once, not every tick
+        else if (wish.item != film_item_ || wish.face != film_face_) { // looked up once, not every tick
             film_item_ = wish.item;
+            film_face_ = wish.face;
             const auto m = wish.item ? lists_->meaning(wish.item) : std::nullopt;
-            film_shot_ = m && !m->person ? preview::shot_for(m->piece.kind_name, m->piece.name) : preview::Shot{};
-            film_kind_ = m && !m->person ? looked_at_as(m->piece.kind_name) : std::string();
+            film_shot_ = wish.face ? preview::shot_for("Eyes", {}) : m && !m->person ? preview::shot_for(m->piece.kind_name, m->piece.name) : preview::Shot{};
+            film_kind_ = wish.face ? "Eyes" : m && !m->person ? looked_at_as(m->piece.kind_name) : std::string();
         }
         // Another page or another kind of piece. A search that is still looking changes nothing yet
         if (std::pair now_at{wish.page, wish.stay ? film_at_.second : film_kind_}; now_at != film_at_) {
@@ -195,6 +196,10 @@ public:
             const actions::SkinMatch m = s_->body_match(to_swap(*out.playing));
             using Is = actions::SkinMatch::Is;
             out.look[static_cast<std::size_t>(*out.playing)].match_body = {m.is != Is::NotRead, m.is == Is::Already, m.is == Is::Ready ? m.places.more : 0, m.says};
+            const swap::Who w = to_swap(*out.playing);
+            const actions::SkinTone tone = s_->tone(w);
+            const PatternWork::Eyes eyes = work_ ? work_->eyes_on(w) : PatternWork::Eyes{.why_not = desk_.problem()};
+            out.look[static_cast<std::size_t>(*out.playing)].colours = {tone.known, tone.on, tone.normal, tone.normal_known, eyes.known, eyes.kit == eyes.original, eyes.picture, eyes.places, eyes.why_not};
         }
         out.complete_clothes = whole_ != nullptr;
         out.ready = out.playing && out.look[static_cast<std::size_t>(*out.playing)].known;
@@ -261,6 +266,8 @@ public:
     Reply own_look(Who who) override { return s_ ? start(s_->own_look(to_swap(who))) : no(not_yet()); }
     Reply piercings_out(Who who) override { return s_ ? start(s_->piercings_out(to_swap(who))) : no(not_yet()); }
     Reply match_body(Who who) override { return s_ ? start(s_->match_body(to_swap(who))) : no(not_yet()); }
+    Reply skin_tone(Who who, std::uint32_t kit) override { return s_ ? start(s_->skin_tone(to_swap(who), kit)) : no(not_yet()); }
+    Reply eye_colour(Who who, std::uint64_t picture) override { return work_ ? steps(work_->eyes(to_swap(who), picture)) : no(s_ ? desk_.problem() : not_yet()); }
     Reply redraw(Who) override { return no("Drawing hair and body again is not in Ace yet. Nothing was changed."); }
     Reply undo() override
     {
@@ -784,6 +791,7 @@ private:
     std::unique_ptr<preview::Preview> film_; // script tick only
     preview::Shot film_shot_;
     ItemId film_item_ = 0;
+    bool film_face_ = false;
     // Hairstyles, hair colors and brows stand mixed on one page and are looked at together, and so are both kinds of tattoos: one kind each
     static std::string looked_at_as(std::string_view kind)
     {

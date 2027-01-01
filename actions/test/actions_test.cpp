@@ -4,6 +4,7 @@
 void codes(Who w, const Wardrobe& x); // codes_test.cpp
 void wear(Who w, const Wardrobe& x, const std::string& his_person); // wear_test.cpp
 void bare_checks(Who w, const Wardrobe& x);
+void tone_test(Who w, int part, const std::function<void(World&)>& start, const Wardrobe& x); // tone_test.cpp
 void in_a_saved_outfit(World& g, Who w);
 void older(); // older_test.cpp
 void hats(Who w, int part, const Wardrobe& x, const std::string& his_person); // hats_test.cpp
@@ -1338,6 +1339,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 29; ++i) parts.push_back({"kept" + c + std::to_string(i) + ".", [=] { kept(w, i, of(w)); }});
         for (int i = 0; i < 3; ++i) parts.push_back({"notes" + c + std::to_string(i), [=] { notes(w, i, dressed(w), of(w), a_jason); }});
         for (int i = 0; i < 13; ++i) parts.push_back({"skin" + c + std::to_string(i) + ".", [=] { skin_test(w, i, dressed(w), of(w)); }});
+        for (int i = 0; i < 7; ++i) parts.push_back({"tone" + c + std::to_string(i) + ".", [=] { tone_test(w, i, dressed(w), of(w)); }});
         for (int i = 0; i < 9; ++i) parts.push_back({"real" + c + std::to_string(i), [=] { real(w, i, dressed(w), of(w)); }});
         for (int i = 0; i < 38; ++i) parts.push_back({"last" + c + std::to_string(i) + ".", [=] { last(w, i, dressed(w), of(w)); }});
         for (Do d : kDo) for (int how = 0; how < 5; ++how) parts.push_back({std::string("cut-") + word(d) + c + std::to_string(how), [=] { cut_off(d, w, how); }});

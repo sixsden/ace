@@ -7,6 +7,12 @@
 namespace pretend {
 using ace::maker::hex;
 namespace {
+std::string text(const Def& d) // for a message
+{
+    std::string t = " link " + hex(d.link) + " category " + hex(d.category) + " palette " + hex(d.palette) + " " + std::to_string(d.tints[3]);
+    for (auto& v : d.vers) t += "\n      " + hex(v.id) + " " + hex(v.color) + " " + hex(v.shape, 16) + " " + hex(v.tex_a, 16) + " " + hex(v.tex_b, 16) + " " + hex(v.material, 16) + " " + hex(v.layer) + " tags " + std::to_string(v.tags.size()) + " masks " + std::to_string(v.masks.size()) + " links " + std::to_string(v.links.size()) + " marks " + std::to_string(v.marks);
+    return t;
+}
 constexpr uint32_t kKeys[]{0x00000007, 0x072B3FF4, 0x5E5E5E5E, 0xD058819F, 0xFFFFFFFE}; // sorted; two of them are ours
 constexpr uint32_t kCharacterBytes = 0x948, kIdGroup = 0xD0, kPatternGroup = 0xB10;
 constexpr uint64_t kPed[2]{0x2A, 0x2B}, kPedHigh = 7;
@@ -254,6 +260,12 @@ void World::as_in_the_scan()
     plain.link = 0xe5bf4e30;
     for (auto& v : plain.vers) { v.layer = 0; v.links.clear(); }
 }
+#include "real_eyes.inc"
+void World::real_eyes(bool ready)
+{
+    for (const Def& d : kRealEyes) { files[d.id] = d; if (ready) resident.insert(d.id); }
+    for (const Def& d : kRealEyesTemplates) { files[d.id] = d; resident.insert(d.id); }
+}
 void World::may_make(const Makes& m) { makes[m.id] = m; allowed.insert(m.from); allowed.insert(m.id); }
 Def World::made_from(const Makes& m) const
 {
@@ -264,6 +276,7 @@ Def World::made_from(const Makes& m) const
     for (auto& v : d.vers) {
         if (m.average) v.color = m.color;
         for (uint32_t up = d.link; up && !v.layer; up = files.at(up).link) for (auto& x : files.at(up).vers) if (x.id == v.id) v.layer = x.layer; // filled in when it was stored
+        if (m.picture && v.tex_a) v.tex_a = m.picture;
     }
     return d;
 }
@@ -274,7 +287,7 @@ Def World::made_whole(const Makes& m) const
     d.link = files.at(m.from).link;
     if (m.pattern) d.pattern = m.pattern;
     if (m.palette) { d.palette = m.palette; for (std::size_t i = 0; i < 3; ++i) d.tints[i] = m.numbers[i]; }
-    for (auto& v : d.vers) v.color = 0, v.own = 0;
+    for (auto& v : d.vers) { v.color = 0, v.own = 0; if (m.picture && v.tex_a) v.tex_a = m.picture; }
     // extra textures of a kind Ace doesn't know: a farther template's stay out, a version that has them in the nearest template stays there
     const auto odd = [](const Ver& v) { return std::any_of(v.extras.begin(), v.extras.end(), [](const Extra& e) { return e.kind > 2; }); };
     std::erase_if(d.vers, [&](Ver& v) {
@@ -300,6 +313,12 @@ std::string World::half(const Def& d) const
     if (d.palette != (m.palette ? m.palette : found.palette)) return "palette " + hex(d.palette);
     for (std::size_t k = 0; k < 4; ++k) if (d.tints[k] != (m.palette && k < 3 ? m.numbers[k] : found.tints[k])) return "number " + std::to_string(k);
     for (auto& v : d.vers) for (auto& x : o.vers) if (x.id == v.id && v.color != (m.average ? m.color : x.color)) return "average color " + hex(v.color);
+    if (m.picture) for (auto& v : found.vers) { // every version is there, with this iris, and with nothing else that is new
+        const auto x = std::find_if(d.vers.begin(), d.vers.end(), [&](const Ver& y) { return y.id == v.id; });
+        if (x == d.vers.end()) return "number of versions";
+        if (x->tex_a != (v.tex_a ? m.picture : 0)) return "iris in " + hex(v.id) + ": " + hex(x->tex_a, 16);
+        if (x->shape != v.shape || x->tex_b != v.tex_b || x->material != v.material || x->layer != v.layer) return "file in " + hex(v.id);
+    }
     return {};
 }
 Def World::seen(uint32_t id, bool full) const // worked out from the files, on its own: not the code of whole.cpp
@@ -501,7 +520,9 @@ Added World::add(uint64_t def)
     if (whole_store && !mem.has(def, 0x58)) { // a normal piece as the game knows it, or a helper piece that has everything
         const Def p = mem.read(def);
         if (const auto m = makes.find(p.id); m != makes.end()) { // a new look, with everything its templates have
-            if (Def want = made_whole(m->second); !(want == p)) { not_known = p; oops("the add step got a new look that is not complete: " + hex(p.id)); return Added::Fault; }
+            Def want = made_whole(m->second);
+            if (const Def from = listed(m->second.from); from.id && !from.link) want.link = 0; // out of a save: everything is in it, and no template
+            if (!(want == p)) { not_known = p; oops("the add step got a new look that is not complete: " + hex(p.id) + text(p) + "\n   it has to be" + text(want)); return Added::Fault; }
         } else if (const Def l = listed(p.id); !files.contains(p.id) || !l.id) {
             uint32_t of = 0;
             for (const uint32_t id : allowed) if (const auto f = files.find(id); f != files.end() && f->second.link == p.link && p.link) { Def want = seen(id, false); want.id = p.id; if (want == p) of = id; }

@@ -178,6 +178,26 @@ void by_hand()
     expect(std::abs(side(s)) < 35 && std::abs(far_off() - hair_far) < hair_far * .15, fmt("back to Hair: the same view as at first: %.0f, %.2f m", side(s), far_off()));
     a.press(VK_HOME); a.run(3); clean(a, "by hand");
 }
+// The page Colors: a skin tone is looked at on the whole body, eyes on the face
+void colors()
+{
+    Stage s;
+    Ace a(s, "colors");
+    a.run(1); a.press(VK_HOME);
+    if (!expect(a.filmed(), "Home: she is filmed")) return void(std::cout << a.log());
+    a.run(3);
+    const auto far_off = [&] { return s.ours() ? length(s.ours()->at - s.place) : 0; };
+    const double whole_body = far_off();
+    a.click_text("Body"); a.run(1); a.click_text("Colors"); a.run(4);
+    expect(std::abs(far_off() - whole_body) < .3 && a.shows("Skin tone"), fmt("Colors begins with the whole body: %.2f m, %.2f m", whole_body, far_off()));
+    a.click(216, 827); a.run(6); // the third pair of eyes
+    expect(a.shows("Cocoa") && far_off() < whole_body * .6 && a.log().find("face from side") != std::string::npos, fmt("eyes: her face: %.2f m", far_off()));
+    a.shot("colors-eyes.png");
+    a.click(178, 560); a.run(6);
+    expect(a.shows("Skin tone 13") && std::abs(far_off() - whole_body) < .3, fmt("a skin tone: the whole body again: %.2f m", far_off()));
+    a.shot("colors-tone.png");
+    a.press(VK_HOME); a.run(3); clean(a, "colors");
+}
 // The free part on other screens
 void sizes()
 {
@@ -276,5 +296,5 @@ int wmain(int argc, wchar_t** argv)
     dc = CreateCompatibleDC(nullptr); // plugin_test's own drawing, which is not used here
     soft.size(1920, 1080);
     SetEnvironmentVariableW(L"ACE_PREVIEW", nullptr);
-    return check::run({{"whole", whole}, {"by-hand", by_hand}, {"sizes", sizes}, {"crashes", crashes}, {"crash-drawing", crash_while_drawing}, {"off", off}, {"left-over", left_over}}, argc > 3 ? thin(argv[3]) : std::string());
+    return check::run({{"whole", whole}, {"by-hand", by_hand}, {"colors", colors}, {"sizes", sizes}, {"crashes", crashes}, {"crash-drawing", crash_while_drawing}, {"off", off}, {"left-over", left_over}}, argc > 3 ? thin(argv[3]) : std::string());
 }

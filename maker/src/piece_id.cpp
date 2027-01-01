@@ -34,7 +34,13 @@ std::array<uint8_t, 32> sha256(const std::string& text)
 }
 uint32_t id_of(const Choice& c)
 {
-    if (!c.original || (!c.pattern && !c.palette)) return 0;
+    if (!c.original || (c.pattern != 0) + (c.palette != 0) + (c.picture != 0) == 0 || (c.picture && (c.pattern || c.palette || c.test))) return 0;
+    if (c.picture) {
+        const auto d = sha256("ace-piece-3|" + hex(c.original) + "|" + hex(c.picture, 16));
+        uint32_t id = 0;
+        std::memcpy(&id, d.data(), 4);
+        return id;
+    }
     std::string s = std::string("ace-piece-") + (c.test == 1 ? "1|" : "2|") + hex(c.original) + "|" + hex(c.pattern) + "|" + hex(c.palette);
     for (uint8_t n : c.palette ? c.numbers : std::array<uint8_t, 3>{}) s += "|" + std::to_string(n);
     const auto d = sha256(s + (c.test == 1 ? "|0" : c.test == 2 ? "|-|0" : "|00000000|0"));

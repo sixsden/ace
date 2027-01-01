@@ -25,6 +25,7 @@ struct Session::Op {
     std::vector<std::uint32_t> later;       // of the same code: the parts after this one put these on, so they don't come off for good
     bool code = false;                      // one part of a look out of a code. When it is on already, the next part goes on
     bool skin = false;                      // PutOn: the body pieces that match the head. Found anew each time the outfits are read
+    bool tone = false;                      // TakeOff, Remove: the skin tone goes, and the normal one is back or there is none. It is part of the body, and only this may take it off
 };
 struct Session::Prepared {
     enum class Can : std::uint8_t { Ready, Nothing, No } can = Can::No;

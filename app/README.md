@@ -51,6 +51,14 @@ Home opens and closes, Escape closes. Arrow keys and Tab move, Enter or Space pr
 the page, Ctrl+Z undoes. Just start typing to search. Clicking the open tab starts that page over. A double click puts an item on.
 "More" shows the other kinds when the row is too short for all. The body sliders are on Body, behind "Sliders".
 
+**Colors.** On Body, behind "Colors": 44 skin tones from light to dark, and below them 14 eye colors. A click or the arrow keys choose, Enter, a double click or
+"Put on" puts it on, on your own look and on any other person. A white ring marks what is on, a red one what you chose.
+"Normal" brings back the tone or the eyes that belong to the face; Lucia's own look has no extra tone, so there it takes the tone off. The face can keep its own shade.
+Another person brings their own tone, unless "Keep own skin" is ticked. Skin tones say if they save, piece by piece; most of them are "Should save", and four need a
+storage place. Eyes with another color take 1 of the 23 storage places. Seen in the real game on Lucia: all 14 eye colors, a tone on her own look and on two other people, Undo, and a tone with
+green eyes after a save and a restart. Not tried there yet: Jason.
+A pair with another color is nowhere but in its storage place. When a change needs that place too, Ace refuses and says to set the eyes to Normal first.
+
 **Copy hash.** Under Undo the panel shows the hash of the chosen piece, and "Copy hash" puts it on the clipboard as `0x4C919E47`: for Ace's search, Custom hash and SaveGarage.
 Tab reaches it after the big button and Undo. For a card with colors it is the hash of the chosen color. On People it is called "Face hash": it brings only the face, not the whole look.
 A hash alone always starts with the normal version. When another one is chosen or on, "as version 2 of 3" stands under the hash, and the line at the bottom says what to pick in Custom hash.
@@ -64,7 +72,7 @@ places it takes, before anything changes. "Copy code" there copies a code that o
 
 While Ace is open, a camera of its own films the character you play, beside the menu (`preview/README.md`). First the whole body. After you go to
 another card, the part where that piece goes: the face for a hat, the feet for shoes. On People, Wearing, the sliders and Custom hash it is the whole
-body. While a piece goes on or off the camera does not follow the cards.
+body, on Colors too for a skin tone, and the face for eyes. While a piece goes on or off the camera does not follow the cards.
 Drag beside the menu to turn her, scroll there to zoom; the line under "Credits" says so while she is filmed. That stays while you look at more
 of the same kind (all hair and brows count as one kind, all tattoos too). Another page or another kind of piece starts from the front again.
 
@@ -248,6 +256,7 @@ the person. `item_id(who, piece)` and `item_id(person)` go the other way.
 | `test/chain_test.cpp` | the real plugin with the pretend game: a key or a click changes the character, a save keeps it. Its part `dist` starts a copy of `dist/` itself. `film=on`, `off` or `blind` (a game that knows no cameras) picks how every part runs |
 | `test/pattern_work_test.cpp`, `pattern_page_test.cpp`, `together_test.cpp` | the game side of the Patterns page; the page in the real menu; made pieces together with matched skin, nails, another face, few places and a restart |
 | `tools/make_data.py` | makes `src/sliders.inc` |
+| `skin_tones.inc` | the skin tones of the page Colors, from Save Garage 1.70.0 |
 
 The game's input is held only while Ace is open, its window is in front, and frames keep coming. It is given back on
 close, on focus loss, on unload, and by a watchdog if Ace stops being called (about 2 seconds). After closing it

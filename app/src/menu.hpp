@@ -7,6 +7,7 @@
 #include "patterns_page.hpp"
 #include "ui.hpp"
 
+#include <functional>
 #include <set>
 
 namespace ace {
@@ -34,9 +35,11 @@ private:
     Card card() const;
     void close_card();
     bool hash_page() const { return page_ == Page::people && hash_mode_; }
-    bool slider_page() const { return page_ == Page::body && slider_mode_; }
-    bool grid_page() const { return page_ <= Page::wearing && !hash_page() && !slider_page(); }
-    bool piece_page() const { return has_pieces(page_) && !slider_page(); }
+    enum class BodyMode { pieces, colours, sliders };
+    bool slider_page() const { return page_ == Page::body && body_mode_ == BodyMode::sliders; }
+    bool colour_page() const { return page_ == Page::body && body_mode_ == BodyMode::colours; }
+    bool grid_page() const { return page_ <= Page::wearing && !hash_page() && !slider_page() && !colour_page(); }
+    bool piece_page() const { return has_pieces(page_) && !slider_page() && !colour_page(); }
     bool nothing_here() const;         // a list without a card: the keyboard stays at the search
     bool can_now() const;              // the game lets the character on this page change
     void after_mouse();
@@ -81,6 +84,14 @@ private:
     void read_answers(double now);
     void tell(const Reply& reply, Mood mood); // in the bottom bar when it fits, else as a card
     void import(bool ticked);
+    int tones() const { return list_near_ && shown_->tones ? static_cast<int>(shown_->tones->size()) : 0; }
+    const Item* tone() const { return tone_ > 0 && tone_ <= tones() ? &(*shown_->tones)[static_cast<std::size_t>(tone_ - 1)] : nullptr; } // the chosen square. Null: "Normal"
+    bool tone_on(int which) const;     // 0: the normal one
+    bool eye_on(int which) const;
+    bool colour_on() const { return eyes_ ? eye_on(eye_) : tone_on(tone_); }
+    void begin_colours();              // the chosen ones are those that are on, once that is known
+    std::string colour_why() const;    // the chosen one can't go on, and why. Empty: it can
+    void put_colour();
     void send_slider();                // once it has been left alone for a moment
 
     void backdrop();
@@ -99,15 +110,21 @@ private:
     void colour_dot(float x, float y, float size, std::uint32_t rgb, float alpha = 1);
     int family_row(Rect at, const std::vector<Item>& all, int chosen); // the new choice
     void look_row(Rect at);
-    bool mode_buttons(const char* first, const char* second, bool& on_second); // true: pressed
+    int mode_buttons(std::initializer_list<const char*> names, int on); // the one that was pressed, or -1
+    void match_button(Rect at);
     void hash_panel();
     int stepper(Id id, float y, std::string_view label, std::string_view text, bool can); // -1 Back, 1 Next
     void hashes_on(float top);
     void trouble(std::string_view title, std::string_view text);
     void grid(Rect at, double now);
     void sliders(Rect at);
+    void colours(double now);          // skin tone and eye color
+    void colour_group(Id id, int& chosen, int last, int across, bool eyes, const std::function<Rect(int)>& at, double now);
+    void big_colour(Rect at);          // the chosen one in the side panel
+    void colour_words(std::string& title, std::string& text, std::optional<Saves>& label) const;
     void pager(Rect panel, int page, int pages, std::string_view hint, int& turn);
     void side_panel();
+    void big_choice(Rect r, std::string_view what, bool ready); // the red button of the side panel
     struct Shared { std::uint32_t hash = 0; const char* label = "Hash"; std::string version; ByHash by = ByHash::custom; }; // version: what the hash alone does not bring
     Shared shared(const Item* item, const HashAnswer* answer) const; // the hash of what the panel shows. hash 0: it has none
     void hash_row(Rect at, const Shared& it);
@@ -134,7 +151,11 @@ private:
     int kind_ = -1, selected_ = 0, slider_page_ = 0;
     int tab_ = -1;                     // of a search on all pages
     Only only_;
-    bool palette_ = false, slider_mode_ = false; // the body page shows the sliders
+    bool palette_ = false;
+    BodyMode body_mode_ = BodyMode::pieces;
+    int tone_ = 0, eye_ = 0;           // the chosen ones on the page Colors: 0 "Normal", 1.. as shown
+    bool colours_begin_ = false;       // nothing was chosen there yet
+    bool eyes_ = false;                // the eyes were chosen last: the side panel is about them
     ItemId colour_of_ = 0, colour_ = 0; // the card, and which of its colours is chosen
     std::array<ItemId, kCards> on_{};  // what each card has on, 0: nothing
     std::shared_ptr<const Shown> on_shown_; // what on_ was made from
@@ -160,6 +181,7 @@ private:
     Painter closed_;                   // for the closed menu
     std::string say_;
     Mood mood_ = Mood::quiet;
+    double said_at_ = 0;
     bool info_bad_ = false;            // the card tells of something that failed. News in the bottom bar must not change its headline
     std::uint32_t answers_ = 0;
     bool waiting_ = false;

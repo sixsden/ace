@@ -32,6 +32,8 @@ Windows warns about an unknown publisher, because the installer is not signed. P
 
 **People.** Take the face, hair, body or clothes of somebody else in the game. **Custom hash** is there too: paste the number of a piece, and Ace says what it is. Outfit and body codes from Save Garage work as well.
 
+**Skin tone and eye color.** On Body, press **Colors**: 44 skin tones and 14 eye colors, for your own look and for anybody you take from People. **Normal** brings back what belongs to the face.
+
 **NPC codes.** Copy a line of Kerosene's saved NPCs (it starts with `npc.`), then press **Paste NPC code** on the page People. Ace shows every piece that is in it, and you tick what you want: the face, hair, body or clothes, or single pieces. Several codes can be pasted at once. One Undo takes all of it off.
 
 The menu pictures come from Ace's test program, so your character is not in them. In the game a camera shows Lucia or Jason beside the menu.
@@ -52,7 +54,7 @@ Mouse and keyboard only. The key and a few other things are in `ace.ini`.
 - Played so far only on VODKA 0.9.2 with VISE 1.1.0 and 1.2.2 and game build 1.0.2.1. Other ports and console saves are not tried.
 - Most pieces are marked **Untested**. That means nobody knows yet if a save keeps them.
 - What can't be saved says so, and Ace asks before it goes on. If you see a red **DON'T SAVE**, don't.
-- Checked after a save and a restart, with one save on VODKA: a jacket with another pattern came back complete, so no shirt pokes through it, and "No sunburn" stayed. A few clothes have an extra texture that Ace can't copy into a save. The rest of the piece is saved.
+- Checked after a save and a restart, with one save on VODKA: a jacket with another pattern came back complete, so no shirt pokes through it, "No sunburn" stayed, and so did a skin tone and green eyes on another person. A few clothes have an extra texture that Ace can't copy into a save. The rest of the piece is saved.
 
 ## Build it
 

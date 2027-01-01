@@ -1,4 +1,5 @@
 #include "ace/maker/menu.hpp"
+#include "ace/maker/irises.hpp"
 #include "ace/hash/live.hpp"
 #include <algorithm>
 #include <set>
@@ -18,6 +19,16 @@ bool of_the_game(const hash::Table& table, const items::Index& index, uint32_t i
     return index.find(id) >= 0 || table.known(Who::Lucia, id).known || table.known(Who::Jason, id).known || table.has_drawing_data(id) || table.is_child(id) || table.is_version(id) || std::binary_search(std::begin(kScan), std::end(kScan), id);
 }
 items::Item item(const items::Index& index, uint32_t id) { const auto row = index.find(id); return row < 0 ? items::Item{} : index.at(static_cast<uint32_t>(row)); }
+constexpr const char* kEyesKind = "Eyes";
+bool fits(const items::Item& i, Who who) { return !i.who || (i.who & (who == Who::Jason ? items::kJason : items::kLucia)); }
+const char* for_the_other(Who who) { return who == Who::Jason ? "This piece only fits Lucia." : "This piece only fits Jason."; }
+// The eyeball stays, so any pair that is on can have any iris the game has
+std::string refuse_eyes(const hash::Table& table, const items::Item& i, Who who, const Choice& c)
+{
+    if (i.kind_name != kEyesKind || i.animal || table.layer(c.original).id != kEyes) return "Only eyes can get an eye color.";
+    if (!iris(c.picture)) return "Ace doesn't know this eye color.";
+    return fits(i, who) ? "" : for_the_other(who);
+}
 } // namespace
 
 bool is_underwear(const items::Item& i) { return i.kind_name == "Underwear and bikini bottoms" || i.kind_name == "Bras and bikini tops" || i.kind_name == "Swimsuits and bodysuits"; }
@@ -28,6 +39,7 @@ std::string refuse(const hash::Table& table, const items::Index& index, Who who,
     const items::Item i = item(index, c.original);
     if (!i.id) return "This piece is not in Ace's list, so it can't get a new look.";
     if (i.id != c.original) return "Ace made this piece itself. Start from the piece it was made from.";
+    if (c.picture) return refuse_eyes(table, i, who, c);
     if (i.tab != items::Tab::clothing || i.animal || i.kind_name == "Car parts") return "Only clothes can get a new look.";
     const int place = hash::worn_place(&index, table, c.original);
     if (place == 0 || i.kind_name == "Hats and caps") return "Hats can't get a new look: the game moves a hat between storage places by itself.";
@@ -35,7 +47,7 @@ std::string refuse(const hash::Table& table, const items::Index& index, Who who,
     if (place == 22 || i.kind_name == "Headphones") return "Headphones can't get a new look: the game moves them between storage places by itself.";
     if (i.kind_name == "Masks") return "Masks can't get a new look: the game handles them by itself.";
     if (table.is_bare(who, c.original)) return "This belongs to the bare body. Ace leaves that alone.";
-    if (i.who && !(i.who & (who == Who::Jason ? items::kJason : items::kLucia))) return std::string("This piece only fits ") + (who == Who::Jason ? "Lucia." : "Jason.");
+    if (!fits(i, who)) return for_the_other(who);
     if (std::find(std::begin(kNot), std::end(kNot), c.original) != std::end(kNot)) return "The game never keeps copies of this piece, so it can't get a new look.";
     if (c.pattern && is_underwear(i) && !(covers && covers(c.original, c.pattern))) return "Underwear only takes patterns the game uses on underwear.";
     return {};
@@ -61,7 +73,7 @@ Options options(const hash::Table& table, const items::Index& index, const actio
     Options o;
     o.refuse = [&table, &index, covers = std::move(covers)](Who who, const Choice& c) { return refuse(table, index, who, c, covers); };
     o.of_the_game = [&](uint32_t id) { return of_the_game(table, index, id); };
-    o.originals = [&](const std::function<bool(uint32_t)>& f) { for (uint32_t i = 0; i < index.size(); ++i) if (const items::Item x = index.at(i); x.tab == items::Tab::clothing && f(x.id)) return; };
+    o.originals = [&](const std::function<bool(uint32_t)>& f) { for (uint32_t i = 0; i < index.size(); ++i) if (const items::Item x = index.at(i); (x.tab == items::Tab::clothing || x.kind_name == kEyesKind) && f(x.id)) return; };
     // as in actions/src/under.cpp: people of swap/ first, then those the item list knows, and never anybody Ace does not know to be an adult
     o.wearers = [&](Who who, uint32_t kit) {
         std::vector<Wearer> sure, first;

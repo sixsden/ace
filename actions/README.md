@@ -35,6 +35,7 @@ Reply r = s.put_on(who, s.pick(who, item.id, version));      // from the item li
         s.take_off(who, kit);      // what was there before comes back
         s.become(who, person.id, parts, keep_own_skin);
         s.match_body(who);         // "Match body to head": both halves of the body in the skin tone of the head that is on
+        s.skin_tone(who, kit);     // one skin tone for the other, on any look. 0: the normal one of that look, for Lucia's own look none. s.tone(who) says what is on
         s.become_and_match(who, person.id, parts); // and both in one step. Untested in the real game
         s.own_look(who);  s.piercings_out(who);  s.undo(who);
         s.remove(who, {kit});      // anything the character has on, whoever put it on
@@ -341,6 +342,7 @@ stop, because a save in that moment would lose the piece. Until then `wait` says
 | `src/pick.cpp` | From a hash to a piece, and the names |
 | `src/pieces.cpp` | What the lists alone say: who may be asked for, what can be loaded, from an item to a piece |
 | `src/history.cpp` | The files for Undo, written on their own thread |
+| `src/tone.cpp` | the skin tone: which piece is one, which is the normal one, and putting it on |
 | `src/skin.cpp`, `src/skin_data.inc` | "Match body to head". The list is made by `catalog/evidence/skin/make_skin.py`: make it again after every new item list |
 | `src/under.cpp` | Who brings a piece, loading, the last guards |
 | `test/` | `rig.hpp` one pretend game, `actions_test.cpp` everything, `codes_test.cpp` codes and sliders with `share/`, `wear_test.cpp` taking off, `older_test.cpp` faults the face test once had, `found_test.cpp` and `checked_test.cpp` faults checkers found, `joined_test.cpp` what the checks of the joined program found, `kinds_test.cpp` every piece of the kinds that go by layer, `hats_test.cpp` hats, glasses and headphones, and what the game changes itself, `kept_test.cpp` what stays: "Saved." after a restart, all tattoos and make-up with every mix of ticks, and the Undo files, `real_test.cpp` what the second real game test found |

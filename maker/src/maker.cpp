@@ -1,4 +1,6 @@
 #include "ace/maker/maker.hpp"
+#include "ace/maker/irises.hpp"
+#include "complete.hpp"
 #include "copier.hpp"
 #include "text.hpp"
 #include <algorithm>
@@ -16,7 +18,8 @@ bool holds(const std::vector<uint32_t>& l, uint32_t id) { return std::find(l.beg
 int place_of(const State& s, uint32_t id) { const auto i = std::find(s.places.begin(), s.places.end(), id); return i == s.places.end() ? -1 : static_cast<int>(i - s.places.begin()); }
 int free_places(const State& s) { return static_cast<int>(std::count(s.places.begin() + 2, s.places.begin() + 22, 0u)); }
 Who other(Who w) { return w == Who::Jason ? Who::Lucia : Who::Jason; }
-bool same(const Choice& a, const Choice& b) { return a.test == b.test && a.original == b.original && a.pattern == b.pattern && a.palette == b.palette && (!a.palette || a.numbers == b.numbers); }
+bool same(const Choice& a, const Choice& b) { return a.test == b.test && a.original == b.original && a.pattern == b.pattern && a.palette == b.palette && a.picture == b.picture && (!a.palette || a.numbers == b.numbers); }
+uint64_t iris_of(const Piece& p) { const Version* v = version(p, kEyesBase); return v ? v->files[1] : 0; }
 std::string places(int n) { return std::to_string(n) + (n == 1 ? " storage place" : " storage places"); }
 constexpr const char* kNothing = " Nothing was changed.";
 } // namespace
@@ -73,7 +76,9 @@ std::optional<std::size_t> Maker::read_book(const std::filesystem::path& file)
         in >> std::hex >> id >> c.original >> c.pattern >> c.palette >> std::dec >> n[0] >> n[1] >> n[2] >> std::hex >> c.lender >> test;
         c.test = static_cast<uint8_t>(test);
         for (std::size_t i = 0; i < 3; ++i) c.numbers[i] = static_cast<uint8_t>(n[i]);
-        if (in && id && id == id_of(c) && std::all_of(n, n + 3, [](uint32_t x) { return x < 256; })) remember(id, c), ++good; // the number proves the line: a damaged one is left out
+        const bool read = !in.fail();
+        if (read && !in.eof() && !(in >> std::ws).eof()) in >> c.picture; // only eyes have it. An older Ace sees a piece without anything new there, and leaves the line out
+        if (read && !in.fail() && id && id == id_of(c) && std::all_of(n, n + 3, [](uint32_t x) { return x < 256; })) remember(id, c), ++good; // the number proves the line: a damaged one is left out
         else say("maker: a line that makes no sense was left out: " + line.substr(0, 100));
     }
     if (f.bad()) return held();
@@ -96,7 +101,7 @@ bool Maker::write_book(const std::filesystem::path& to, const std::filesystem::p
     {
         std::ofstream f(part, std::ios::trunc);
         f << "What Ace has made. Keep this file and its copy: Undo needs them.\n";
-        for (auto& [id, c] : book_) f << "piece " << hex(id) << " " << hex(c.original) << " " << hex(c.pattern) << " " << hex(c.palette) << " " << int{c.numbers[0]} << " " << int{c.numbers[1]} << " " << int{c.numbers[2]} << " " << hex(c.lender) << " " << int{c.test} << "\n";
+        for (auto& [id, c] : book_) f << "piece " << hex(id) << " " << hex(c.original) << " " << hex(c.pattern) << " " << hex(c.palette) << " " << int{c.numbers[0]} << " " << int{c.numbers[1]} << " " << int{c.numbers[2]} << " " << hex(c.lender) << " " << int{c.test} << (c.picture ? " " + hex(c.picture, 16) : "") << "\n";
         if (!running.empty()) f << "running" << running << "\n";
         f.flush();
         if (!f) { say("maker: the file with the new pieces can't be written"); return false; }
@@ -114,12 +119,13 @@ void Maker::learn(const Choice& c)
 void Maker::remember(uint32_t id, const Choice& c) { strange_.erase(id); std::unique_lock l(lock_); book_[id] = c; }
 
 // The number is made from the original and what stands in the piece. So trying all originals finds the right one, without the file
-std::optional<Choice> Maker::find_out(uint32_t id, uint32_t pattern, uint32_t palette, std::array<uint8_t, 3> numbers)
+std::optional<Choice> Maker::find_out(uint32_t id, uint32_t pattern, uint32_t palette, std::array<uint8_t, 3> numbers, uint64_t picture)
 {
     if (auto c = choice_of(id)) return c;
     if (strange_.contains(id) || !options_.originals || (options_.of_the_game && options_.of_the_game(id))) return {};
     std::optional<Choice> found;
     options_.originals([&](uint32_t original) {
+        if (iris(picture)) { if (const Choice c{.original = original, .picture = picture}; id_of(c) == id) found = c; return found.has_value(); }
         for (const Choice& c : {Choice{original, pattern}, Choice{original, 0, palette, numbers}, Choice{original, pattern, 0, {}, 0, 1}, Choice{original, pattern, 0, {}, 0, 2}, Choice{original, 0, palette, numbers, 0, 2}}) if (id_of(c) == id) { found = c; return true; }
         return false;
     });
@@ -136,7 +142,7 @@ std::vector<Made> Maker::made(Who who)
         if (strange_.contains(id) || (!book_.contains(id) && options_.of_the_game && options_.of_the_game(id))) continue;
         Piece p;
         if (!copier_->stored_piece(who, i, id, p)) continue;
-        const auto c = find_out(id, p.pattern, p.palette, {p.bytes[0], p.bytes[1], p.bytes[2]});
+        const auto c = find_out(id, p.pattern, p.palette, {p.bytes[0], p.bytes[1], p.bytes[2]}, iris_of(p));
         if (!c) continue;
         Made m{id, i, *c};
         m.trouble = copier_->wrong_with(who, i, id, *c);
@@ -144,6 +150,16 @@ std::vector<Made> Maker::made(Who who)
         out.push_back(std::move(m));
     }
     return out;
+}
+uint64_t Maker::picture_of(uint32_t id)
+{
+    for (int up = 0; id && up < 16; ++up) {
+        Piece p;
+        if (copier_->piece(id, p) != Got::Yes) return 0;
+        if (const uint64_t is = iris_of(p)) return is;
+        id = p.link;
+    }
+    return 0;
 }
 std::vector<uint32_t> Maker::unused(Who who) { return not_in_use(who).value_or(std::vector<uint32_t>{}); }
 std::optional<std::vector<uint32_t>> Maker::not_in_use(Who who)
@@ -163,6 +179,7 @@ std::string Maker::no_sense(Who who, const Choice& c) const
 {
     const uint32_t id = id_of(c);
     if (c.pattern && c.palette) return "Pick a pattern or colors, not both.";
+    if (c.picture && (c.pattern || c.palette)) return "Eyes only take another eye color.";
     if (!id) return "Pick a piece and a pattern or colors first.";
     if (c.palette && !lender_of(c)) return "Ace can't tell if the game has these colors.";
     if (options_.refuse) if (std::string why = options_.refuse(who, c); !why.empty()) return why;

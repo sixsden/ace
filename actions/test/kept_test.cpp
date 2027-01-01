@@ -55,6 +55,9 @@ void came_through(Who w, const Wardrobe& x)
         const State before = r.now();
         const auto become = [&] { (void)r.s->become(w, std::string(p.id), kFace | kHair); yes(r); return r.s->reply().how == How::Done; };
         if (!become()) continue;
+        // the game has no copy of these, so they are on without a place
+        const auto no_copy = [&] { for (const Kit k : face) if (ace::hash::place_need(&items_index, table, w, k.id) == ace::hash::Need::Unknown) r.g.pinned.insert(k.id), no_place_for(r, w, k.id); };
+        no_copy();
         std::set<uint32_t> open;
         const State on = r.now();
         for (auto& rec : on.records) for (Kit k : rec.kits) if (!in(on.places, k.id) && !in_outfit(before, k.id) && ace::hash::place_need(&items_index, table, w, k.id) == ace::hash::Need::Unknown) open.insert(k.id);
@@ -71,6 +74,7 @@ void came_through(Who w, const Wardrobe& x)
         if (how == 1) { r.expect(!there(), "it is gone"); r.expect(become(), "on again by hand: " + r.s->reply().text); }
         r.expect(there(), "it is on");
         puts(r, w, x.watches[1]);
+        no_copy();
         const std::string second = saved(r);
         if (how == 0) r.expect(second.starts_with("Saved."), std::string(p.id) + ": it came through a start: " + second);
         else r.expect(!second.starts_with("Saved.") && second != "(nothing)", std::string(p.id) + ": it was gone, so the warning stays: " + second);
