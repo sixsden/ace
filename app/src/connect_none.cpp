@@ -17,6 +17,7 @@ class NoActions final : public Actions {
     Reply swap(Who, ItemId, const SwapChoice&) override { return no(); }
     Reply take_off_any(Who, std::uint32_t) override { return no(); }
     Reply clothes_off(Who) override { return no(); }
+    Reply spare_off(Who) override { return no(); }
     Reply own_look(Who) override { return no(); }
     Reply piercings_out(Who) override { return no(); }
     Reply redraw(Who) override { return no(); }

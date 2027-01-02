@@ -454,7 +454,7 @@ void hat(Who w)
     expect(t.until("Off after loading", 20) && t.shows("After loading, put it on again in the items menu. It uses no storage place."), me + "the card and the panel say it before the button is pressed");
     expect(!t.shows("needs 1"), me + "and no number of places");
     if (!mouse) picture(t, "hat");
-    const auto idle = [&] { const std::string all = t.screen(); const auto at = all.find(" for Undo or outfits"); return at == std::string::npos ? 0 : std::atoi(all.c_str() + all.find_last_of(" \n", at - 1) + 1); }; // the pretend game has some others stored
+    const auto idle = [&] { const std::string all = t.screen(); const auto at = all.find(" not on"); return at == std::string::npos ? 0 : std::atoi(all.c_str() + all.find_last_of(" \n", at - 1) + 1); }; // the pretend game has some others stored
     const auto free = places();
     const int others = idle();
     put();
@@ -468,10 +468,16 @@ void hat(Who w)
     t.s->click_text("Wearing"), t.s->frames(3);
     if (mouse) t.s->click(300, 360);
     t.s->type(hex(cap).c_str());
-    expect(t.until("1 thing on", 20) && t.until("Off after loading", 10) && t.shows("Take this off in the items menu. After loading, put it on again there."), me + "Wearing says it, and where it comes off");
+    expect(t.until("1 thing on", 20) && t.until("Off after loading", 10) && t.shows("After loading, put it on again in the items menu.") && t.s->lit("Take off"), me + "Wearing says it, and can take it off");
     expect(!t.shows("Not put on from Ace's lists."), me + "with no wrong word about who put it on");
     expect(!t.shows("Saves, has its place") && idle() == others, me + "and nothing speaks of a storage place of its own");
     if (!mouse) picture(t, "wearing-hat");
+    if (mouse) t.s->click_text("Take off"); else t.s->key(VK_RETURN), t.s->key(VK_RETURN);
+    expect(t.until("Off.", 30) && !has(t.g.body(), cap) && t.now().places[0] == cap, me + "it is off, and still in the items menu");
+    if (t.shows("Good to know")) { expect(t.shows("Still in the items menu"), me + "and that is said"); t.s->click_text("OK"); }
+    t.s->key('Z', VISE_KEY_MOD_CTRL);
+    expect(t.until("Undone.") && has(t.g.body(), cap), me + "Undo puts it on again");
+    if (t.shows("Good to know")) t.s->click_text("OK");
     // as a code
     t.s->click_text("Copy outfit code");
     expect(t.until("Copied. Outfit code for " + name, 20), me + "the outfit as a code");
@@ -517,6 +523,41 @@ void hat(Who w)
     t.done("hat");
 }
 
+// ---- the wheel: a hat that is stored and not on. Its place can be freed, saved that way, and Undo stores it again ------------------------
+void wheel(Who w)
+{
+    const bool mouse = w == Who::Jason;
+    const std::string me = mouse ? "the wheel, Jason, by mouse: " : "the wheel, Lucia, by keyboard: ";
+    std::printf("---- %s\n", me.c_str());
+    const auto& caps = clothes[static_cast<int>(w)].caps;
+    const uint32_t cap = caps.at(0), second = caps.at(1);
+    const int at = static_cast<int>(w);
+    Game t(mouse ? "wheel-jason" : "wheel-lucia", w, [&](World& g) { for (const uint32_t k : {cap, second}) g.pinned.insert(k); g.chars[at].places[2] = cap; g.chars[at].places[3] = second; });
+    soft.size(1920, 1080);
+    t.open();
+    t.until("Every change shows on your character right away.", 60);
+    t.s->click_text("Wearing"), t.s->frames(3);
+    const State first = t.now();
+    expect(t.until("2 on the wheel", 20) && !t.shows("for Undo or outfits"), me + "the label under the bar says what fills the places");
+    const auto filter = [&] { t.s->frame(); for (const auto& x : soft.texts) if (x.s.starts_with("Not on (")) return t.s->click_text(x.s); return false; };
+    expect(filter() && t.until("On the wheel", 10) && t.shows("it uses 1 storage place"), me + "Wearing lists them");
+    picture(t, mouse ? "wheel-jason" : "wheel-lucia");
+    t.s->type(hex(cap).c_str());
+    expect(t.until("1 stored", 10), me + "found by its hash");
+    if (mouse) t.s->click_text("Free its place"); else t.s->key(VK_RETURN), t.s->key(VK_RETURN);
+    expect(t.until("One question first", 60) && t.shows("This frees the storage place of") && alike(t.now(), first), me + "one question, and nothing has changed yet");
+    t.run(1); Sleep(400); t.s->frame();
+    if (mouse) t.s->click_text("Go on"); else t.s->key(VK_RETURN);
+    expect(t.until("1 storage place is free now", 60) && t.now().places[2] == 0 && t.now().places[3] == second, me + "that place is free, the other one is not");
+    expect(t.until("1 on the wheel", 10), me + "the label follows");
+    if (t.shows("Good to know")) t.s->click_text("OK");
+    t.save();
+    expect(t.g.last_save.places[at][2] == 0, me + "and the save has it free");
+    t.s->key('Z', VISE_KEY_MOD_CTRL);
+    expect(t.until("Undone.") && alike(t.now(), first), me + "Undo stores it again, where it was");
+    t.done("wheel");
+}
+
 int count_in(const std::string& all, std::string_view what) { int n = 0; for (std::size_t at = all.find(what); at != std::string::npos; at = all.find(what, at + 1)) ++n; return n; }
 // ---- what the check of the menu found. Each part fails on the code from before -----------------------------
 void menu_found()
@@ -534,7 +575,7 @@ void menu_found()
     expect(t.until("Off after loading", 20) && !t.shows("Should save") && !t.shows("stay in the save"), "the cap does not promise that it stays in the save");
     t.g.body().push_back({kCap}); // picked in the items menu
     t.run(4);
-    expect(t.until("It is on already.", 20) && t.shows("Take it off in the items menu.") && !t.shows("The Wearing page can take it off"), "the card of a hat that is on sends nobody to the Wearing page");
+    expect(t.until("It is on already.", 20) && t.shows("The Wearing page can take it off."), "the card of a hat that is on says where it comes off");
     picture(t, "hat-on-already");
     expect(t.reads("It is on") && !t.reads("Put on") && !t.reads("Change version") && !t.s->lit("It is on"), "and its button says so, instead of offering to put it on");
     t.s->click_text("Next#2"), t.s->frames(3); // the first one turns the page
@@ -542,7 +583,7 @@ void menu_found()
     t.s->click_text("Back#2"), t.s->frames(3);
     const int asked = count_in(t.log(), "asked: ");
     t.s->click_text("It is on"); t.run(1); t.s->key(VK_RETURN); t.s->key(VK_RETURN); t.run(2);
-    expect(count_in(t.log(), "asked: ") == asked && has(t.g.body(), kCap) && t.shows("It is on already. Take it off in the items menu."), "pressing it changes nothing and says who can take the hat off");
+    expect(count_in(t.log(), "asked: ") == asked && has(t.g.body(), kCap) && t.shows("It is on already. The Wearing page can take it off."), "pressing it changes nothing and says who can take the hat off");
     std::erase_if(t.g.body(), [&](Kit k) { return k.id == kCap; });
     // typing on the page after a click on something else
     t.search("Clothing", hex(boots), true);
@@ -2535,6 +2576,7 @@ int wmain(int argc, wchar_t** argv)
     part(L"lucia", [] { whole_way(Who::Lucia); });
     part(L"jason", [] { whole_way(Who::Jason); });
     part(L"hat", [] { hat(Who::Lucia); hat(Who::Jason); });
+    part(L"wheel", [] { wheel(Who::Lucia); wheel(Who::Jason); });
     part(L"found", menu_found);
     part(L"nine", [] { person_and_restart("s_f_y_aa_dancernine1nine_00_face5", 0xaec9b72f, 0xf64d90b8, false); });
     part(L"strip", [] { person_and_restart("s_f_x_pg_stripclubdancers_00_face10", 0xa21ba642, 0x39c2df7a, true); });

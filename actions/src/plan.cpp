@@ -491,7 +491,7 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
     case Kind::Remove: {
         State want;
         if (std::string why = plan_remove(op, now, p, want); !why.empty()) return no(std::move(why));
-        if (same_look(want, now)) return nothing("Nothing would change.");
+        if (same_look(want, now) && p.request.take_off.empty()) return nothing("Nothing would change.");
         want.hair_rows = now.hair_rows;
         exact(std::move(want));
         break;
@@ -601,6 +601,18 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
             old.places[i] = left.places[i] = k;
             if (other) p.lines.push_back("The storage place of " + name(now.who, k) + " stays in use: " + name_of(now.who == Who::Lucia ? Who::Jason : Who::Lucia) + " wears it too.");
         }
+        // A step that only freed places. No outfit needs these, so the planner would put them back where they were or not at all
+        if (const auto freed = only_freed(*s); !freed.empty()) {
+            std::vector<std::uint32_t> none;
+            for (const std::uint32_t k : freed) {
+                const auto was = std::find(old.places.begin(), old.places.end(), k);
+                if (was == old.places.end() || holds(op.leave, k) || holds_place(now, k) || !now.places[static_cast<std::size_t>(was - old.places.begin())]) continue;
+                for (std::size_t i = 0; i < old.places.size(); ++i) if (old.places[i] == k) old.places[i] = left.places[i] = now.places[i];
+                const auto to = std::find_if(std::begin(kOrder), std::end(kOrder), [&](int i) { return !old.places[static_cast<std::size_t>(i)] && !now.places[static_cast<std::size_t>(i)]; });
+                if (to != std::end(kOrder)) old.places[static_cast<std::size_t>(*to)] = k; else none.push_back(k);
+            }
+            if (!none.empty()) p.lines.push_back("No storage place is free for " + names(now.who, none) + ", so Undo leaves " + (none.size() == 1 ? "it" : "them") + " out.");
+        }
         if (int n = 0; !op.leave.empty()) {
             for (std::size_t i = 0; i < old.places.size(); ++i) if (old.places[i] != now.places[i] && holds(op.leave, old.places[i])) old.places[i] = now.places[i] == left.places[i] ? 0 : now.places[i], ++n;
             if (n) p.lines.push_back(n == 1 ? "One stored piece could not go back into its place. No outfit uses it." : std::to_string(n) + " stored pieces could not go back into their places. No outfit uses them.");
@@ -612,6 +624,12 @@ Session::Prepared Session::plan(const Op& op, const State& now) const
         for (const Kit k : s->after.body) if (under_->worn_place(k.id) >= 0 && is_worn(now, k.id) && is_worn(s->before.state, k.id)) {
             if (!holds(s->before.body, k.id)) p.request.take_off.push_back(k.id);
             for (const Kit b : s->before.body) if (b.id == k.id && b.state != k.state) p.request.carry.push_back(b); // the same one in another version
+        }
+        // Taken off the person only, and the game still has it: it goes on again, unless another one is on now
+        if (KitList body; live_.read_body(body)) for (const Kit k : s->before.body) if (!holds(s->after.body, k.id) && !holds(body, k.id) && !in_outfits(s->before.state, k.id) && !holds(p.request.carry, k.id)) {
+            const int at = under_->worn_place(k.id);
+            const bool menu = is_worn(s->before.state, k.id) && is_worn(now, k.id);
+            if ((menu || (at >= 0 && !is_worn(s->before.state, k.id))) && std::none_of(body.begin(), body.end(), [&](Kit x) { return at >= 0 && under_->worn_place(x.id) == at; })) p.request.carry.push_back(k);
         }
         // The game had not taken it into the items menu when the step was done, or never does: no list says it is on, only the person shows it
         if (KitList body; live_.read_body(body)) for (const Kit k : s->after.body) if (const int at = under_->worn_place(k.id); at >= 0 && holds(body, k.id) && !holds(s->before.body, k.id) && !is_worn(s->before.state, k.id) && !is_worn(s->own_end(), k.id)) {

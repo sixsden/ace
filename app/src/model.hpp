@@ -262,9 +262,15 @@ struct WornPiece {
     std::string why;                            // it can't: why not, and how to change it
     bool gaps = false;                          // its stored copy lacks something small
 };
+// Stored, and in no outfit: a hat on the wheel. It is not on, so it is in none of the groups
+struct SparePiece {
+    WornPiece piece;                            // off: its place can be freed
+    bool wheel = false;                         // a hat, glasses or headphones
+};
 struct Wearing {
     bool screen = false;                        // the character on screen was read too, not only the outfits
     std::vector<WornPiece> pieces;              // in the order to show
+    std::vector<SparePiece> spare;              // by place
 };
 struct MatchBody {               // the button "Match body to head"
     bool known = false;                         // false: not read
@@ -364,6 +370,7 @@ public:
     virtual Reply take_off_hash(Who who, std::uint32_t hash) = 0;
     virtual Reply take_off_any(Who who, std::uint32_t hash) = 0; // a WornPiece, whoever put it on
     virtual Reply clothes_off(Who who) = 0;     // all clothes that can go. Asks first
+    virtual Reply spare_off(Who who) = 0;       // every place of Wearing::spare that can be freed. Asks first
     virtual Reply own_look(Who who) = 0;        // takes custom hashes off too
     virtual Reply piercings_out(Who who) = 0;
     virtual Reply redraw(Who who) = 0;

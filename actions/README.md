@@ -40,6 +40,7 @@ Reply r = s.put_on(who, s.pick(who, item.id, version));      // from the item li
         s.own_look(who);  s.piercings_out(who);  s.undo(who);
         s.remove(who, {kit});      // anything the character has on, whoever put it on
         s.clothes_off(who);        // all clothes, after one question. Underwear stays
+        s.spare_off(who);          // empties the places of what is stored and not on (`Wearing::spare`), after one question
 const Wearing& w = s.wearing(who); // everything that is on: what, by whom, does it keep, can it go and why not
 
 r = s.reply();                     // until it is Done or Failed
@@ -152,7 +153,10 @@ how many for Lucia, for Jason. Five heads for Jason fail because the pretend gam
 | Tattoos, make-up, piercings a person or Ace brought | Out of the look outfits too, or the game would bring them back |
 | The head of another person | The whole own face comes back, as with "Own face". By itself, not with other pieces |
 | Own head, eyes, teeth, hands, feet, skin, own hair, if Ace didn't put them on | Refused, with a reason. `Piece::off` is false and `why` has the sentence |
-| A piece on place 0, 1 or 22 only | Refused: "Take this off in the items menu." |
+| A tattoo from the shop | Out of every look outfit. The game's own row that it was bought stays, and a line says so |
+| Stored, and in no outfit of either character (`Wearing::spare`: the wheel) | Its place is emptied, after a question. Refused for what `spare_stays()` names |
+| The hat, glasses or headphones that are on (place 0, 1, 22) | Off the person. The place is the game's own and stays, so the items menu still has it. Undo puts it on again |
+| Underwear | Only from the outfit worn, and only while something else covers the same part: `why_on()` |
 
 Where something covered the body and nothing sure does any more, underwear goes on, for every action. What counts as sure: `covers()`
 in `src/wear.cpp`. A watch, a vest, a piece nobody knows or a guess does not. The outfit worn never ends up empty: the game does not

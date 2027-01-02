@@ -233,6 +233,115 @@ void wear(Who w, const Wardrobe& x, const std::string& his_person)
         for (const uint32_t k : all) if (!off_for_good(r, {k}, r.s->name(w, k))) return;
         r.nothing_left("each");
     }
+    { // a tattoo from the shop: off like any other, and the player hears that the game still knows it
+        Rig r("wear-inked" + c, own_clothes(w));
+        const uint32_t ink = shop(w, "Shop tattoos");
+        r.expect(ink != 0, "the list has shop tattoos");
+        for (const uint32_t slot : look_records(r.g.state(w))) r.g.record(w, slot).push_back({ink});
+        r.g.pinned.insert(ink); r.g.body().push_back({ink}); r.g.last_save = r.g.save();
+        r.start(); r.settle(); r.run(1'500);
+        const Piece* p = find(r, ink);
+        r.expect(p && p->off && p->area == Area::Tattoos, "it can go: " + (p ? p->why : std::string("not listed")));
+        if (!off_for_good(r, {ink}, "a shop tattoo")) return;
+        r.s->remove(w, {ink}); if (r.finish() == How::Asking) { r.s->answer(true); r.finish(); }
+        bool told = false; for (auto& t : r.s->reply().lines) told = told || t.find("as bought") != std::string::npos;
+        r.expect(r.s->reply().how == How::Done && told, "and it is said that the game has it as bought");
+        r.nothing_left("inked");
+    }
+    { // on the wheel, and not on: listed apart, and its place can be freed
+        const uint32_t hat = shop(w, "Hats and caps", 1), shades = shop(w, "Glasses", 1), kept = shop(w, "Hats and caps", 2);
+        Rig r("wear-wheel" + c, own_clothes(w));
+        const int at = static_cast<int>(w), oth = static_cast<int>(other);
+        r.expect(hat && shades && kept, "the list has hats and glasses");
+        for (const uint32_t k : {hat, shades, kept}) r.g.pinned.insert(k);
+        r.g.chars[at].places[2] = hat; r.g.chars[at].places[3] = shades; r.g.chars[at].places[4] = kept;
+        on(r.g, other, {kept}); // the other one wears it from this very place
+        r.g.chars[oth].places[2] = hat; // and has the same hat on the own wheel: no reason to keep this one
+        r.g.last_save = r.g.save();
+        r.start(); r.settle(); r.run(1'500);
+        const State before = r.now();
+        const KitList body = r.g.body();
+        const auto spare = [&](uint32_t k) -> const Spare* { r.run(900); for (const Spare& x : r.s->wearing(w).spare) if (x.kit.id == k) return &x; return nullptr; };
+        const Spare* one = spare(hat);
+        r.expect(one && one->off && one->wheel && one->place == 2 && !find(r, hat), "the hat is stored, not on");
+        r.expect(!spare(kept) || !spare(kept)->off, "what the other character wears is not offered");
+        r.expect(!spare(before.places[1]), "the glasses that are worn are the game's own");
+        r.expect(r.s->remove(w, {hat}).how == How::Working && r.finish() == How::Asking && r.s->reply().text.find("frees the storage place") != std::string::npos, "one question: " + r.s->reply().text);
+        r.s->answer(false); r.finish(); r.alike_now(before, "no means no");
+        r.s->remove(w, {hat}); r.finish(); r.s->answer(true);
+        r.expect(r.finish() == How::Done && r.s->reply().text.find("1 storage place is free now") != std::string::npos, "free: " + r.s->reply().text);
+        r.alike_now([&] { State s = before; s.places[2] = 0; return s; }(), "one place less, and nothing else");
+        r.expect(same_set(r.g.body(), body) && !spare(hat), "nothing on the character has changed");
+        const State off = r.now();
+        r.save(); r.load(r.g.last_save, true); r.alike_now(off, "still free after a start");
+        r.expect(r.s->status().dont_save.empty(), "no alarm: " + r.s->status().dont_save);
+        r.does(r.s->undo(w), "undo"); r.alike_now(before, "undo stores it again");
+        r.s->remove(w, {kept}); r.expect(r.finish() == How::Failed, "the other one's stays: " + r.s->reply().text); r.alike_now(before, "and nothing has changed");
+        r.expect(r.s->spare_off(w).how == How::Working && r.finish() == How::Asking, "all at once: " + r.s->reply().text);
+        r.s->answer(true); r.expect(r.finish() == How::Done, "all free: " + r.s->reply().text);
+        const State all = r.now();
+        r.expect(!in(all.places, hat) && !in(all.places, shades) && in(all.places, kept) && all.places[0] == before.places[0] && all.places[1] == before.places[1] && all.places[22] == before.places[22], "the wheel is off, the rest stays");
+        r.does(r.s->undo(w), "undo of all"); r.alike_now(before, "one Undo stores all again");
+        r.nothing_left("wheel");
+    }
+    { // Undo of a freed place that is not free any more, of one piece in two places, and of a piece nobody has any more
+        const uint32_t hat = shop(w, "Hats and caps", 1), strange = 0x72330077;
+        Rig r("wear-freed" + c, own_clothes(w));
+        const int at = static_cast<int>(w);
+        r.g.pinned.insert(hat);
+        r.g.chars[at].places[2] = r.g.chars[at].places[3] = hat; r.g.chars[at].places[5] = strange;
+        r.g.last_save = r.g.save(); r.start(); r.settle(); r.run(1'500);
+        const auto free = [&](uint32_t k) { r.s->remove(w, {k}); r.expect(r.finish() == How::Asking, "asks: " + r.s->reply().text); const std::string q = r.s->reply().text; r.s->answer(true); r.expect(r.finish() == How::Done, "free: " + r.s->reply().text); return q; };
+        r.expect(std::count_if(r.s->wearing(w).spare.begin(), r.s->wearing(w).spare.end(), [&](const Spare& x) { return x.kit.id == hat; }) == 1, "in two places, and listed once");
+        r.expect(free(hat).find("2 storage places") != std::string::npos && r.s->reply().text.find("2 storage places are free") != std::string::npos && !in(r.now().places, hat), "both are free: " + r.s->reply().text);
+        r.g.chars[at].places[2] = r.g.chars[at].places[3] = 0x66660066; // the player picks up others
+        r.does(r.s->undo(w), "undo");
+        const State moved = r.now();
+        r.expect(std::count(moved.places.begin(), moved.places.end(), hat) == 1 && moved.places[2] == 0x66660066, "stored again in another place");
+        free(hat);
+        for (int i = 2; i < 22; ++i) if (!r.g.chars[at].places[i]) r.g.chars[at].places[i] = 0x66670000u + static_cast<uint32_t>(i);
+        const State full = r.now();
+        r.s->undo(w); r.expect(r.finish() == How::Done && r.s->reply().text.find("No storage place is free") != std::string::npos, "all full: " + r.s->reply().text);
+        r.alike_now(full, "and nothing was pushed out");
+        r.expect(free(strange).find("knows no way to load this again") != std::string::npos, "nobody brings it: said before");
+        r.save(); r.load(r.g.last_save, true); r.run(1'500);
+        const State gone = r.now();
+        r.s->undo(w); r.expect(r.finish() == How::Failed && r.s->reply().text.find("Try Undo again") != std::string::npos && r.s->status().can_undo, "it can't be loaded, and the step is kept: " + r.s->reply().text);
+        r.s->undo(w); r.expect(r.finish() == How::Done && r.s->reply().text.find("couldn't load") != std::string::npos, "the second time it goes on without: " + r.s->reply().text);
+        r.alike_now(gone, "nothing else has changed");
+        r.nothing_left("freed");
+    }
+    { // a hat and glasses: all clothes take them too. And glasses that the outfit has as well, as in a real save
+        Rig r("wear-hats" + c, own_clothes(w));
+        r.settle();
+        r.does(r.s->put_on(w, r.s->pick(w, x.caps[0])), "a cap"); r.does(r.s->put_on(w, r.s->pick(w, x.glasses[0])), "glasses");
+        on(r.g, w, {x.glasses[0]}); std::erase_if(r.g.body(), [n = 0, k = x.glasses[0]](Kit a) mutable { return a.id == k && n++; });
+        r.run(1'500);
+        const State before = r.now(); const KitList body = r.g.body();
+        const Piece* p = find(r, x.glasses[0]);
+        r.expect(p && p->off && in(before.places, x.glasses[0]) && before.places[1] == x.glasses[0], "glasses in the outfit and in the game's own place");
+        r.does(r.s->remove(w, {x.glasses[0]}), "glasses");
+        r.expect(!r.shows(x.glasses[0]) && !outside_saved(r.now(), x.glasses[0]) && r.shows(x.caps[0]), "off the person too, and the cap stays on");
+        r.does(r.s->undo(w), "undo"); r.alike_now(before, "both back"); r.expect(same_set(r.g.body(), body), "also on the person");
+        r.s->clothes_off(w); r.finish(); r.s->answer(true); r.expect(r.finish() == How::Done, "all off: " + r.s->reply().text);
+        r.expect(!r.shows(x.glasses[0]) && !r.shows(x.caps[0]) && covered(r), "the hat and the glasses too");
+        r.does(r.s->undo(w), "undo of all"); r.alike_now(before, "all back"); r.expect(same_set(r.g.body(), body), "also on the person");
+        r.nothing_left("hats");
+    }
+    { // underwear under something that covers can go, the last one never
+        Rig r("wear-under" + c, own_clothes(w));
+        const uint32_t pants = w == Who::Lucia ? kBriefs : kBoxers;
+        on(r.g, w, {pants}); r.g.last_save = r.g.save();
+        r.start(); r.settle(); r.run(1'500);
+        const Piece* p = find(r, pants);
+        r.expect(p && p->off, "under trousers: " + (p ? p->why : std::string("not listed")));
+        if (!off_for_good(r, {pants}, "underwear under trousers")) return;
+        r.does(r.s->remove(w, {mine.trousers}), "trousers");
+        p = find(r, pants);
+        r.expect(p && !p->off && p->why.find("nothing else covers") != std::string::npos && covered(r), "now it is the last one, and stays");
+        r.s->remove(w, {pants}); r.expect(r.finish() == How::Failed && r.shows(pants), "also when asked: " + r.s->reply().text);
+        r.nothing_left("under");
+    }
     { // trousers and top off: never bare. Then all clothes, with one question
         Rig r("wear-clothes" + c, own_clothes(w));
         r.settle(); r.run(1'500);

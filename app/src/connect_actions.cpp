@@ -263,6 +263,7 @@ public:
     Reply take_off_hash(Who who, std::uint32_t hash) override { return s_ ? take_off_this(to_swap(who), hash) : no(not_yet()); }
     Reply take_off_any(Who who, std::uint32_t hash) override { return s_ ? start(s_->remove(to_swap(who), {hash})) : no(not_yet()); }
     Reply clothes_off(Who who) override { return s_ ? start(s_->clothes_off(to_swap(who))) : no(not_yet()); }
+    Reply spare_off(Who who) override { return s_ ? start(s_->spare_off(to_swap(who))) : no(not_yet()); }
     Reply own_look(Who who) override { return s_ ? start(s_->own_look(to_swap(who))) : no(not_yet()); }
     Reply piercings_out(Who who) override { return s_ ? start(s_->piercings_out(to_swap(who))) : no(not_yet()); }
     Reply match_body(Who who) override { return s_ ? start(s_->match_body(to_swap(who))) : no(not_yet()); }
@@ -746,6 +747,8 @@ private:
                 to.item.saves = Saves::again;
                 to.label = "Off after loading";
             }
+            if (p.again)
+                note += "After loading, put it on again in the items menu. ";
             to.gaps = p.gaps;
             if (!own_look && !promised.shirt.empty() && (!whole_ || p.gaps))
                 note += promised.shirt + " ";
@@ -756,6 +759,8 @@ private:
                 note += " Ace doesn't know what it is.";
             if (p.saved_outfit)
                 note += " It is in a saved outfit too.";
+            if (p.keeps == actions::Keeps::Yes && p.place < 0 && p.off && p.area != actions::Area::Body && p.area != actions::Area::Unknown) // or it looks as if taking it off should free one
+                note += " It uses no storage place.";
             if (!p.shows)
                 note += " It is in the outfit, but not on the screen just now.";
             while (note.ends_with(' '))
@@ -780,6 +785,31 @@ private:
             sliders.push_back(std::move(to));
         }
         out->pieces.insert(body, std::make_move_iterator(sliders.begin()), std::make_move_iterator(sliders.end()));
+        for (const actions::Spare& x : from.spare) {
+            const std::int64_t row = !lists_->table.is_child(x.kit.id) && lists_->index_problem.empty() ? lists_->index.find(x.kit.id) : -1;
+            SparePiece spare{.wheel = x.wheel};
+            WornPiece& to = spare.piece;
+            to.hash = x.kit.id;
+            to.shows = false;
+            to.off = x.off;
+            to.why = x.why;
+            to.label = x.wheel ? "On the wheel" : "Stored, not on";
+            to.item.id = x.kit.id | 1ull << 40;
+            if (!lists_->table.is_child(x.kit.id)) {
+                to.item.hash = x.kit.id;
+                to.item.by_hash = by_hash(*lists_, who, x.kit.id);
+            }
+            to.item.name = s_->name(w, x.kit.id);
+            if (!to.item.name.empty() && to.item.name[0] >= 'a' && to.item.name[0] <= 'z')
+                to.item.name[0] -= 32;
+            to.item.worn_by = take_wearer(to.item.name);
+            to.item.shape = shape_of(row < 0 ? std::string_view{} : lists_->index.at(static_cast<std::uint32_t>(row)).kind_name);
+            to.item.saves = Saves::uses_place;
+            to.item.note = x.wheel ? "Not on now. The game keeps it for " + name + "'s items menu, and it uses 1 storage place." : "Not on now, and in none of " + name + "'s outfits. It uses 1 storage place.";
+            if (!x.off)
+                to.item.note += " " + x.why;
+            out->spare.push_back(std::move(spare));
+        }
         made = {from.change, look.sliders, std::move(out)};
         return made.list;
     }

@@ -142,6 +142,8 @@ std::shared_ptr<const Wearing> demo_wearing(Who who)
     out->screen = who == Who::jason;
     for (const auto& a : all)
         out->pieces.push_back({.item = {.id = a.hash | 1ull << 40, .name = a.name, .shape = a.shape, .saves = a.saves, .note = a.note}, .hash = a.hash, .group = a.group, .label = a.label, .off = !*a.why, .why = a.why});
+    for (const std::uint32_t h : {0x00000201u, 0x00000202u})
+        out->spare.push_back({.piece = {.item = {.id = h | 1ull << 40, .name = h & 1 ? "Straw hat" : "Round glasses", .shape = h & 1 ? "cap" : "glasses", .saves = Saves::uses_place, .note = "Not on now. The game keeps it for the items menu, and it uses 1 storage place."}, .hash = h, .label = "On the wheel", .shows = false, .off = true}, .wheel = true});
     return out;
 }
 
@@ -267,8 +269,25 @@ public:
         std::erase_if(l.hashes, [&](const HashOn& h) { return h.pick.hash == hash; });
         auto left = std::make_shared<Wearing>(*l.wearing);
         std::erase_if(left->pieces, [&](const WornPiece& p) { return p.hash == hash; });
+        std::erase_if(left->spare, [&](const SparePiece& s) { return s.piece.hash == hash; });
         l.wearing = std::move(left);
         return {Reply::How::done, "Demo: it is off.", {}};
+    }
+    Reply spare_off(Who who) override
+    {
+        yes_.reset();
+        return later("One moment...", [this, who] {
+            if (!yes_)
+                return Reply{Reply::How::asking, "Demo: this frees all places of things that are not on.", {}};
+            if (!*yes_)
+                return Reply{Reply::How::failed, "Stopped. Nothing was changed.", {}};
+            keep(who);
+            Look& l = mine(who);
+            auto left = std::make_shared<Wearing>(*l.wearing);
+            std::erase_if(left->spare, [&](const SparePiece& s) { return s.piece.off; });
+            l.wearing = std::move(left);
+            return Reply{Reply::How::done, "Demo: the places are free.", {}};
+        });
     }
     Reply clothes_off(Who who) override
     {

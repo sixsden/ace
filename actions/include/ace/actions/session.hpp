@@ -95,11 +95,20 @@ struct Piece {
     bool again = false;                 // a hat, glasses or headphones: saved, but after a load it has to be put on again in the items menu (kAgain)
     bool gaps = false;                  // the stored copy lacks something small. With complete clothes on also hide masks and links
 };
+// Stored for this character, and in none of this one's outfits: the hats, glasses and headphones on the wheel mostly. Each piece once
+struct Spare {
+    Kit kit;
+    int place = -1;
+    bool wheel = false;                 // a hat, glasses or headphones
+    bool off = false;                   // remove() can empty its place
+    std::string why;                    // off is false: why not
+};
 struct Wearing {
     bool known = false;                 // false: can't be read right now
     bool screen = false;                // the person on screen was read too, not only the outfits
     unsigned change = 0;                // another number: something is different
     std::vector<Piece> pieces;          // by area, then as the game has them
+    std::vector<Spare> spare;           // not on: by place
 };
 struct Status {
     bool ready = false;                 // something can be done with the character who is played
@@ -194,6 +203,7 @@ public:
     // body, or underwear: where nothing else covers her or him, underwear goes on. Saved outfits are not touched
     Reply remove(Who who, std::vector<std::uint32_t> kits);
     Reply clothes_off(Who who);                         // everything of Area::Clothing that can go. Asks first
+    Reply spare_off(Who who);                           // empties every place of Wearing::spare that can go. Asks first
     // Stored pieces the look before the last step had, and that are in no storage place now. Those Ace has made itself have to be made again
     // before undo(): nobody in the game wears them. Reads the places now: one may have been emptied a moment ago. Not every frame
     std::vector<std::uint32_t> undo_needs(Who who);
@@ -334,6 +344,13 @@ private:
     Keeps without_place(Who who, std::uint32_t kit) const;  // the same for a piece that is stored nowhere
     bool needs_no_place(Who who, std::uint32_t kit) const;
     bool on_other(Who who, std::uint32_t kit) const;    // the other character has it in a storage place
+    bool is_spare(const State& s, int place) const;     // stored, and in none of this character's outfits
+    std::string spare_stays(const State& s, const State& base, std::uint32_t kit) const; // why its place can't be emptied. base: under Ace's pieces
+    State under_mine(const State& s) const;             // the look as it would be without Ace's pieces
+    bool may_need(const State& s) const;                // one of the outfits can't be read, and was not empty before
+    std::string why_on(const State& s, std::uint32_t kit, bool mine) const; // stays(), but underwear may go where something else covers
+    bool only_worn(const State& s, std::uint32_t kit) const; // a hat, glasses or headphones: on the person, and in no outfit
+    std::vector<std::uint32_t> only_freed(const Step& s) const; // what a step has stored no longer, when it did nothing else
     bool other_needs(Who who, std::uint32_t kit) const; // and this place of who's may be all that keeps it on the other one
     bool by_ace(Who who, std::uint32_t kit) const;
     void saw_places(const State& s);
@@ -439,6 +456,7 @@ private:
     std::set<std::uint32_t> lent_[2];                   // the same, but the other character had it stored: that can be what kept it
     std::vector<std::uint32_t> told_[2];                // what the player knows about pieces that won't stay
     Danger danger_;
+    int undo_tried_ = 0;                    // the step whose Undo could not load a stored piece. The second time it goes on without
     Arrival arrival_;
     Repair repair_[2];
     std::optional<Offer> offer_[2];

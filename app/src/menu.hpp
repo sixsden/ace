@@ -58,6 +58,7 @@ private:
     std::string why_not(const Item& item) const; // it can't go on now, and why. Empty: it can
     const Worn* worn(ItemId item) const; // null: not on
     const WornPiece* worn_piece(const Item* item) const; // a card of the Wearing page
+    const SparePiece* spare_piece(const Item* item) const; // and one of its filter "Not on"
     bool stored(ItemId item) const;
     void list_worn();                  // puts what is on into shown_, as the loader does for the other pages
     void undress(Rect at);             // "Take off all clothes"

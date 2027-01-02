@@ -1158,7 +1158,23 @@ int wmain(int argc, wchar_t** argv)
             const auto group = [&](const std::string& name) { s.frame(); for (const auto& t : soft.texts) if (t.s.starts_with(name + " (")) return s.click_text(t.s); return false; };
             expect(group("Body") && s.gets("Hands") && !s.shows("Denim jacket"), me + "one group alone");
             s.click_text("All");
-            expect(s.gets("Denim jacket - Blue"), me + "and all again");
+            expect(s.gets("Denim jacket - Blue") && !s.shows("Straw hat"), me + "and all again, without what is not on");
+            expect(group("Not on") && s.gets("Straw hat") && s.shows("2 stored") && !s.shows("Denim jacket") && s.shows("On the wheel") && !s.shows("Change pattern"), me + "what is stored and not on");
+            s.shot(shots / (mouse ? "1920x1080-not-on-mouse.png" : "1920x1080-not-on.png"));
+            if (mouse) s.click_text("Free its place"); else s.key(VK_RETURN); // the focus is on the card already
+            expect(s.gets("Demo: it is off.") && s.gets("1 stored"), me + "one place is free");
+            undo();
+            expect(s.gets("2 stored"), me + "and Undo stores it again");
+            if (mouse) s.click_text("Free all places");
+            else expect(s.tab_to("Free all places"), me + "Tab reaches that button"), s.key(VK_RETURN);
+            expect(s.gets("One question first"), me + "all places: one question");
+            Sleep(400), s.frame();
+            if (mouse) s.click_text("Go on"); else s.key(VK_RETURN);
+            expect(s.gets("Demo: the places are free.") && s.gets("Nothing here") && says("storage places is on, or in an outfit."), me + "all free");
+            s.click_text("Wearing");
+            undo();
+            s.click_text("All");
+            expect(s.gets("Denim jacket - Blue"), me + "back to everything");
         }
         s.close();
         s.plugin.stop();

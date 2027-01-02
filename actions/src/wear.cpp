@@ -127,7 +127,6 @@ std::string Session::stays(Who who, std::uint32_t kit, bool mine) const
     case Sort::Beard: return own || !of_a_person(who, kit) || table_.is_own(who, kit) ? "This is his own beard. Pick another one in Hair." : "";
     case Sort::Lashes: return own || given || table_.is_own(who, kit) ? look("Lashes can't be left out.") : "";
     case Sort::BodyHair: return "Pick another one in Hair.";
-    case Sort::ShopTattoo: return of_a_person(who, kit) && !table_.is_own(who, kit) ? "" : "A tattoo from the shop. The game also keeps that it was bought, and Ace can't undo that.";
     case Sort::Nails: return kit == kHerNails ? "These are her natural toenails." : "";
     case Sort::Skin: return own ? look("This is part of the skin.") : "";
     case Sort::Unknown: case Sort::MakeUp:
@@ -136,6 +135,71 @@ std::string Session::stays(Who who, std::uint32_t kit, bool mine) const
         return {};
     default: return {};
     }
+}
+
+// ---- stored, and not on ---------------------------------------------------------------------------------------------------------
+// The game keeps a copy of every hat, glasses and headphones on the wheel that it does not know by itself. No outfit has them, so no other
+// page shows them, and Ace never took such a place by itself: it can't know if the player still wants them. Here the player says so
+bool Session::is_spare(const State& s, int place) const
+{
+    const std::uint32_t k = s.places[static_cast<std::size_t>(place)];
+    return k && !worn_place(place) && !is_worn(s, k) && !in_outfits(s, k);
+}
+State Session::under_mine(const State& s) const
+{
+    const Here& here = here_[static_cast<int>(s.who)];
+    return here.has_base ? without(s, mine_on(here, s), &here.base) : s;
+}
+// One that was never made is empty: Under::read_state()
+bool Session::may_need(const State& s) const
+{
+    const Here& here = here_[static_cast<int>(s.who)];
+    return std::any_of(s.records.begin(), s.records.end(), [&](const auto& r) {
+        const auto* b = here.has_base ? here.base.find(r.slot) : nullptr;
+        return !r.readable && (!b || (b->readable && !b->kits.empty()));
+    });
+}
+std::string Session::spare_stays(const State& s, const State& base, std::uint32_t kit) const
+{
+    const int o = 1 - static_cast<int>(s.who);
+    if (!seen_ok_[o]) return "Wait a moment. Ace is reading the outfits.";
+    if (may_need(s)) return "One of the outfits can't be read, and it may need this.";
+    if (holds(wanted_back(s.who), kit)) return "This came off after the last load. Ace keeps it, so that it can go back on.";
+    if (!holds_place(seen_[o], kit)) { // then the other one has only this place, if it is needed there
+        const Who other = seen_[o].who;
+        if (in_outfits(seen_[o], kit)) return std::string(name_of(other)) + " wears it too, and needs this place.";
+        if (may_need(seen_[o])) return std::string("One of ") + name_of(other) + "'s outfits can't be read, and it may need this.";
+        if (holds(wanted_back(other), kit) || in_outfits(under_mine(seen_[o]), kit)) return std::string(name_of(other)) + " may get this back, and needs this place then.";
+    }
+    if (in_outfits(base, kit)) return "Something you put on with Ace is there instead. This comes back when you take that off.";
+    if (table_.is_made(kit)) return "Ace made this, and gives the place away when something else needs it.";
+    if (swap::is_core(s.who, kit)) return "This belongs to a face. Ace gives the place away when another look needs it.";
+    return {};
+}
+
+std::vector<std::uint32_t> Session::only_freed(const Step& s) const
+{
+    const State &was = s.before.state, is = s.own_end();
+    std::vector<std::uint32_t> l;
+    if (was.active != is.active || was.records.size() != is.records.size()) return l;
+    for (const auto& r : was.records) if (const auto* x = is.find(r.slot); !x || x->kits != r.kits) return l;
+    for (std::size_t i = 0; i < was.places.size(); ++i) if (!worn_place(static_cast<int>(i)) && is.places[i] && is.places[i] != was.places[i]) return l; // something else went there
+    for (std::size_t i = 0; i < was.places.size(); ++i) if (const std::uint32_t k = was.places[i]; k && !worn_place(static_cast<int>(i)) && !holds_place(is, k) && !in_outfits(was, k)) add(l, k);
+    return l;
+}
+
+// ---- on, and can it go ------------------------------------------------------------------------------------------------------------
+bool Session::only_worn(const State& s, std::uint32_t kit) const { return (is_worn(s, kit) || under_->worn_place(kit) >= 0) && !holds(screen_lists(s), kit); }
+// A bra under another one, or briefs under trousers, leave nobody bare. But not out of the look itself: every outfit counts on that
+std::string Session::why_on(const State& s, std::uint32_t kit, bool mine) const
+{
+    std::string why = stays(s.who, kit, mine);
+    if (why.empty() || sort_of(s.who, kit) != Sort::Underwear) return why;
+    for (const std::uint32_t slot : swap::look_records(s)) if (holds(s.find(slot)->kits, kit)) return "This underwear is part of the look itself, so it stays. Pick another one in Clothing.";
+    int parts = covers(kit);
+    if (!parts) parts = s.who == Who::Lucia ? kLower | kChest : kLower;
+    for (const Kit k : screen_lists(s)) if (k.id != kit) parts &= ~covers(k.id);
+    return parts ? "Underwear stays on while nothing else covers " + std::string(s.who == Who::Lucia ? "her" : "him") + ". Pick another one in Clothing." : "";
 }
 
 // ---- nobody is bare ---------------------------------------------------------------------------------------------------------
@@ -235,6 +299,47 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
     const Who who = now.who;
     const bool all = op.off.empty();
     s = now;
+    // Only stored: the places are emptied, and nothing that anybody wears is touched
+    const auto spare = [&](std::uint32_t k) { for (int i = 0; i < swap::kPlaces; ++i) if (now.places[static_cast<std::size_t>(i)] == k && is_spare(now, i)) return true; return false; };
+    if (!all && std::any_of(op.off.begin(), op.off.end(), spare)) {
+        std::vector<std::uint32_t> once;
+        bool wheel = false;
+        int freed = 0; // places: one piece in two of them was seen in a real save
+        for (const std::uint32_t k : op.off) {
+            if (!spare(k)) return in_outfits(now, k) || is_worn(now, k) ? "Some of this is on, and some is only stored. Take that off one after the other." : "Something has changed in the meantime. Nothing was changed by Ace. Try again.";
+            if (std::string why = spare_stays(now, p.base, k); !why.empty()) return why;
+            for (std::size_t i = 0; i < s.places.size(); ++i) if (s.places[i] == k && !worn_place(static_cast<int>(i))) s.places[i] = 0, ++freed;
+            wheel = wheel || under_->worn_place(k) >= 0;
+            if (!can_bring(who, k)) once.push_back(k);
+            add(p.wish, Kit{k}); // for Undo, when somebody brings it
+        }
+        p.removed = op.off;
+        p.planned = p.mine;
+        const bool one = op.off.size() == 1;
+        p.question = std::string("This frees ") + (freed == 1 ? "the storage place" : std::to_string(freed) + " storage places") + " of " + names(who, op.off, 3) + "."
+                   + (wheel ? std::string(one ? " It" : " They") + " may be gone from the items menu then." : "") + " Nothing that is on changes.";
+        if (!once.empty()) p.question += " Ace knows no way to load this again later: " + names(who, once, 3) + ". Undo may not bring it back.";
+        return {};
+    }
+    // Hats, glasses and headphones: the game has them on the person, mostly in no outfit. Here they only come off the person, and the
+    // items menu keeps them. One that is in the outfit too comes off both
+    std::vector<std::uint32_t> hats;
+    if (KitList body; live_.played() == who && live_.read_body(body)) for (const Kit k : body)
+        if ((all || holds(op.off, k.id)) && (is_worn(now, k.id) || under_->worn_place(k.id) >= 0) && stays(who, k.id, true).empty()) add(hats, k.id);
+    const auto hats_go = [&] {
+        p.request.take_off = hats;
+        std::vector<std::uint32_t> menu;
+        for (const std::uint32_t k : hats) if (is_worn(now, k)) menu.push_back(k);
+        if (!menu.empty()) p.lines.push_back("Still in the items menu, if you want " + std::string(menu.size() == 1 ? "it" : "them") + " back: " + names(who, menu) + ".");
+    };
+    const KitList in_lists = screen_lists(now);
+    if (!hats.empty() && (all ? std::none_of(in_lists.begin(), in_lists.end(), [&](Kit k) { const Sort t = sort_of(who, k.id); return (t == Sort::Garment || t == Sort::Accessory) && stays(who, k.id, false).empty(); })
+                              : std::all_of(op.off.begin(), op.off.end(), [&](std::uint32_t k) { return holds(hats, k) && only_worn(now, k); }))) { // no outfit changes
+        p.removed = hats;
+        p.planned = p.mine;
+        hats_go();
+        return {};
+    }
     const swap::Record *shown = shown_outfit(now), *worn = now.find(swap::kWornRecord);
     if (!shown || !worn || !worn->readable || std::any_of(now.records.begin(), now.records.end(), [](const auto& r) { return !r.readable; })) return "One of the outfits can't be read. Nothing was changed.";
     if (swap::look_records(now).empty()) return "There is no face in this save's look. Nothing was changed.";
@@ -253,10 +358,10 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
     }
     std::erase_if(off, [&](std::uint32_t k) { return !on(s, k); });
     if (off.empty()) {
-        for (const std::uint32_t k : op.off) if (const auto i = std::find(now.places.begin(), now.places.end(), k); i != now.places.end() && worn_place(static_cast<int>(i - now.places.begin()))) return "Take this off in the items menu.";
+        for (const std::uint32_t k : op.off) if (const auto i = std::find(now.places.begin(), now.places.end(), k); i != now.places.end() && worn_place(static_cast<int>(i - now.places.begin()))) return "This is not on right now. It is in the items menu.";
         return "This is not on any more. Nothing was changed.";
     }
-    if (!op.tone) for (const std::uint32_t k : off) if (const std::string why = stays(who, k, is_mine(k)); !why.empty()) return why;
+    if (!op.tone) for (const std::uint32_t k : off) if (const std::string why = why_on(s, k, is_mine(k)); !why.empty()) return why;
 
     // Ace's own pieces first: what they replaced comes back
     std::vector<hash::Remembered> gone, kept;
@@ -344,6 +449,8 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
 
     for (const Mine& m : p.mine) if (!holds(off, m.r.kit)) p.planned.push_back(m);
     p.removed = off;
+    for (const std::uint32_t k : hats) add(p.removed, k);
+    if (!hats.empty()) hats_go();
     if (copied) p.lines.push_back("A saved outfit was on. It stays as it is: its clothes were copied first.");
     if (!back.empty()) p.lines.push_back("Back on, as before: " + names(who, back) + ".");
     if (!instead.empty()) p.lines.push_back(std::string(name_of(who)) + "'s own is there instead: " + names(who, instead) + ".");
@@ -354,7 +461,10 @@ std::string Session::plan_remove(const Op& op, const State& now, Prepared& p, St
     int saved = 0;
     for (const std::uint32_t k : off) saved += std::any_of(s.records.begin(), s.records.end(), [&](const auto& r) { return !among(look_now, r.slot) && holds(r.kits, k); });
     if (saved) p.lines.push_back(off.size() == 1 ? "It is in a saved outfit too, and comes back when you put that outfit on." : "Some of it is in a saved outfit too, and comes back when you put that outfit on.");
-    if (stays_stored) p.lines.push_back("Its storage place stays in use: Ace didn't store it, or could not load it again for Undo.");
+    if (stays_stored) p.lines.push_back("Its storage place stays in use: Ace didn't store it, or could not load it again for Undo. Wearing can free it, under Not on.");
+
+    if (const auto n = std::count_if(off.begin(), off.end(), [&](std::uint32_t k) { return !is_mine(k) && sort_of(who, k) == Sort::ShopTattoo && !came_with_a_person(now, k); }))
+        p.lines.push_back(std::string("The game still knows the ") + (n == 1 ? "tattoo" : "tattoos") + " as bought. After loading, check that " + (n == 1 ? "it is" : "they are") + " still off.");
 
     std::vector<std::uint32_t> strange, once;
     for (const std::uint32_t k : off) if (!is_mine(k)) {
@@ -427,7 +537,7 @@ void Session::look_at_all(Who who)
 {
     const int w = static_cast<int>(who);
     Wearing& to = wearing_[w];
-    if (!seen_ok_[w]) { if (to.known) { to.known = false; to.pieces.clear(); ++to.change; } wearing_print_[w] = 0; return; }
+    if (!seen_ok_[w]) { if (to.known) { to.known = false; to.pieces.clear(); to.spare.clear(); ++to.change; } wearing_print_[w] = 0; return; }
     const State& s = seen_[w];
     const Here& here = here_[w];
     const KitList* body = body_who_ == who ? &body_ : nullptr;
@@ -447,10 +557,19 @@ void Session::look_at_all(Who who)
     std::uint64_t print = print_of(s) * 31 + (body ? print_of(*body) : 1);
     for (const Mine& m : here.mine) print = print * 31 + m.r.kit;
     for (const Kept& k : kept_well_[w]) print = print * 7 + static_cast<unsigned>(k.is) + k.kit;
+    std::vector<Spare> spare;
+    std::optional<State> under;
+    for (int i = 0; i < swap::kPlaces; ++i) if (const std::uint32_t k = s.places[static_cast<std::size_t>(i)]; is_spare(s, i) && std::none_of(spare.begin(), spare.end(), [&](const Spare& x) { return x.kit.id == k; })) {
+        if (!under) under = under_mine(s);
+        Spare x{.kit = {k}, .place = i, .wheel = under_->worn_place(k) >= 0, .why = spare_stays(s, *under, k)};
+        x.off = x.why.empty();
+        print = print * 31 + std::hash<std::string>{}(x.why);
+        spare.push_back(std::move(x));
+    }
     print |= 1;
     if (to.known && print == wearing_print_[w]) return;
     wearing_print_[w] = print;
-    to = {.known = true, .screen = body != nullptr, .change = to.change + 1, .pieces = {}};
+    to = {.known = true, .screen = body != nullptr, .change = to.change + 1, .pieces = {}, .spare = {}};
 
     const swap::Record *base = s.find(swap::kBaseLook), *outfit = shown_outfit(s);
     bool own_face = false;
@@ -465,6 +584,8 @@ void Session::look_at_all(Who who)
     KitList l = screen_lists(s);
     if (body) for (const Kit k : *body) if (!holds(l, k.id)) l.push_back(k); // on the character, in no outfit
     if (!body) for (const int i : {0, 1, 22}) if (const std::uint32_t k = s.places[static_cast<std::size_t>(i)]; k && !holds(l, k)) l.push_back({k});
+    std::erase_if(spare, [&](const Spare& x) { return holds(l, x.kit.id); }); // on the screen all the same
+    to.spare = std::move(spare);
     for (const Kit k : l) {
         const Sort sort = sort_of(who, k.id);
         const items::Item i = item(k.id);
@@ -487,7 +608,7 @@ void Session::look_at_all(Who who)
         p.saved_outfit = std::any_of(s.records.begin(), s.records.end(), [&](const auto& r) { return !among(look_now, r.slot) && holds(r.kits, k.id); });
         p.keeps = keeps(s, k.id);
         p.gaps = p.place >= 0 && kept_well_[w][static_cast<std::size_t>(p.place)].kit == k.id && kept_well_[w][static_cast<std::size_t>(p.place)].is == swap::Stored::Gaps;
-        p.why = listed ? stays(who, k.id, mine) : p.place >= 0 && worn_place(p.place) ? "Take this off in the items menu. After loading, put it on again there." : "It is only on the screen, in no outfit. It goes when you change clothes.";
+        p.why = listed ? why_on(s, k.id, mine) : only_worn(s, k.id) ? "" : "It is only on the screen, in no outfit. It goes when you change clothes.";
         p.again = !listed && p.place >= 0 && worn_place(p.place);
         if (!listed && p.place < 0 && under_->worn_place(k.id) >= 0) p.keeps = Keeps::No; // the game did not take it into the items menu
         p.off = p.why.empty();
@@ -507,9 +628,18 @@ Reply Session::remove(Who who, std::vector<std::uint32_t> kits)
         return begin(std::move(ops));
     }
     std::vector<Op> ops;
-    std::string what = "Take off " + names(who, kits, 2);
+    const int w = static_cast<int>(who);
+    const auto stored = [&](std::uint32_t k) { for (int i = 0; i < swap::kPlaces; ++i) if (seen_[w].places[static_cast<std::size_t>(i)] == k && is_spare(seen_[w], i)) return true; return false; };
+    const bool spare = seen_ok_[w] && std::all_of(kits.begin(), kits.end(), stored);
+    std::string what = spare ? kits.size() == 1 ? "Free the place of " + names(who, kits, 1) : "Free " + std::to_string(kits.size()) + " storage places" : "Take off " + names(who, kits, 2);
     ops.push_back({.kind = Op::Kind::Remove, .who = who, .what = std::move(what), .off = std::move(kits)});
     return begin(std::move(ops));
+}
+Reply Session::spare_off(Who who)
+{
+    std::vector<std::uint32_t> kits;
+    for (const Spare& x : wearing_[static_cast<int>(who)].spare) if (x.off) add(kits, x.kit.id);
+    return kits.empty() ? refuse("No storage place can be freed here.") : remove(who, std::move(kits));
 }
 Reply Session::clothes_off(Who who)
 {

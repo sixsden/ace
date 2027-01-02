@@ -33,7 +33,8 @@ Feature feature_of(const Request& r)
     case Op::take_off_hash: return Feature::hashes;
     case Op::take_off_any:
     case Op::give_back:
-    case Op::clothes_off: return Feature::wearing;
+    case Op::clothes_off:
+    case Op::spare_off: return Feature::wearing;
     }
     return Feature::undo;
 }
@@ -180,6 +181,7 @@ Reply Engine::run(const Request& r)
     case Op::take_off_hash: return actions_->take_off_hash(r.who, r.hash.hash);
     case Op::take_off_any: return actions_->take_off_any(r.who, r.hash.hash);
     case Op::clothes_off: return actions_->clothes_off(r.who);
+    case Op::spare_off: return actions_->spare_off(r.who);
     case Op::give_back: return actions_->give_back(r.who, r.ticked);
     case Op::pattern: return actions_->pattern(r.who, *r.order);
     case Op::skin_tone: return actions_->skin_tone(r.who, r.hash.hash);

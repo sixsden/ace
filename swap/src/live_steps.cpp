@@ -722,7 +722,7 @@ std::string Job::wrong_on(const KitList& found)
     }
     for (uint32_t k : plan_.carry_off) if (has(found, k) && !has(target_, k)) {
         log_.push_back("still on: " + hex(k));
-        return "The old look did not come on right. Nothing was changed. Try again.";
+        return "The game did not take off 0x" + hex(k) + ". Nothing was changed. Try again.";
     }
     for (const CustomHash& c : request_.custom) if (has(found, c.kit) && !has(target_, c.kit)) {
         log_.push_back("custom hash still on: " + hex(c.kit));

@@ -30,8 +30,10 @@ constexpr struct { const char *name, *says; } kLabels[] = {
 constexpr const char* kParts[] = {"Face", "Hairstyle", "Hair color", "Brows", "Beard", "Make-up", "Skin tone", "Tattoo", "Clothing"}; // by HashPart
 constexpr const char* kGroups[kWearGroups] = {"Clothing", "Hair and face", "Tattoos", "Body", "Unknown"}; // by WearGroup
 constexpr int kWontStay = static_cast<int>(kWearGroups); // the last one in the row of Wearing: a filter over all groups
+constexpr int kNotOn = kWontStay + 1; // Wearing::spare. These are in no other filter, also not in All
 constexpr const char* kNpcGroups[] = {"Face", "Hair", "Body", "Clothes"}; // by CodePart::group
 constexpr const char* kMatchBody = "Match body to head";
+constexpr const char *kUndressAll = "Take off all clothes", *kFreeAll = "Free all places";
 constexpr const char* kNotSure = "Put it on anyway. I know it may not work.";
 constexpr Rect kMain{40, 282, 716, 498}, kSide{768, 282, 312, 498}, kShare{40, 792, 1040, 84};
 constexpr Rect kCard{kMain.x + 2, kMain.y + 52, kMain.w - 4, kMain.h - 54};
@@ -142,13 +144,11 @@ std::string Menu::why_not(const Item& item) const
 std::string Menu::how_off(std::uint32_t hash, bool again) const
 {
     const std::string on = "It is on already.";
-    if (again)
-        return on + " Take it off in the items menu.";
     if (hash && look().wearing) // the page Wearing knows what stays on, and why
         for (const WornPiece& p : look().wearing->pieces)
             if (p.hash == hash)
                 return on + ' ' + (p.off ? "The Wearing page can take it off." : p.why);
-    return on;
+    return again ? on + " Take it off in the items menu." : on;
 }
 std::string Menu::on_already(const Item& item) const
 {
@@ -184,6 +184,16 @@ const WornPiece* Menu::worn_piece(const Item* item) const
         for (const WornPiece& p : look().wearing->pieces)
             if (p.item.id == item->id)
                 return &p;
+    if (const SparePiece* s = spare_piece(item))
+        return &s->piece;
+    return nullptr;
+}
+const SparePiece* Menu::spare_piece(const Item* item) const
+{
+    if (item && page_ == Page::wearing && kind_ == kNotOn && look().wearing)
+        for (const SparePiece& s : look().wearing->spare)
+            if (s.piece.item.id == item->id)
+                return &s;
     return nullptr;
 }
 void Menu::list_worn()
@@ -204,11 +214,14 @@ void Menu::list_worn()
     auto out = std::make_shared<Shown>();
     std::vector<const WornPiece*> found;
     std::array<int, kWearGroups> count{};
-    int wont_stay = 0;
-    if (now)
+    int wont_stay = 0, not_on = 0;
+    const auto wanted = [&](const WornPiece& p) {
+        const std::string text = lower(p.item.name + ' ' + p.item.worn_by + ' ' + (p.hash ? hex(p.hash) : std::string()) + (p.made_from ? ' ' + hex(p.made_from) : std::string()));
+        return std::all_of(words.begin(), words.end(), [&](const std::string& w) { return text.find(w) != std::string::npos; });
+    };
+    if (now) {
         for (const WornPiece& p : now->pieces) {
-            const std::string text = lower(p.item.name + ' ' + p.item.worn_by + ' ' + (p.hash ? hex(p.hash) : std::string()) + (p.made_from ? ' ' + hex(p.made_from) : std::string()));
-            if (!std::all_of(words.begin(), words.end(), [&](const std::string& w) { return text.find(w) != std::string::npos; }))
+            if (!wanted(p))
                 continue;
             const bool goes = p.item.saves == Saves::cannot;
             ++count[static_cast<std::size_t>(p.group)];
@@ -216,12 +229,20 @@ void Menu::list_worn()
             if (kind_ < 0 || kind_ == static_cast<int>(p.group) || (kind_ == kWontStay && goes))
                 found.push_back(&p);
         }
+        for (const SparePiece& s : now->spare)
+            if (wanted(s.piece)) {
+                ++not_on;
+                if (kind_ == kNotOn)
+                    found.push_back(&s.piece);
+            }
+    }
     out->connected = view_->can(Feature::wearing);
     out->total = static_cast<int>(found.size());
     out->found.last_from = out->found.pieces = found.size();
     for (std::size_t i = 0; i < kWearGroups; ++i)
         out->kinds.push_back({std::string(kGroups[i]) + (now ? " (" + std::to_string(count[i]) + ")" : std::string())}); // nothing was read: no numbers
     out->kinds.push_back({"Won't stay" + (now ? " (" + std::to_string(wont_stay) + ")" : std::string())});
+    out->kinds.push_back({"Not on" + (now ? " (" + std::to_string(not_on) + ")" : std::string())});
     selected_ = std::clamp(selected_, 0, std::max(0, out->total - 1)); // the last one may just have gone
     out->of = browse();
     for (std::size_t i = static_cast<std::size_t>(out->of.page) * kCards; i < found.size() && out->cards.size() < kCards; ++i)
@@ -1233,13 +1254,14 @@ void Menu::main_panel(double now)
     bool changed = false, paste = false;
     const bool wearing = page_ == Page::wearing, pieces = piece_page();
     if (wearing) {
-        right_end -= ui_.small_width("Take off all clothes") + 12;
-        undress({right_end + 12, kMain.y + 57, ui_.small_width("Take off all clothes"), 28});
+        const float wide = ui_.small_width(kind_ == kNotOn ? kFreeAll : kUndressAll);
+        right_end -= wide + 12;
+        undress({right_end + 12, kMain.y + 57, wide, 28});
     }
     const bool connected = !list_near_ || shown_->connected;
     std::string count;
     if (list_near_ && connected && (!wearing || look().wearing)) { // nothing was read: no number either
-        count = number(shown_->total) + (wearing ? (shown_->total == 1 ? " thing on" : " things on") : shown_->total == 1 ? " result" : " results");
+        count = number(shown_->total) + (wearing ? (kind_ == kNotOn ? " stored" : shown_->total == 1 ? " thing on" : " things on") : shown_->total == 1 ? " result" : " results");
         if (pieces && static_cast<int>(shown_->found.pieces) > shown_->total)
             count += ", " + number(static_cast<int>(shown_->found.pieces)) + " pieces";
     }
@@ -1281,7 +1303,7 @@ void Menu::main_panel(double now)
     int turn = 0;
     std::string hint = nothing_here() ? std::string(words_.text.empty() ? "Esc closes Ace" : "Esc clears the search") : view_->can(page_ == Page::people ? Feature::swap : Feature::put_on) ? "Arrow keys move, Enter puts it on, Esc closes Ace" : "Arrow keys move, Esc closes Ace";
     if (wearing)
-        hint = look().wearing->screen ? std::string("This is read from the game, whoever put it on") : std::string("Play as ") + name_of(who_) + " to change this";
+        hint = kind_ == kNotOn ? std::string("Not on, but each of these uses a storage place") : look().wearing->screen ? std::string("This is read from the game, whoever put it on") : std::string("Play as ") + name_of(who_) + " to change this";
     else if (page_ == Page::people && look().person && look().free_places >= 0 && look().free_places < 4)
         hint = "Don't pick up hats or glasses while wearing this look";
     else if (list_near_) {
@@ -1862,8 +1884,14 @@ void Menu::grid(Rect at, double now)
 void Menu::undress(Rect at)
 {
     const auto& now = look().wearing;
+    if (kind_ == kNotOn) {
+        const bool some = now && std::any_of(now->spare.begin(), now->spare.end(), [](const SparePiece& s) { return s.piece.off; });
+        if (ui_.small_button(kUndress, at, kFreeAll, some && view_->can(Feature::wearing) && !stopped() && can_now()))
+            send({.op = Request::Op::spare_off, .who = who_});
+        return;
+    }
     const bool any = now && std::any_of(now->pieces.begin(), now->pieces.end(), [](const WornPiece& p) { return p.off && p.group == WearGroup::clothing; });
-    if (ui_.small_button(kUndress, at, "Take off all clothes", any && view_->can(Feature::wearing) && !stopped() && can_now()))
+    if (ui_.small_button(kUndress, at, kUndressAll, any && view_->can(Feature::wearing) && !stopped() && can_now()))
         send({.op = Request::Op::clothes_off, .who = who_});
 }
 
@@ -2235,7 +2263,7 @@ void Menu::side_panel()
             label = shown_->sliders;
     } else if (wearing && list_ready_ && shown_->connected) {
         title = !now.wearing ? "Not read yet" : words_.text.empty() ? "Nothing here" : "Nothing found";
-        text = !now.wearing ? "Nothing was changed." : words_.text.empty() ? std::string(name_of(who_)) + " has nothing like this on." : "Try a shorter name, or pick All.";
+        text = !now.wearing ? "Nothing was changed." : kind_ == kNotOn && words_.text.empty() ? "Everything in " + std::string(name_of(who_)) + "'s storage places is on, or in an outfit." : words_.text.empty() ? std::string(name_of(who_)) + " has nothing like this on." : "Try a shorter name, or pick All.";
     } else if (patterns) { // its own texts, below
     } else if (!grid_page()) {
         title = kTabs[static_cast<int>(page_)];
@@ -2398,11 +2426,11 @@ void Menu::side_panel()
     if (item || hashes) {
         const bool can = view_->can(wearing ? Feature::wearing : hashes ? Feature::hashes : people ? Feature::swap : Feature::put_on);
         const std::string_view what = !can ? "Not connected yet" : waiting_ && now_ - waiting_since_ > .15 ? "Working..."
-                                      : wearing ? (!piece || !piece->off ? "Stays on" : piece->slider >= 0 ? "Set to normal" : "Take off")
+                                      : wearing ? (!piece || !piece->off ? spare_piece(item) ? "Stays" : "Stays on" : spare_piece(item) ? "Free its place" : piece->slider >= 0 ? "Set to normal" : "Take off")
                                       : people ? (on ? "Change again" : "Become this person") : only_on ? "It is on" : other_version ? "Change version" : on ? "Take off" : "Put on";
         const bool ready = can && can_now() && !waiting_ && !stopped() && !only_on && (on || why.empty()) && (!wearing || (piece && piece->off)) && (!people || choice(*item).any()) && (!hashes || (picked.hash && (picked.anyway || answer->good)));
         Rect r{x, put_y, w, 42};
-        if ((page_ == Page::clothing || (piece && piece->group == WearGroup::clothing)) && item && patterns_.changeable(piece ? piece->hash : item->hash)) {
+        if ((page_ == Page::clothing || (piece && piece->group == WearGroup::clothing && !spare_piece(item))) && item && patterns_.changeable(piece ? piece->hash : item->hash)) {
             const float half = 134;
             r.w -= half + 8;
             const std::uint32_t it = piece ? piece->hash : item->hash;
@@ -2441,13 +2469,22 @@ void Menu::side_panel()
             }
     if (places_known) { // why "used" and "free" are not 23 together, and what sits in places when little is on
         const int for_game = now.free_places >= 0 ? 23 - used - free : 0;
-        int idle = 0;
+        int wheel = 0, other = 0, outfits = 0;
         if (now.wearing)
-            for (const std::uint32_t h : now.stored_hashes)
-                idle += std::none_of(now.wearing->pieces.begin(), now.wearing->pieces.end(), [&](const WornPiece& one) { return one.hash == h; });
-        std::string kept = for_game > 0 ? std::to_string(for_game) + " kept free for the game" : "";
-        if (idle)
-            kept += (kept.empty() ? "" : ", ") + std::to_string(idle) + " for Undo or outfits";
+            for (const std::uint32_t h : now.stored_hashes) {
+                if (std::any_of(now.wearing->pieces.begin(), now.wearing->pieces.end(), [&](const WornPiece& one) { return one.hash == h; }))
+                    continue;
+                const auto& all_spare = now.wearing->spare;
+                const auto s = std::find_if(all_spare.begin(), all_spare.end(), [&](const SparePiece& one) { return one.piece.hash == h; });
+                ++(s == all_spare.end() ? outfits : s->wheel ? wheel : other);
+            }
+        std::string rest;
+        for (const auto& [n, what] : {std::pair{wheel, " on the wheel"}, {other, " not on"}, {outfits, " in other outfits"}})
+            if (n)
+                rest += ", " + std::to_string(n) + what;
+        std::string kept = for_game > 0 ? std::to_string(for_game) + " kept free for the game" + rest : rest.empty() ? "" : rest.substr(2);
+        if (for_game > 0 && p.width(kept, 12.5f, regular) > w)
+            kept = std::to_string(for_game) + " kept free" + rest;
         p.text(x, y + 485, p.fit(kept, 12.5f, regular, w), 12.5f, regular, ink::quiet);
     }
     for (int i = 0; i < static_cast<int>(kPlaces); ++i) {

@@ -43,12 +43,21 @@ void hats(Who w, int part, const Wardrobe& x, const std::string& his_person)
         r.expect(r.shows(k) && !in_records(r.now(), k), "it is on, and in no outfit");
         r.expect(says(r.s->reply(), "Save the game to keep it.") && says(r.s->reply(), "on again in the items menu."), "says what to do after a load: " + (r.s->reply().lines.empty() ? std::string("nothing") : r.s->reply().lines[0]));
         const Piece* p = worn_piece(r, w, k);
-        r.expect(p && p->again && p->keeps == Keeps::Place && p->place == kind.place && !p->off && p->why.find("in the items menu") != std::string::npos, "the Wearing page knows it");
+        r.expect(p && p->again && p->keeps == Keeps::Place && p->place == kind.place && p->off && p->why.empty(), "the Wearing page knows it, and can take it off");
         const Can now = r.s->can_go_on(w, k);
         r.expect(now.on && now.again && !now.now, "the card says that it is on");
         r.expect(r.s->put_on(w, r.s->pick(w, k)).how == How::Working && r.finish() == How::Failed && says(r.s->reply(), "already on"), "a second time does nothing: " + r.s->reply().text);
-        r.expect(r.s->take_off(w, k).how == How::Working && r.finish() == How::Failed && says(r.s->reply(), "in the items menu"), "off: says where: " + r.s->reply().text);
-        r.expect(r.s->remove(w, {k}).how == How::Working && r.finish() == How::Failed && says(r.s->reply(), "in the items menu"), "off on the Wearing page too: " + r.s->reply().text);
+        for (const bool page : {false, true}) { // off the person only, by the card and by the Wearing page. The items menu keeps it
+            const KitList dressed = r.g.body();
+            r.does(page ? r.s->remove(w, {k}) : r.s->take_off(w, k), "off");
+            r.expect(!r.shows(k) && says(r.s->reply(), "Still in the items menu"), "it is off, and it says where it is: " + r.s->reply().text);
+            KitList less = dressed; std::erase_if(less, [&](Kit x) { return x.id == k; });
+            r.expect(same_set(r.g.body(), less), "and nothing else is");
+            r.alike_now(on, "the lists and places are as they were");
+            r.expect(!worn_piece(r, w, k), "Wearing has it no more");
+            r.expect(r.s->remove(w, {k}).how == How::Working && r.finish() == How::Failed && says(r.s->reply(), "not on right now"), "a second time: " + r.s->reply().text);
+            r.does(r.s->undo(w), "undo of off"); r.expect(r.shows(k) && same_set(r.g.body(), dressed), "on again"); r.alike_now(on, "as before");
+        }
         r.save();
         r.expect(r.s->status().news_text.starts_with("Saved."), "saved: " + r.s->status().news_text);
         r.load(r.g.last_save, true);

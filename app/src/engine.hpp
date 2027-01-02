@@ -15,7 +15,7 @@
 namespace ace {
 
 struct Request {
-    enum class Op : std::uint8_t { put_on, take_off, swap, own_look, piercings_out, redraw, slider, undo, check_code, import_code, export_code, put_on_hash, take_off_hash, take_off_any, clothes_off, give_back, match_body, pattern, skin_tone, eye_colour };
+    enum class Op : std::uint8_t { put_on, take_off, swap, own_look, piercings_out, redraw, slider, undo, check_code, import_code, export_code, put_on_hash, take_off_hash, take_off_any, clothes_off, spare_off, give_back, match_body, pattern, skin_tone, eye_colour };
     Op op = Op::undo;
     Who who = Who::jason;
     ItemId item = 0;

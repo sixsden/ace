@@ -1,3 +1,3 @@
 // The version of Ace inside this installer, and of the installer itself.
-#define ACE_VERSION "0.1.6"
-#define ACE_VERSION_NUMBERS 0, 1, 6, 0
+#define ACE_VERSION "0.1.7"
+#define ACE_VERSION_NUMBERS 0, 1, 7, 0

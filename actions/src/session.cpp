@@ -185,6 +185,8 @@ Reply Session::put_head(Who who, const Pick& head)
 Reply Session::take_off(Who who, std::uint32_t kit) { return take_off(who, std::vector<std::uint32_t>{kit}); }
 Reply Session::take_off(Who who, std::vector<std::uint32_t> kits)
 {
+    const int w = static_cast<int>(who);
+    if (!kits.empty() && seen_ok_[w] && std::all_of(kits.begin(), kits.end(), [&](std::uint32_t k) { return only_worn(seen_[w], k) && is_worn(seen_[w], k); })) return remove(who, std::move(kits)); // the game's own by now
     std::vector<Op> ops;
     ops.push_back({.kind = Op::Kind::TakeOff, .who = who, .what = kits.empty() ? "Take all off" : "Take off " + names(who, kits, 2), .off = std::move(kits)});
     return begin(std::move(ops));
@@ -563,8 +565,12 @@ void Session::prepare(std::int64_t now)
     };
     if (const Step* x = history_->step(here.step); p.undone && x && !still_on(*x)) { // the player took it off in the game. Undo has to get past it, or the steps before it are out of reach
         const std::string was = x->what;
+        const std::vector<std::uint32_t> freed = only_freed(*x);
         to_step_before(op.who, here.step);
         const Step* next = history_->step(here_[static_cast<int>(op.who)].step);
+        std::vector<std::uint32_t> missing;
+        for (const std::uint32_t k : freed) if (!holds_place(s, k)) missing.push_back(k);
+        if (!missing.empty()) return finish(How::Done, (holds(op.leave, missing[0]) ? "Ace couldn't load " : "No storage place is free for ") + names(op.who, missing) + ", so Undo left " + (missing.size() == 1 ? "it" : "them") + " out. " + (next ? "The step before that is next: " + next->what + "." : "There is nothing more to undo."));
         return finish(How::Done, "The look from before " + was + " is on already. " + (next ? "Press Undo again to take back the step before that: " + next->what + "." : "There is nothing more to undo."));
     }
     if (p.can == Prepared::Can::Nothing && no_eyes(s)) return finish(How::Failed, std::string("This look is already on, but the eyes are not on screen. ") + kStartAgain);
@@ -605,7 +611,15 @@ void Session::launch(std::int64_t now)
             const std::size_t known = leave.size();
             for (const std::uint32_t k : gone) if (holds(prepared_->back_too, k) && !swap::is_core(op.who, k)) add(leave, k); // somebody else took it off: it stays off then
             for (const std::uint32_t k : gone) if (!in_outfits(prepared_->before, k) && holds_place(prepared_->before, k) && !holds(prepared_->request.carry, k) && !holds(prepared_->wish, k) && !holds(leave, k)) leave.push_back(k);
-            if (leave.size() > known) { stage_ = Stage::Prepare; return; }
+            if (leave.size() > known) {
+                const int step = here_[static_cast<int>(op.who)].step;
+                if (const Step* x = history_->step(step); x && undo_tried_ != step && !only_freed(*x).empty()) { // it can work a moment later
+                    undo_tried_ = step;
+                    return finish(How::Failed, "Couldn't load " + names(op.who, gone) + ". Nothing was changed. Try Undo again. If it still can't be loaded, Undo goes on without it.");
+                }
+                stage_ = Stage::Prepare;
+                return;
+            }
         }
         std::erase_if(gone, [&](std::uint32_t k) { return holds(prepared_->wish, k) && !holds(prepared_->load, k); }); // an old hat: it goes on without, and says so
         if (!only_body && !gone.empty()) return finish(How::Failed, "Couldn't load " + names(op.who, gone) + ". Nothing was changed.");
@@ -916,6 +930,17 @@ bool Session::finger_polish(std::uint32_t kit) const { const items::Item i = ite
 // The last sentence of an action. only_on: on the person and in no list
 void Session::say_done(const Op& done, const State& s, const std::vector<std::uint32_t>& only_on)
 {
+    if (done.kind == Op::Kind::Remove && log_before_ && !done.off.empty() && std::none_of(done.off.begin(), done.off.end(), [&](std::uint32_t k) { return in_outfits(*log_before_, k) || is_worn(*log_before_, k) || !holds_place(*log_before_, k); })) { // only stored
+        int n = 0;
+        for (std::size_t i = 0; i < s.places.size(); ++i) n += !worn_place(static_cast<int>(i)) && holds(done.off, log_before_->places[i]) && s.places[i] != log_before_->places[i];
+        std::vector<std::uint32_t> still, lost;
+        for (const std::uint32_t k : done.off) if (holds_place(s, k)) still.push_back(k);
+        for (const Loss& x : losses(s)) add(lost, x.kit);
+        if (!still.empty() && n) notes_.push_back("The game did not let go of " + names(done.who, still) + ".");
+        if (!lost.empty()) notes_.push_back("This was so before: " + names(done.who, lost, 3) + (lost.size() == 1 ? " has" : " have") + " no storage place, and may be gone after the next load.");
+        return n ? finish(How::Done, (n == 1 ? std::string("1 storage place is") : std::to_string(n) + " storage places are") + " free now. Save the game to keep it that way.", std::move(notes_))
+                 : finish(How::Failed, "The game did not let go of " + names(done.who, still) + ". Nothing was changed.", std::move(notes_));
+    }
     // what the player agreed to, as far as it is really on now, and whatever else has no place: also from an earlier step
     std::vector<std::uint32_t> lost;
     for (const std::uint32_t k : only_on) add(lost, k);

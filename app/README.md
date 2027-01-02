@@ -190,19 +190,23 @@ Lucia or Jason shows that one's list; only the one you play can be changed. The 
 read for three seconds the page says so and shows no old list.
 
 - **Take off** works on one piece, **Take off all clothes** on all of them, after one question. Each is one step for Undo.
-- Underwear stays on. Where nothing covers the body any more, Ace puts underwear on. No button leaves anybody bare.
+- Hats, glasses and headphones come off the person. The game keeps them in its items menu, so they can go on again there.
+- Underwear stays on while nothing else covers the body. Under trousers, or as a second piece, it can go. Where nothing covers the body any more, Ace puts underwear on. No button leaves anybody bare.
 - The character's own head, eyes, teeth, hands, feet, skin and body stay. The card says what to do: pick another person in People.
   The head of another person comes off only as a whole face: the own head, eyes, teeth and lashes come back with it.
 - Her or his own hair, brows, lashes and beard can't be left out either. Pick others in Hair. What a person brought can go.
-- A tattoo bought in the shop stays: the game also keeps that it was bought, and Ace can't undo that.
+- A tattoo bought in the shop comes off like any other. The game still has it as bought, so check after loading that it is still off.
 - Something in a saved outfit comes back when that outfit is put on. The saved outfit itself is not changed.
 - After taking off something Ace put on, what was there before is back.
 - "Stored, but not complete": it may not show after the next start of the game.
-- **Won't stay (4)**, the last filter, shows only what is gone after the next load. The question before a big look goes by the same rule: these "will" not stay, untested ones "may" not.
+- **Not on (6)**, the last filter, shows what sits in a storage place without being on or in any outfit: the hats and glasses on the item wheel mostly.
+  **Free its place** empties one, **Free all places** all of them, after a question. The game may drop them from the items menu then. Undo stores them again.
+  What belongs to a look Ace has to bring back, or what the other character needs, stays and says so.
+- **Won't stay (4)** shows only what is gone after the next load. The question before a big look goes by the same rule: these "will" not stay, untested ones "may" not.
   When it gets long it gives numbers only, and the list below it has the names. The card has six lines for it, so "Go on?" is always there.
 
 A gray button means that nothing would start now: a mission, a vehicle, a cutscene, or a piece Ace can't load. Pressing it says why. Below the storage places stands how many are kept
-free for the game, and how many hold pieces that are not worn now, for Undo or saved outfits. If the damage came with the save you loaded, "DON'T SAVE"
+free for the game, and what the places hold that is not worn now: pieces on the wheel, in other outfits, or not on at all. If the damage came with the save you loaded, "DON'T SAVE"
 is shown but the buttons work: another look is one way out, Undo is the other.
 
 ## Custom hash (inside People)
